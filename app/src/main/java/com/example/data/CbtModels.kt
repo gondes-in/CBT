@@ -13,7 +13,6 @@ import kotlin.math.roundToLong
 
 val AUTHORIZED_CLOUD_EMAILS: Set<String> = setOf(
     "mtsstamaco@gmail.com",
-    "kelasdokumen7@gmail.com",
 )
 
 fun isAuthorizedCloudEmail(email: String?): Boolean {

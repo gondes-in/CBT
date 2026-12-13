@@ -22,10 +22,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -463,7 +461,7 @@ fun TeacherConsoleScreen(
         )
     }
 
-    if (showStorageInfo) {
+    if (isAdmin && showStorageInfo) {
         StorageInfoDialog(
             isCloudConnected = isCloudConnected,
             onDismiss = { showStorageInfo = false },
@@ -538,9 +536,7 @@ fun TeacherConsoleScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .statusBarsPadding()
-                .navigationBarsPadding(),
+                .padding(innerPadding),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
@@ -656,15 +652,17 @@ fun TeacherConsoleScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                IconButton(
-                                    onClick = { showStorageInfo = true },
-                                    modifier = Modifier.testTag("storage_info_button"),
-                                ) {
-                                    Icon(
-                                        Icons.Default.Storage,
-                                        contentDescription = "Info Penyimpanan Lokal dan Cloud",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                    )
+                                if (isAdmin) {
+                                    IconButton(
+                                        onClick = { showStorageInfo = true },
+                                        modifier = Modifier.testTag("storage_info_button"),
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Storage,
+                                            contentDescription = "Info Penyimpanan Lokal dan Cloud",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
                                 }
                                 DayNightToggleButton(
                                     isDark = isDarkTheme,
@@ -869,7 +867,7 @@ fun TeacherConsoleScreen(
                             )
                             Text(
                                 text = if (isAdmin) {
-                                    "Mode Lokal (Offline) — soal saat ini hanya tersimpan di HP ini. Hubungkan Google Admin (kelasdokumen7@gmail.com / mtsstamaco@gmail.com) agar soal & nilai langsung sinkron online ke semua HP siswa."
+                                    "Mode Lokal (Offline) — soal saat ini hanya tersimpan di HP ini. Hubungkan Google Admin (mtsstamaco@gmail.com) agar soal & nilai langsung sinkron online ke semua HP siswa."
                                 } else {
                                     "Mode Lokal (Offline) — Admin belum menautkan Database Online (Cloud) di perangkat ini."
                                 },
@@ -1160,7 +1158,7 @@ private fun TeacherMonitorTab(
 
     var searchQuery by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(MonitorFilter.SEMUA) }
-    val timeFmt = remember { SimpleDateFormat("HH:mm", Locale("id", "ID")) }
+    val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.forLanguageTag("id-ID")) }
 
     val filteredRows = remember(rows, searchQuery, filter) {
         val q = searchQuery.trim().lowercase()
@@ -2048,19 +2046,19 @@ private fun TeacherSettingsTab(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                OutlinedTextField(
-                    value = folder,
-                    onValueChange = { folder = it },
-                    label = { Text("Folder Kelompok Soal") },
-                    placeholder = { Text("Otomatis: ${resolveExamFolderName(exam.copy(folder = "", judul = judul))}") },
-                    leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null) },
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("settings_folder_input"),
-                )
-
                 if (isAdmin) {
+                    OutlinedTextField(
+                        value = folder,
+                        onValueChange = { folder = it },
+                        label = { Text("Folder Kelompok Soal") },
+                        placeholder = { Text("Otomatis: ${resolveExamFolderName(exam.copy(folder = "", judul = judul))}") },
+                        leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null) },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_folder_input"),
+                    )
+
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -2233,7 +2231,7 @@ private fun TeacherSettingsTab(
                         onSaveConfig(
                             exam.copy(
                                 judul = judul.trim().ifEmpty { exam.judul },
-                                folder = folder.trim().take(80),
+                                folder = if (isAdmin) folder.trim().take(80) else exam.folder,
                                 formUrl = formUrl.trim(),
                                 durasi = durasiStr.toLongOrNull()?.coerceIn(1L, 300L) ?: exam.durasi,
                                 skema = skema,

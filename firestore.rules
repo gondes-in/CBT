@@ -21,7 +21,7 @@ service cloud.firestore {
     function isGuru() {
       return isSignedIn() &&
              request.auth.token.email_verified == true &&
-             request.auth.token.email.lower() in ['mtsstamaco@gmail.com', 'kelasdokumen7@gmail.com'];
+             request.auth.token.email.lower() == 'mtsstamaco@gmail.com';
     }
 
     function isValidId(id) {

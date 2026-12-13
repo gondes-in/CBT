@@ -150,15 +150,15 @@ test('Only verified mtsstamaco@gmail.com can manage ujian, soal, wacana, gambar,
     otherCtx.firestore().doc('ujian/tsamaco-ke-nu-an').update({ aktif: false })
   );
 
-  // Secondary authorized admin email (kelasdokumen7@gmail.com) also succeeds when verified
-  const admin2Ctx = testEnv.authenticatedContext('admin_2', {
+  // Removed email (kelasdokumen7@gmail.com) must no longer have admin write or key access
+  const removedAdminCtx = testEnv.authenticatedContext('admin_removed', {
     email: 'kelasdokumen7@gmail.com',
     email_verified: true,
   });
-  await assertSucceeds(
-    admin2Ctx.firestore().doc('ujian/tsamaco-ke-nu-an').update({ aktif: false })
+  await assertFails(
+    removedAdminCtx.firestore().doc('ujian/tsamaco-ke-nu-an').update({ aktif: false })
   );
-  await assertSucceeds(admin2Ctx.firestore().doc('kunci/tsamaco-ke-nu-an').get());
+  await assertFails(removedAdminCtx.firestore().doc('kunci/tsamaco-ke-nu-an').get());
 });
 
 test('Passwordless student can list open exam questions, start session, and update answers without tampering score', async () => {

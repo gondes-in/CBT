@@ -237,7 +237,7 @@ object CertificatePrinter {
         canvas.drawText(scoreDetail, cx, 412f, bodyPaint)
 
         // Signatures & Date Footer
-        val dateStr = SimpleDateFormat("dd MMMM yyyy", Locale("id", "ID")).format(Date(p.tanggalMillis))
+        val dateStr = SimpleDateFormat("dd MMMM yyyy", Locale.forLanguageTag("id-ID")).format(Date(p.tanggalMillis))
         val sigPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.rgb(31, 41, 55)
             textSize = 12f

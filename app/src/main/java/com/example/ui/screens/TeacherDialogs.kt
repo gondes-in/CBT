@@ -639,7 +639,7 @@ fun ParticipantActionDialog(
     onPrintCertificate: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val timeFmt = remember { SimpleDateFormat("HH:mm:ss", Locale("id", "ID")) }
+    val timeFmt = remember { SimpleDateFormat("HH:mm:ss", Locale.forLanguageTag("id-ID")) }
     var activeTab by remember { mutableStateOf(0) }
     var confirmReset by remember { mutableStateOf(false) }
     var confirmForceFinish by remember { mutableStateOf(false) }

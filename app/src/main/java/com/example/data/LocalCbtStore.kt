@@ -4,13 +4,16 @@ import android.content.Context
 import android.os.SystemClock
 import com.example.R
 import com.google.firebase.Timestamp
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -21,7 +24,10 @@ import kotlin.math.roundToLong
 class LocalCbtStore(context: Context) {
     private val appContext = context.applicationContext
     private val stateFile = File(appContext.filesDir, "tsamaco_local_cbt_v1.json")
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
+    private val persistMutex = Mutex()
+    private val initialLoadDone = CompletableDeferred<Unit>()
 
     private data class ExamBucket(
         val ujian: UjianDoc,
@@ -36,8 +42,25 @@ class LocalCbtStore(context: Context) {
     private val bucketsFlow = MutableStateFlow<Map<String, ExamBucket>>(emptyMap())
 
     init {
-        val loaded = loadOrSeedInitial()
-        bucketsFlow.value = loaded
+        ioScope.launch {
+            try {
+                val loaded = loadOrSeedInitial()
+                mutex.withLock {
+                    bucketsFlow.value = if (bucketsFlow.value.isEmpty()) {
+                        loaded
+                    } else {
+                        loaded + bucketsFlow.value
+                    }
+                }
+            } finally {
+                initialLoadDone.complete(Unit)
+            }
+        }
+    }
+
+    private suspend fun <T> withStoreLock(block: suspend () -> T): T {
+        initialLoadDone.await()
+        return mutex.withLock { block() }
     }
 
     val allExamsFlow: Flow<List<UjianDoc>> = bucketsFlow.map { map ->
@@ -84,14 +107,14 @@ class LocalCbtStore(context: Context) {
         identity: StudentIdentity,
         ujian: UjianDoc,
         deviceId: String,
-    ): Result<ExamSessionData> = mutex.withLock {
+    ): Result<ExamSessionData> = withStoreLock {
         val bucket = bucketsFlow.value[ujian.id]
-            ?: return@withLock Result.failure(IllegalStateException("Ujian ${ujian.mapel} belum tersedia."))
+            ?: return@withStoreLock Result.failure(IllegalStateException("Ujian ${ujian.mapel} belum tersedia."))
         val latestUjian = bucket.ujian
         var peserta = bucket.pesertaMap[identity.uid]
 
         if (peserta != null && peserta.selesai) {
-            return@withLock Result.success(buildFinishedSession(latestUjian, peserta))
+            return@withStoreLock Result.success(buildFinishedSession(latestUjian, peserta))
         }
 
         val nowMs = System.currentTimeMillis()
@@ -102,12 +125,12 @@ class LocalCbtStore(context: Context) {
                 updateBucket(latestUjian.id) { b ->
                     b.copy(pesertaMap = b.pesertaMap + (identity.uid to graded))
                 }
-                return@withLock Result.success(buildFinishedSession(latestUjian, graded))
+                return@withStoreLock Result.success(buildFinishedSession(latestUjian, graded))
             }
         }
 
         if (!latestUjian.aktif && peserta == null) {
-            return@withLock Result.failure(IllegalStateException("Ujian ${latestUjian.mapel} belum dibuka oleh pengawas."))
+            return@withStoreLock Result.failure(IllegalStateException("Ujian ${latestUjian.mapel} belum dibuka oleh pengawas."))
         }
 
         val bank = bucket.soalList.sortedBy { it.no }
@@ -115,7 +138,7 @@ class LocalCbtStore(context: Context) {
         val isFormOnlyExam = bank.isEmpty() && normalizedFormUrl.isNotBlank()
         if (peserta == null) {
             if (bank.isEmpty() && normalizedFormUrl.isBlank()) {
-                return@withLock Result.failure(IllegalStateException("Bank soal ${latestUjian.mapel} belum tersedia."))
+                return@withStoreLock Result.failure(IllegalStateException("Bank soal ${latestUjian.mapel} belum tersedia."))
             }
             val ids = bank.map { it.no }.let { if (latestUjian.acakSoal) it.shuffled() else it }
             val opsiOrder = bank.associate { q ->
@@ -148,7 +171,7 @@ class LocalCbtStore(context: Context) {
                 existingDev != deviceId &&
                 nowMs - peserta.lastSeenMs < STALE_MS
             ) {
-                return@withLock Result.failure(
+                return@withStoreLock Result.failure(
                     DeviceLockedException(
                         "Sesi peserta ${identity.nama} sedang aktif di perangkat lain. Tunggu 30 detik atau gunakan Keluar Darurat."
                     )
@@ -232,10 +255,10 @@ class LocalCbtStore(context: Context) {
         jawaban: Map<String, String>,
         ragu: Map<String, Boolean>,
         deviceId: String,
-    ): Result<Unit> = mutex.withLock {
-        val bucket = bucketsFlow.value[ujianId] ?: return@withLock Result.success(Unit)
-        val p = bucket.pesertaMap[uid] ?: return@withLock Result.success(Unit)
-        if (p.selesai) return@withLock Result.failure(IllegalStateException("Ujian sudah selesai."))
+    ): Result<Unit> = withStoreLock {
+        val bucket = bucketsFlow.value[ujianId] ?: return@withStoreLock Result.success(Unit)
+        val p = bucket.pesertaMap[uid] ?: return@withStoreLock Result.success(Unit)
+        if (p.selesai) return@withStoreLock Result.failure(IllegalStateException("Ujian sudah selesai."))
         val updated = p.copy(
             jawaban = cleanJawaban(jawaban),
             ragu = cleanRagu(ragu),
@@ -252,9 +275,9 @@ class LocalCbtStore(context: Context) {
         jawaban: Map<String, String>,
         ragu: Map<String, Boolean>,
         deviceId: String,
-    ): Result<Unit> = mutex.withLock {
-        val bucket = bucketsFlow.value[ujianId] ?: return@withLock Result.success(Unit)
-        val p = bucket.pesertaMap[uid] ?: return@withLock Result.success(Unit)
+    ): Result<Unit> = withStoreLock {
+        val bucket = bucketsFlow.value[ujianId] ?: return@withStoreLock Result.success(Unit)
+        val p = bucket.pesertaMap[uid] ?: return@withStoreLock Result.success(Unit)
         val saved = p.copy(
             jawaban = cleanJawaban(jawaban),
             ragu = cleanRagu(ragu),
@@ -268,9 +291,9 @@ class LocalCbtStore(context: Context) {
         Result.success(Unit)
     }
 
-    suspend fun recordViolation(ujianId: String, uid: String, jenis: String, detik: Int): Result<Long> = mutex.withLock {
-        val bucket = bucketsFlow.value[ujianId] ?: return@withLock Result.success(0L)
-        val p = bucket.pesertaMap[uid] ?: return@withLock Result.success(0L)
+    suspend fun recordViolation(ujianId: String, uid: String, jenis: String, detik: Int): Result<Long> = withStoreLock {
+        val bucket = bucketsFlow.value[ujianId] ?: return@withStoreLock Result.success(0L)
+        val p = bucket.pesertaMap[uid] ?: return@withStoreLock Result.success(0L)
         val newCount = p.pelanggaran + 1L
         val log = PelanggaranLog(
             docId = "log_${System.currentTimeMillis()}",
@@ -288,9 +311,9 @@ class LocalCbtStore(context: Context) {
         Result.success(newCount)
     }
 
-    suspend fun pingHeartbeat(ujianId: String, uid: String, deviceId: String) = mutex.withLock {
-        val bucket = bucketsFlow.value[ujianId] ?: return@withLock
-        val p = bucket.pesertaMap[uid] ?: return@withLock
+    suspend fun pingHeartbeat(ujianId: String, uid: String, deviceId: String) = withStoreLock {
+        val bucket = bucketsFlow.value[ujianId] ?: return@withStoreLock
+        val p = bucket.pesertaMap[uid] ?: return@withStoreLock
         if (!p.selesai) {
             updateBucket(ujianId) { b ->
                 b.copy(
@@ -303,11 +326,11 @@ class LocalCbtStore(context: Context) {
         }
     }
 
-    suspend fun emergencyLogout(ujianId: String, uid: String): Result<Unit> = mutex.withLock {
-        val bucket = bucketsFlow.value[ujianId] ?: return@withLock Result.success(Unit)
-        val p = bucket.pesertaMap[uid] ?: return@withLock Result.success(Unit)
+    suspend fun emergencyLogout(ujianId: String, uid: String): Result<Unit> = withStoreLock {
+        val bucket = bucketsFlow.value[ujianId] ?: return@withStoreLock Result.success(Unit)
+        val p = bucket.pesertaMap[uid] ?: return@withStoreLock Result.success(Unit)
         if (!p.selesai && p.darurat >= 2L) {
-            return@withLock Result.failure(
+            return@withStoreLock Result.failure(
                 IllegalStateException("Batas logout darurat (2x) sudah habis. Minta pengawas melepas kunci.")
             )
         }
@@ -333,7 +356,7 @@ class LocalCbtStore(context: Context) {
 
     // ==================== LOCAL TEACHER ACTIONS (WHEN ENTERED WITH KODE GURU) ====================
 
-    suspend fun prepareTwelveMapel(): Result<Int> = mutex.withLock {
+    suspend fun prepareTwelveMapel(): Result<Int> = withStoreLock {
         val current = bucketsFlow.value.toMutableMap()
         var created = 0
         for (m in DAFTAR_MAPEL + MAPEL_FORM_OPTION) {
@@ -401,7 +424,7 @@ class LocalCbtStore(context: Context) {
             }
     }
 
-    suspend fun ensureStudentPastedLinkExam(ujian: UjianDoc) = mutex.withLock {
+    suspend fun ensureStudentPastedLinkExam(ujian: UjianDoc) = withStoreLock {
         val current = bucketsFlow.value.toMutableMap()
         val existing = current[ujian.id]
         if (existing == null) {
@@ -419,10 +442,10 @@ class LocalCbtStore(context: Context) {
         }
     }
 
-    suspend fun ensureMapelBucket(mapelId: String) = mutex.withLock {
-        val option = (DAFTAR_MAPEL + MAPEL_FORM_OPTION).firstOrNull { it.id == mapelId } ?: return@withLock
+    suspend fun ensureMapelBucket(mapelId: String) = withStoreLock {
+        val option = (DAFTAR_MAPEL + MAPEL_FORM_OPTION).firstOrNull { it.id == mapelId } ?: return@withStoreLock
         val ujianId = option.ujianId
-        if (bucketsFlow.value.containsKey(ujianId)) return@withLock
+        if (bucketsFlow.value.containsKey(ujianId)) return@withStoreLock
         val current = bucketsFlow.value.toMutableMap()
         val doc = UjianDoc(
             id = ujianId,
@@ -457,23 +480,23 @@ class LocalCbtStore(context: Context) {
         persistAsync(current)
     }
 
-    suspend fun saveUjianConfig(ujian: UjianDoc): Result<Unit> = mutex.withLock {
+    suspend fun saveUjianConfig(ujian: UjianDoc): Result<Unit> = withStoreLock {
         val bucket = bucketsFlow.value[ujian.id]
-            ?: return@withLock Result.failure(IllegalStateException("Ujian tidak ditemukan."))
+            ?: return@withStoreLock Result.failure(IllegalStateException("Ujian tidak ditemukan."))
         if (ujian.kunciTerverifikasi) {
             val err = validateExamKeysReadyForVerification(ujian, bucket.soalList, bucket.kunciMap)
-            if (err != null) return@withLock Result.failure(IllegalStateException(err))
+            if (err != null) return@withStoreLock Result.failure(IllegalStateException(err))
         }
         updateBucket(ujian.id) { b -> b.copy(ujian = ujian) }
         Result.success(Unit)
     }
 
-    suspend fun verifyExamKeys(ujianId: String, verified: Boolean): Result<Unit> = mutex.withLock {
+    suspend fun verifyExamKeys(ujianId: String, verified: Boolean): Result<Unit> = withStoreLock {
         val bucket = bucketsFlow.value[ujianId]
-            ?: return@withLock Result.failure(IllegalStateException("Ujian tidak ditemukan."))
+            ?: return@withStoreLock Result.failure(IllegalStateException("Ujian tidak ditemukan."))
         if (verified) {
             val err = validateExamKeysReadyForVerification(bucket.ujian, bucket.soalList, bucket.kunciMap)
-            if (err != null) return@withLock Result.failure(IllegalStateException(err))
+            if (err != null) return@withStoreLock Result.failure(IllegalStateException(err))
         }
         updateBucket(ujianId) { b -> b.copy(ujian = b.ujian.copy(kunciTerverifikasi = verified)) }
         Result.success(Unit)
@@ -483,7 +506,7 @@ class LocalCbtStore(context: Context) {
         judul: String,
         mapelId: String = "",
         folder: String = "",
-    ): Result<String> = mutex.withLock {
+    ): Result<String> = withStoreLock {
         val cleanTitle = judul.trim().ifEmpty { "Ujian Tambahan" }.take(120)
         val cleanFolder = folder.trim().take(80)
         val mapelOpt = (DAFTAR_MAPEL + MAPEL_FORM_OPTION).firstOrNull { it.id == mapelId.trim() }
@@ -535,16 +558,16 @@ class LocalCbtStore(context: Context) {
         targetMapel: MapelOption?,
         bundle: ImportedExamBundle,
         replaceAll: Boolean,
-    ): Result<Int> = mutex.withLock {
+    ): Result<Int> = withStoreLock {
         val existing = bucketsFlow.value[targetUjianId]
         if (existing != null && existing.pesertaMap.isNotEmpty()) {
-            return@withLock Result.failure(
+            return@withStoreLock Result.failure(
                 IllegalStateException("Sudah ada peserta pada ujian ini. Ulang semua siswa dari tab Pantau terlebih dahulu.")
             )
         }
         for (q in bundle.questions) {
-            if (q.opsi.size < 2) return@withLock Result.failure(IllegalArgumentException("Soal no. ${q.no} memiliki kurang dari 2 opsi."))
-            if (q.kunci.isEmpty()) return@withLock Result.failure(IllegalArgumentException("Soal no. ${q.no} belum memiliki kunci jawaban."))
+            if (q.opsi.size < 2) return@withStoreLock Result.failure(IllegalArgumentException("Soal no. ${q.no} memiliki kurang dari 2 opsi."))
+            if (q.kunci.isEmpty()) return@withStoreLock Result.failure(IllegalArgumentException("Soal no. ${q.no} belum memiliki kunci jawaban."))
         }
 
         val baseUjian = when {
@@ -622,7 +645,7 @@ class LocalCbtStore(context: Context) {
         Result.success(bundle.questions.size)
     }
 
-    suspend fun uploadImageBase64(ujianId: String, dataUri: String): Result<String> = mutex.withLock {
+    suspend fun uploadImageBase64(ujianId: String, dataUri: String): Result<String> = withStoreLock {
         val imgId = "img_${System.currentTimeMillis()}"
         updateBucket(ujianId) { b -> b.copy(gambarMap = b.gambarMap + (imgId to dataUri)) }
         Result.success(imgId)
@@ -635,17 +658,17 @@ class LocalCbtStore(context: Context) {
         wacanaInput: String,
         opsiInput: Map<String, String>,
         kunciInput: List<String>,
-    ): Result<Unit> = mutex.withLock {
+    ): Result<Unit> = withStoreLock {
         val bucket = bucketsFlow.value[ujianId]
-            ?: return@withLock Result.failure(IllegalStateException("Ujian tidak ditemukan."))
+            ?: return@withStoreLock Result.failure(IllegalStateException("Ujian tidak ditemukan."))
         val teks = teksInput.trim()
-        if (teks.isEmpty()) return@withLock Result.failure(IllegalArgumentException("Teks pertanyaan wajib diisi."))
+        if (teks.isEmpty()) return@withStoreLock Result.failure(IllegalArgumentException("Teks pertanyaan wajib diisi."))
         val cleanOpsi = opsiInput.filterKeys { it in listOf("A", "B", "C", "D", "E") }
             .mapValues { it.value.trim() }
             .filterValues { it.isNotEmpty() }
-        if (cleanOpsi.size < 2) return@withLock Result.failure(IllegalArgumentException("Minimal harus ada 2 pilihan jawaban."))
+        if (cleanOpsi.size < 2) return@withStoreLock Result.failure(IllegalArgumentException("Minimal harus ada 2 pilihan jawaban."))
         val cleanKunci = kunciInput.map { it.trim().uppercase() }.filter { it in cleanOpsi.keys }.distinct().sorted()
-        if (cleanKunci.isEmpty()) return@withLock Result.failure(IllegalArgumentException("Pilih minimal 1 kunci jawaban."))
+        if (cleanKunci.isEmpty()) return@withStoreLock Result.failure(IllegalArgumentException("Pilih minimal 1 kunci jawaban."))
 
         val no = existingNo ?: ((bucket.soalList.maxOfOrNull { it.no } ?: 0L) + 1L)
         val docId = no.toString().padStart(4, '0')
@@ -679,8 +702,8 @@ class LocalCbtStore(context: Context) {
         Result.success(Unit)
     }
 
-    suspend fun deleteQuestion(ujianId: String, no: Long): Result<Unit> = mutex.withLock {
-        val bucket = bucketsFlow.value[ujianId] ?: return@withLock Result.success(Unit)
+    suspend fun deleteQuestion(ujianId: String, no: Long): Result<Unit> = withStoreLock {
+        val bucket = bucketsFlow.value[ujianId] ?: return@withStoreLock Result.success(Unit)
         val updatedList = bucket.soalList.filterNot { it.no == no }
         val updatedKeys = bucket.kunciMap - no.toString()
         updateBucket(ujianId) { b ->
@@ -696,8 +719,8 @@ class LocalCbtStore(context: Context) {
         Result.success(Unit)
     }
 
-    suspend fun rekapUjian(ujian: UjianDoc): Result<Int> = mutex.withLock {
-        val bucket = bucketsFlow.value[ujian.id] ?: return@withLock Result.success(0)
+    suspend fun rekapUjian(ujian: UjianDoc): Result<Int> = withStoreLock {
+        val bucket = bucketsFlow.value[ujian.id] ?: return@withStoreLock Result.success(0)
         val updatedMap = bucket.pesertaMap.toMutableMap()
         var gradedCount = 0
         for ((uid, p) in bucket.pesertaMap) {
@@ -713,7 +736,7 @@ class LocalCbtStore(context: Context) {
         Result.success(gradedCount)
     }
 
-    suspend fun addExtraTime(ujianId: String, uid: String, minutes: Int): Result<Unit> = mutex.withLock {
+    suspend fun addExtraTime(ujianId: String, uid: String, minutes: Int): Result<Unit> = withStoreLock {
         updateBucket(ujianId) { b ->
             val p = b.pesertaMap[uid] ?: return@updateBucket b
             b.copy(pesertaMap = b.pesertaMap + (uid to p.copy(tambahMenit = p.tambahMenit + minutes.coerceIn(1, 180))))
@@ -721,7 +744,7 @@ class LocalCbtStore(context: Context) {
         Result.success(Unit)
     }
 
-    suspend fun releaseDeviceLock(ujianId: String, uid: String): Result<Unit> = mutex.withLock {
+    suspend fun releaseDeviceLock(ujianId: String, uid: String): Result<Unit> = withStoreLock {
         updateBucket(ujianId) { b ->
             val p = b.pesertaMap[uid] ?: return@updateBucket b
             b.copy(pesertaMap = b.pesertaMap + (uid to p.copy(deviceId = null, lastSeenMs = 0L)))
@@ -729,7 +752,7 @@ class LocalCbtStore(context: Context) {
         Result.success(Unit)
     }
 
-    suspend fun resetParticipant(ujianId: String, uid: String): Result<Unit> = mutex.withLock {
+    suspend fun resetParticipant(ujianId: String, uid: String): Result<Unit> = withStoreLock {
         updateBucket(ujianId) { b ->
             b.copy(
                 pesertaMap = b.pesertaMap - uid,
@@ -739,11 +762,11 @@ class LocalCbtStore(context: Context) {
         Result.success(Unit)
     }
 
-    suspend fun forceSubmitParticipant(ujianId: String, uid: String): Result<Unit> = mutex.withLock {
+    suspend fun forceSubmitParticipant(ujianId: String, uid: String): Result<Unit> = withStoreLock {
         val bucket = bucketsFlow.value[ujianId]
-            ?: return@withLock Result.failure(IllegalStateException("Ujian tidak ditemukan."))
+            ?: return@withStoreLock Result.failure(IllegalStateException("Ujian tidak ditemukan."))
         val p = bucket.pesertaMap[uid]
-            ?: return@withLock Result.failure(IllegalStateException("Peserta tidak ditemukan."))
+            ?: return@withStoreLock Result.failure(IllegalStateException("Peserta tidak ditemukan."))
         val graded = autoGradeParticipant(bucket.ujian, bucket, p.copy(selesai = true))
         updateBucket(ujianId) { b -> b.copy(pesertaMap = b.pesertaMap + (uid to graded)) }
         Result.success(Unit)
@@ -822,7 +845,7 @@ class LocalCbtStore(context: Context) {
         )
     }
 
-    private suspend fun updateBucket(ujianId: String, transform: (ExamBucket) -> ExamBucket) {
+    private fun updateBucket(ujianId: String, transform: (ExamBucket) -> ExamBucket) {
         val current = bucketsFlow.value.toMutableMap()
         val existing = current[ujianId] ?: return
         current[ujianId] = transform(existing)
@@ -830,15 +853,20 @@ class LocalCbtStore(context: Context) {
         persistAsync(current)
     }
 
-    private suspend fun persistAsync(map: Map<String, ExamBucket>) = withContext(Dispatchers.IO) {
-        runCatching {
-            val root = JSONObject()
-            val examsArr = JSONArray()
-            for ((_, b) in map) {
-                examsArr.put(bucketToJson(b))
+    private fun persistAsync(map: Map<String, ExamBucket>) {
+        val snapshot = map.toMap()
+        ioScope.launch {
+            persistMutex.withLock {
+                runCatching {
+                    val root = JSONObject()
+                    val examsArr = JSONArray()
+                    for ((_, b) in snapshot) {
+                        examsArr.put(bucketToJson(b))
+                    }
+                    root.put("buckets", examsArr)
+                    stateFile.writeText(root.toString())
+                }
             }
-            root.put("buckets", examsArr)
-            stateFile.writeText(root.toString())
         }
     }
 

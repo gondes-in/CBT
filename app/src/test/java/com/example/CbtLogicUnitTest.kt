@@ -540,9 +540,9 @@ class CbtLogicUnitTest {
 
     @Test
     fun `authorizedCloudEmailAndResumeQuestionIndexBehaveCorrectly`() {
-        assertTrue(isAuthorizedCloudEmail("kelasdokumen7@gmail.com"))
-        assertTrue(isAuthorizedCloudEmail("  KELASDOKUMEN7@GMAIL.COM "))
         assertTrue(isAuthorizedCloudEmail("mtsstamaco@gmail.com"))
+        assertTrue(isAuthorizedCloudEmail("  MTSSTAMACO@GMAIL.COM "))
+        assertFalse(isAuthorizedCloudEmail("kelasdokumen7@gmail.com"))
         assertFalse(isAuthorizedCloudEmail("siswa@gmail.com"))
         assertFalse(isAuthorizedCloudEmail(null))
 

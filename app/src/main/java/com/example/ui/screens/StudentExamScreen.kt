@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
@@ -26,10 +27,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -196,18 +196,22 @@ fun StudentExamScreen(
         }
     }
 
-    var hasEverFocusedInExam by remember(session.ujianId, session.uid) { mutableStateOf(false) }
+    val examEnteredAtElapsedMs = remember(session.ujianId, session.uid) { SystemClock.elapsedRealtime() }
     var isEmergencySubmitting by remember { mutableStateOf(false) }
 
-    LaunchedEffect(isWindowFocused) {
-        if (isWindowFocused) {
-            hasEverFocusedInExam = true
+    val isInPinConfirmationGrace: () -> Boolean = remember(context, examEnteredAtElapsedMs) {
+        {
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+            val isUnpinned = am == null || am.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_NONE
+            val elapsedSinceEntryMs = SystemClock.elapsedRealtime() - examEnteredAtElapsedMs
+            isUnpinned && elapsedSinceEntryMs < 8_000L
         }
     }
 
-    // Detect pulling down Notification Shade / Quick Settings Toggle / external overlays immediately
-    // Allow brief initial grace when entering exam in case Android's Screen Pinning dialog is confirming
-    LaunchedEffect(isWindowFocused, hasInAppDialog, session.finished, session.antiCurang, hasEverFocusedInExam) {
+    // Detect pulling down Notification Shade / Quick Settings Toggle / external overlays
+    // Allow an initial grace window after entering the exam so Android's Screen Pinning dialog
+    // never causes a false blur or false violation alarm.
+    LaunchedEffect(isWindowFocused, hasInAppDialog, session.finished, session.antiCurang) {
         if (session.finished || !session.antiCurang) {
             isScreenBlurred = false
             return@LaunchedEffect
@@ -216,15 +220,23 @@ fun StudentExamScreen(
             return@LaunchedEffect
         }
         if (!isWindowFocused && !hasInAppDialog) {
-            if (!hasEverFocusedInExam) {
-                delay(2_000L)
+            if (isInPinConfirmationGrace()) {
+                val elapsedSinceEntryMs = SystemClock.elapsedRealtime() - examEnteredAtElapsedMs
+                val remainingGraceMs = (8_000L - elapsedSinceEntryMs).coerceAtLeast(300L)
+                delay(remainingGraceMs)
                 if (!windowFocusFlow.value && !hasInAppDialog && !session.finished && session.antiCurang) {
-                    isScreenBlurred = true
-                    fireViolation("Membuka panel notifikasi / toggle / jendela lain", 1)
+                    val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+                    val stillPinned = am != null && am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE
+                    if (stillPinned) {
+                        isScreenBlurred = true
+                        fireViolation("Membuka panel notifikasi / toggle / jendela lain", 1)
+                    } else {
+                        isScreenBlurred = false
+                    }
                 }
             } else {
                 isScreenBlurred = true
-                delay(220L)
+                delay(280L)
                 if (!windowFocusFlow.value && !hasInAppDialog && !session.finished && session.antiCurang) {
                     fireViolation("Membuka panel notifikasi / toggle / jendela lain", 1)
                 }
@@ -277,7 +289,8 @@ fun StudentExamScreen(
         }
     }
 
-    // Lifecycle anti-cheat tracking: blur immediately on screen switch & blast alert + notification
+    // Lifecycle anti-cheat tracking: blur immediately on screen switch & blast alert + notification,
+    // except during the initial Screen Pinning confirmation prompt so accepting Pin never triggers a false alarm.
     DisposableEffect(lifecycleOwner, activity, session.finished, session.antiCurang) {
         val observer = LifecycleEventObserver { _, event ->
             if (session.finished || !session.antiCurang) return@LifecycleEventObserver
@@ -286,9 +299,11 @@ fun StudentExamScreen(
             }
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> {
-                    isScreenBlurred = true
-                    if (backgroundElapsedAt == 0L) {
-                        pausedElapsedAt = SystemClock.elapsedRealtime()
+                    if (!isInPinConfirmationGrace()) {
+                        isScreenBlurred = true
+                        if (backgroundElapsedAt == 0L) {
+                            pausedElapsedAt = SystemClock.elapsedRealtime()
+                        }
                     }
                     if (activity?.isInMultiWindowMode == true) {
                         val now = SystemClock.elapsedRealtime()
@@ -316,13 +331,13 @@ fun StudentExamScreen(
                     if (pausedElapsedAt > 0L) {
                         val awaySec = ((SystemClock.elapsedRealtime() - pausedElapsedAt) / 1000L).toInt()
                         pausedElapsedAt = 0L
-                        if (awaySec >= 2) {
+                        if (awaySec >= 2 && !isInPinConfirmationGrace()) {
                             isScreenBlurred = true
                             fireViolation("Membuka jendela lain / berpindah fokus", awaySec)
-                        } else if (uiState.warningDialogMessage == null && windowFocusFlow.value) {
+                        } else if (uiState.warningDialogMessage == null) {
                             isScreenBlurred = false
                         }
-                    } else if (uiState.warningDialogMessage == null && windowFocusFlow.value) {
+                    } else if (uiState.warningDialogMessage == null && (windowFocusFlow.value || isInPinConfirmationGrace())) {
                         isScreenBlurred = false
                     }
                     if (activity?.isInMultiWindowMode == true) {
@@ -538,8 +553,6 @@ fun StudentExamScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
                     .focusRequester(focusRequester)
                     .focusable()
                     .onPreviewKeyEvent { keyEvent ->
@@ -1351,39 +1364,58 @@ private fun EmergencyLogoutKeypadDialog(
             }
         },
         confirmButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = onLogoutSession,
-                    enabled = !isSubmitting,
-                    shape = RoundedCornerShape(6.dp),
-                    modifier = Modifier.testTag("confirm_emergency_logout_button"),
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text("Keluar Sesi")
-                }
-                Button(
-                    onClick = onCloseApp,
-                    enabled = !isSubmitting,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    shape = RoundedCornerShape(6.dp),
-                    modifier = Modifier.testTag("confirm_emergency_close_app_button"),
-                ) {
-                    if (isSubmitting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            color = MaterialTheme.colorScheme.onError,
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Text("Tutup Aplikasi")
+                    OutlinedButton(
+                        onClick = onLogoutSession,
+                        enabled = !isSubmitting,
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("confirm_emergency_logout_button"),
+                    ) {
+                        Text("Keluar Sesi", maxLines = 1)
+                    }
+                    Button(
+                        onClick = onCloseApp,
+                        enabled = !isSubmitting,
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("confirm_emergency_close_app_button"),
+                    ) {
+                        if (isSubmitting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = MaterialTheme.colorScheme.onError,
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Text("Tutup App", maxLines = 1)
+                        }
                     }
                 }
+                TextButton(
+                    onClick = onDismiss,
+                    enabled = !isSubmitting,
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .heightIn(min = 40.dp),
+                ) {
+                    Text("Batal")
+                }
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isSubmitting) {
-                Text("Batal")
-            }
-        },
+        dismissButton = null,
     )
 }
 
@@ -1404,9 +1436,7 @@ private fun StudentResultView(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .statusBarsPadding()
-                .navigationBarsPadding(),
+                .padding(innerPadding),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
@@ -1635,7 +1665,7 @@ internal fun isEmulatorBuild(
         bd.contains("cuttlefish")
 }
 
-private fun isRunningOnEmulator(): Boolean = isEmulatorBuild(
+internal fun isRunningOnEmulator(): Boolean = isEmulatorBuild(
     fingerprint = Build.FINGERPRINT.orEmpty(),
     model = Build.MODEL.orEmpty(),
     manufacturer = Build.MANUFACTURER.orEmpty(),

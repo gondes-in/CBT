@@ -100,10 +100,11 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
             }
             val kunciRaw = s.opt("kunci")
             val kunciList = when (kunciRaw) {
+                null -> emptyList()
                 is org.json.JSONArray -> (0 until kunciRaw.length()).mapNotNull {
                     kunciRaw.optString(it).trim().uppercase().takeIf { c -> c in listOf("A", "B", "C", "D", "E") }
                 }
-                else -> kunciRaw?.toString()
+                else -> kunciRaw.toString()
                     .orEmpty()
                     .split(",")
                     .map { it.trim().uppercase() }
@@ -963,9 +964,12 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
                         wacanaBuf.append(line)
                     }
                     activeOption != null -> {
-                        val sb = opsiMap.getOrPut(activeOption!!) { StringBuilder() }
-                        if (sb.isNotEmpty()) sb.append("\n")
-                        sb.append(line)
+                        val opt = activeOption
+                        if (opt != null) {
+                            val sb = opsiMap.getOrPut(opt) { StringBuilder() }
+                            if (sb.isNotEmpty()) sb.append("\n")
+                            sb.append(line)
+                        }
                     }
                     inSoal -> {
                         if (teksBuf.isNotEmpty()) teksBuf.append("\n")
@@ -1066,8 +1070,9 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
                     activeOption = null
                 }
                 currentNo != null -> {
-                    if (activeOption != null) {
-                        val sb = opsiMap.getOrPut(activeOption!!) { StringBuilder() }
+                    val opt = activeOption
+                    if (opt != null) {
+                        val sb = opsiMap.getOrPut(opt) { StringBuilder() }
                         if (sb.isNotEmpty()) sb.append("\n")
                         sb.append(line)
                     } else {
@@ -1082,7 +1087,7 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
     }
 
     fun buildCsvScoreReport(ujian: UjianDoc, rows: List<MonitorRow>): String {
-        val timeFmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale("id", "ID"))
+        val timeFmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.forLanguageTag("id-ID"))
         val sb = StringBuilder()
         sb.appendLine("Ujian,${csvEscape(ujian.judul)}")
         sb.appendLine("Mapel,${csvEscape(ujian.mapel)}")

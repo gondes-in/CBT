@@ -17,15 +17,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -34,7 +31,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.CbtRepository
 import com.example.data.DeviceSessionStore
 import com.example.data.LocalCbtStore
-import com.example.data.attemptAutoSignIn
 import com.example.data.isAuthorizedCloudEmail
 import com.example.ui.screens.LobbyScreen
 import com.example.ui.screens.StudentExamScreen
@@ -42,6 +38,7 @@ import com.example.ui.screens.StudentInstructionsScreen
 import com.example.ui.screens.SubjectPickerScreen
 import com.example.ui.screens.TeacherAuthScreen
 import com.example.ui.screens.TeacherConsoleScreen
+import com.example.ui.screens.isRunningOnEmulator
 import com.example.ui.theme.CbtTsamacoTheme
 import com.example.ui.theme.isThemeDark
 import com.example.ui.viewmodel.CbtViewModel
@@ -58,7 +55,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT,
+            ),
+            navigationBarStyle = SystemBarStyle.auto(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT,
+            ),
+        )
         setContent {
             CbtAppRoot(windowFocusFlow = windowFocusFlow.asStateFlow())
         }
@@ -73,8 +79,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
 
     val viewModel: CbtViewModel = viewModel(
         factory = viewModelFactory {
@@ -104,18 +108,12 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
 
     val hostActivity = context as? ComponentActivity
     DisposableEffect(hostActivity, isDark) {
-        hostActivity?.enableEdgeToEdge(
-            statusBarStyle = if (isDark) {
-                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-            } else {
-                SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-            },
-            navigationBarStyle = if (isDark) {
-                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-            } else {
-                SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-            },
-        )
+        val window = hostActivity?.window
+        if (window != null) {
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            controller.isAppearanceLightStatusBars = !isDark
+            controller.isAppearanceLightNavigationBars = !isDark
+        }
         onDispose {}
     }
 
@@ -141,53 +139,61 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
     val isTeacherUnlocked = uiState.isTeacherCodeUnlocked &&
         effectiveTeacherRole != com.example.data.TeacherRole.NONE
 
-    val isWindowFocused by windowFocusFlow.collectAsStateWithLifecycle()
     val shouldLockStudentDevice =
-        uiState.portalMode == PortalMode.STUDENT_EXAM && uiState.examSession?.finished != true
+        uiState.portalMode == PortalMode.STUDENT_EXAM &&
+            uiState.examSession?.finished != true &&
+            uiState.examSession?.antiCurang == true
 
-    // Lock system bars (immersive sticky) + activate Android Screen Pinning ONLY during active exam
-    // so students can freely copy-paste exam links and confirm permissions before starting.
-    DisposableEffect(hostActivity, shouldLockStudentDevice, isWindowFocused) {
+    val isEmulator = isRunningOnEmulator()
+
+    // Restore system bars immediately whenever leaving an active locked exam.
+    // On physical devices, wait until Screen Pinning is actually confirmed before hiding system bars
+    // so Android's "App is pinned / Got it" dialog never gets stuck or loses touch input.
+    // On emulators / streaming previews, skip startLockTask() to prevent SystemUI overlay lockups.
+    DisposableEffect(hostActivity, shouldLockStudentDevice) {
         val window = hostActivity?.window
-        if (hostActivity != null && window != null) {
+        if (hostActivity != null && window != null && !shouldLockStudentDevice) {
             val controller = WindowCompat.getInsetsController(window, window.decorView)
-            if (shouldLockStudentDevice) {
-                controller.systemBarsBehavior =
-                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                controller.hide(WindowInsetsCompat.Type.systemBars())
-            } else {
-                controller.show(WindowInsetsCompat.Type.systemBars())
-            }
+            controller.show(WindowInsetsCompat.Type.systemBars())
         }
         onDispose {}
     }
 
-    LaunchedEffect(hostActivity, shouldLockStudentDevice) {
+    LaunchedEffect(hostActivity, shouldLockStudentDevice, isEmulator) {
         if (hostActivity == null) return@LaunchedEffect
         val am = hostActivity.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         if (shouldLockStudentDevice) {
-            delay(300L)
-            if (!hostActivity.isFinishing &&
-                (am == null || am.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_NONE)
+            if (isEmulator) {
+                return@LaunchedEffect
+            }
+            delay(500L)
+            if (!hostActivity.isFinishing && !hostActivity.isDestroyed &&
+                am != null && am.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_NONE
             ) {
                 runCatching { hostActivity.startLockTask() }
             }
+            // Only hide system bars AFTER the user confirms "Got it" and LockTask is active,
+            // so the system Pin dialog remains interactive and dismissible.
+            var waitedMs = 0L
+            while (waitedMs < 15_000L && !hostActivity.isFinishing && !hostActivity.isDestroyed) {
+                val pinned = am != null && am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE
+                if (pinned) {
+                    val controller = WindowCompat.getInsetsController(
+                        hostActivity.window,
+                        hostActivity.window.decorView,
+                    )
+                    controller.systemBarsBehavior =
+                        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    controller.hide(WindowInsetsCompat.Type.systemBars())
+                    break
+                }
+                delay(400L)
+                waitedMs += 400L
+            }
         } else {
-            if (am == null || am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE) {
+            if (am != null && am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE) {
                 runCatching { hostActivity.stopLockTask() }
             }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        if (currentUser == null) {
-            attemptAutoSignIn(
-                context = context,
-                credentialManager = credentialManager,
-                onAuthSuccess = {},
-                onUnauthenticated = {},
-                scope = scope,
-            )
         }
     }
 

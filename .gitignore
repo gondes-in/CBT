@@ -1,19 +1,45 @@
+# AI Studio chat, artifacts, and temporary files
+/.aistudio/
+/.build-outputs/
+/build-apks/
+
+# Android / Gradle build outputs and caches
 *.iml
-.gradle
-.kotlin
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+.gradle/
+.kotlin/
+/build/
+build/
+/captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.hprof
+
+# IDE files
+/.idea/
+.vscode/
+
+# OS files
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+Thumbs.db
+
+# Local configuration & secrets
+/local.properties
 local.properties
 .env
+.env.*
+!.env.example
 debug.keystore
+*.jks
+*.keystore
+
+# Logs & Node test dependencies
 *-debug.log
+*.log
+/node_modules/
+npm-debug.log*
+

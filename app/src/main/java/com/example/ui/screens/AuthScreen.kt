@@ -23,13 +23,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SupervisorAccount
@@ -71,7 +71,6 @@ import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import com.example.data.DAFTAR_MAPEL
 import com.example.data.MAPEL_FORM_OPTION
-import com.example.data.attemptAutoSignIn
 import com.example.data.isAuthorizedCloudEmail
 import com.example.data.onGoogleSignInClicked
 import com.example.data.performSignOut
@@ -99,7 +98,7 @@ fun TeacherAuthScreen(
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
-    // 0 = Pengawas / Guru, 1 = Pembimbing, 2 = Admin Utama
+    // 0 = Pengawas, 1 = Pembimbing, 2 = Admin Utama
     var selectedLevel by remember(uiState.preferredAuthLevel) {
         mutableIntStateOf(uiState.preferredAuthLevel.coerceIn(0, 2))
     }
@@ -136,18 +135,6 @@ fun TeacherAuthScreen(
 
     var isGoogleLoading by remember { mutableStateOf(false) }
     var googleError by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(Unit) {
-        if (signedInEmail == null) {
-            attemptAutoSignIn(
-                context = context,
-                credentialManager = credentialManager,
-                onAuthSuccess = {},
-                onUnauthenticated = {},
-                scope = scope,
-            )
-        }
-    }
 
     BackHandler {
         onBackToStudentLobby()
@@ -259,7 +246,7 @@ fun TeacherAuthScreen(
 
             when (selectedLevel) {
                 0 -> {
-                    // Level 2: Pengawas / Guru (Scoped to 1 Selected Mapel + Kode Pengawas)
+                    // Level 0: Pengawas (Scoped to 1 Selected Mapel + Kode Pengawas)
                     Surface(
                         color = MaterialTheme.colorScheme.surface,
                         shape = RoundedCornerShape(8.dp),
@@ -310,7 +297,7 @@ fun TeacherAuthScreen(
                                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                 modifier = Modifier.weight(1f),
                                             ) {
-                                                Icon(Icons.Default.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                                Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                                 Column {
                                                     Text(selectedMapel.nama, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                                                     Text(
@@ -514,7 +501,7 @@ fun TeacherAuthScreen(
                                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                 modifier = Modifier.weight(1f),
                                             ) {
-                                                Icon(Icons.Default.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                                Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                                 Text(
                                                     text = selectedPembimbingMapelName,
                                                     style = MaterialTheme.typography.bodyMedium,
@@ -793,7 +780,7 @@ fun TeacherAuthScreen(
                                         text = if (isCloudAdminSignedIn) {
                                             "Terhubung ($signedInEmail) — soal & nilai langsung sinkron online"
                                         } else {
-                                            "Tautkan akun Google resmi (kelasdokumen7@gmail.com / mtsstamaco@gmail.com) agar soal otomatis tersinkron ke semua HP siswa"
+                                            "Tautkan akun Google resmi (mtsstamaco@gmail.com) agar soal otomatis tersinkron ke semua HP siswa"
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = if (isCloudAdminSignedIn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
