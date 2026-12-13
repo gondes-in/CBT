@@ -1,0 +1,149 @@
+{
+  "entities": {
+    "Ujian": {
+      "title": "Ujian",
+      "description": "Konfigurasi ujian per mapel atau Google Form di CBT TSAMACO.",
+      "type": "object",
+      "properties": {
+        "judul": { "type": "string" },
+        "mapel": { "type": "string" },
+        "mapelId": { "type": "string" },
+        "bidang": { "type": "string", "enum": ["agama", "sains", "form"] },
+        "sumber": { "type": "string", "enum": ["tsamaco", "form", "manual"] },
+        "durasi": { "type": "integer" },
+        "jumlahSoal": { "type": "integer" },
+        "skema": { "type": "string", "enum": ["persen", "poin"] },
+        "poin": {
+          "type": "object",
+          "properties": {
+            "benar": { "type": "integer" },
+            "salah": { "type": "integer" },
+            "kosong": { "type": "integer" }
+          }
+        },
+        "acakSoal": { "type": "boolean" },
+        "acakOpsi": { "type": "boolean" },
+        "aktif": { "type": "boolean" },
+        "antiCurang": { "type": "boolean" },
+        "batas": { "type": "integer" },
+        "tampilNilai": { "type": "boolean" },
+        "petunjuk": { "type": "array", "items": { "type": "string" } },
+        "kunciTerverifikasi": { "type": "boolean" },
+        "pinDaruratHash": { "type": "string" },
+        "formUrl": { "type": "string" }
+      },
+      "required": ["judul", "mapel", "bidang", "sumber", "durasi", "jumlahSoal", "skema", "acakSoal", "acakOpsi", "aktif", "antiCurang", "batas", "tampilNilai"]
+    },
+    "Soal": {
+      "title": "Soal",
+      "description": "Butir soal ujian di bawah ujian/{ujianId}/soal/{nnnn}.",
+      "type": "object",
+      "properties": {
+        "no": { "type": "integer" },
+        "teks": { "type": "string" },
+        "opsi": { "type": "object" },
+        "wacanaId": { "type": "string" },
+        "multi": { "type": "boolean" }
+      },
+      "required": ["no", "teks", "opsi", "multi"]
+    },
+    "Wacana": {
+      "title": "Wacana",
+      "description": "Teks bacaan bersama di bawah ujian/{ujianId}/wacana/{wid}.",
+      "type": "object",
+      "properties": {
+        "isi": { "type": "string" }
+      },
+      "required": ["isi"]
+    },
+    "Gambar": {
+      "title": "Gambar",
+      "description": "Media gambar terkompresi di bawah ujian/{ujianId}/gambar/{gid}.",
+      "type": "object",
+      "properties": {
+        "data": { "type": "string" }
+      },
+      "required": ["data"]
+    },
+    "Kunci": {
+      "title": "Kunci",
+      "description": "Kunci jawaban rahasia untuk ujian/{ujianId}; hanya boleh dibaca/tulis oleh guru (mtsstamaco@gmail.com).",
+      "type": "object",
+      "properties": {
+        "k": { "type": "object" }
+      },
+      "required": ["k"]
+    },
+    "Peserta": {
+      "title": "Peserta",
+      "description": "Sesi peserta di bawah ujian/{ujianId}/peserta/{uid} berdasarkan Mapel + Nama Siswa tanpa login Gmail.",
+      "type": "object",
+      "properties": {
+        "nama": { "type": "string" },
+        "asalMadrasah": { "type": "string" },
+        "mapelLogin": { "type": "string" },
+        "mapel": { "type": "string" },
+        "mulai": { "type": "string", "format": "date-time" },
+        "tambahMenit": { "type": "integer" },
+        "urutan": { "type": "object" },
+        "jawaban": { "type": "object" },
+        "ragu": { "type": "object" },
+        "deviceId": { "type": ["string", "null"] },
+        "lastSeenMs": { "type": "integer" },
+        "pelanggaran": { "type": "integer" },
+        "darurat": { "type": "integer" },
+        "selesai": { "type": "boolean" },
+        "nilai": { "type": "number" },
+        "maks": { "type": "number" },
+        "persen": { "type": "number" },
+        "benar": { "type": "integer" },
+        "sebagian": { "type": "integer" },
+        "salah": { "type": "integer" },
+        "kosong": { "type": "integer" },
+        "selesaiPada": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nama", "mapelLogin", "mapel", "mulai", "tambahMenit", "urutan", "jawaban", "ragu", "lastSeenMs", "pelanggaran", "darurat", "selesai"]
+    },
+    "Pelanggaran": {
+      "title": "Pelanggaran",
+      "description": "Log pelanggaran anti-curang peserta di ujian/{ujianId}/peserta/{uid}/pelanggaran/{pid}.",
+      "type": "object",
+      "properties": {
+        "jenis": { "type": "string" },
+        "detik": { "type": "integer" },
+        "t": { "type": "string", "format": "date-time" }
+      },
+      "required": ["jenis", "detik", "t"]
+    }
+  },
+  "firestore": {
+    "/kunci/{ujianId}": {
+      "schema": { "$ref": "#/entities/Kunci" },
+      "description": "Kunci jawaban ujian; tertutup untuk siswa, hanya guru terverifikasi mtsstamaco@gmail.com."
+    },
+    "/ujian/{ujianId}": {
+      "schema": { "$ref": "#/entities/Ujian" },
+      "description": "Daftar dan pengaturan ujian per mapel."
+    },
+    "/ujian/{ujianId}/soal/{noDoc}": {
+      "schema": { "$ref": "#/entities/Soal" },
+      "description": "Butir soal per ujian."
+    },
+    "/ujian/{ujianId}/wacana/{wid}": {
+      "schema": { "$ref": "#/entities/Wacana" },
+      "description": "Wacana bacaan per ujian."
+    },
+    "/ujian/{ujianId}/gambar/{gid}": {
+      "schema": { "$ref": "#/entities/Gambar" },
+      "description": "Media gambar terkompresi per ujian."
+    },
+    "/ujian/{ujianId}/peserta/{uid}": {
+      "schema": { "$ref": "#/entities/Peserta" },
+      "description": "Sesi peserta tanpa login Gmail (Mapel + Nama)."
+    },
+    "/ujian/{ujianId}/peserta/{uid}/pelanggaran/{pid}": {
+      "schema": { "$ref": "#/entities/Pelanggaran" },
+      "description": "Log pelanggaran peserta."
+    }
+  }
+}

@@ -1,0 +1,398 @@
+package com.example
+
+import android.app.ActivityManager
+import android.content.Context
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.credentials.CredentialManager
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.data.CbtRepository
+import com.example.data.DeviceSessionStore
+import com.example.data.LocalCbtStore
+import com.example.data.attemptAutoSignIn
+import com.example.data.isAuthorizedCloudEmail
+import com.example.ui.screens.LobbyScreen
+import com.example.ui.screens.StudentExamScreen
+import com.example.ui.screens.StudentInstructionsScreen
+import com.example.ui.screens.SubjectPickerScreen
+import com.example.ui.screens.TeacherAuthScreen
+import com.example.ui.screens.TeacherConsoleScreen
+import com.example.ui.theme.CbtTsamacoTheme
+import com.example.ui.theme.isThemeDark
+import com.example.ui.viewmodel.CbtViewModel
+import com.example.ui.viewmodel.PortalMode
+import com.google.firebase.FirebaseApp
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+class MainActivity : ComponentActivity() {
+    private val windowFocusFlow = MutableStateFlow(true)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            CbtAppRoot(windowFocusFlow = windowFocusFlow.asStateFlow())
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        windowFocusFlow.value = hasFocus
+    }
+}
+
+@Composable
+fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+
+    val viewModel: CbtViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer {
+                val app = checkNotNull(this[APPLICATION_KEY]) {
+                    "APPLICATION_KEY missing from CreationExtras"
+                }
+                val db = if (FirebaseApp.getApps(app).isNotEmpty()) {
+                    runCatching {
+                        val databaseId = app.getString(R.string.firestore_database_id)
+                        FirebaseFirestore.getInstance(databaseId)
+                    }.getOrNull()
+                } else {
+                    null
+                }
+                CbtViewModel(
+                    repository = CbtRepository(db),
+                    localStore = LocalCbtStore(app),
+                    sessionStore = DeviceSessionStore(app),
+                )
+            }
+        },
+    )
+
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val isDark = isThemeDark(themeMode)
+
+    val hostActivity = context as? ComponentActivity
+    DisposableEffect(hostActivity, isDark) {
+        hostActivity?.enableEdgeToEdge(
+            statusBarStyle = if (isDark) {
+                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+            },
+            navigationBarStyle = if (isDark) {
+                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+            },
+        )
+        onDispose {}
+    }
+
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
+    val activeExams by viewModel.activeExams.collectAsStateWithLifecycle()
+    val allExams by viewModel.allExams.collectAsStateWithLifecycle()
+    val selectedTeacherExam by viewModel.selectedTeacherExam.collectAsStateWithLifecycle()
+    val questions by viewModel.teacherQuestions.collectAsStateWithLifecycle()
+    val keysMap by viewModel.teacherKeys.collectAsStateWithLifecycle()
+    val wacanaMap by viewModel.teacherWacana.collectAsStateWithLifecycle()
+    val gambarMap by viewModel.teacherGambarMap.collectAsStateWithLifecycle()
+    val monitorRows by viewModel.monitorRows.collectAsStateWithLifecycle()
+    val rankingRows by viewModel.rankingRows.collectAsStateWithLifecycle()
+    val madrasahRecapRows by viewModel.madrasahRecapRows.collectAsStateWithLifecycle()
+    val itemAnalysisRows by viewModel.itemAnalysisRows.collectAsStateWithLifecycle()
+    val selectedViolations by viewModel.selectedParticipantViolations.collectAsStateWithLifecycle()
+    val effectiveTeacherRole by viewModel.effectiveTeacherRole.collectAsStateWithLifecycle()
+
+    val signedInEmail = currentUser?.email
+    val isCloudAdmin = currentUser != null && isAuthorizedCloudEmail(signedInEmail)
+    val isCloudExamsActive by viewModel.isCloudExamsActive.collectAsStateWithLifecycle()
+    val isTeacherUnlocked = uiState.isTeacherCodeUnlocked &&
+        effectiveTeacherRole != com.example.data.TeacherRole.NONE
+
+    val isWindowFocused by windowFocusFlow.collectAsStateWithLifecycle()
+    val shouldLockStudentDevice =
+        uiState.portalMode == PortalMode.STUDENT_EXAM && uiState.examSession?.finished != true
+
+    // Lock system bars (immersive sticky) + activate Android Screen Pinning ONLY during active exam
+    // so students can freely copy-paste exam links and confirm permissions before starting.
+    DisposableEffect(hostActivity, shouldLockStudentDevice, isWindowFocused) {
+        val window = hostActivity?.window
+        if (hostActivity != null && window != null) {
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            if (shouldLockStudentDevice) {
+                controller.systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            } else {
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+        onDispose {}
+    }
+
+    LaunchedEffect(hostActivity, shouldLockStudentDevice) {
+        if (hostActivity == null) return@LaunchedEffect
+        val am = hostActivity.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        if (shouldLockStudentDevice) {
+            delay(300L)
+            if (!hostActivity.isFinishing &&
+                (am == null || am.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_NONE)
+            ) {
+                runCatching { hostActivity.startLockTask() }
+            }
+        } else {
+            if (am == null || am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE) {
+                runCatching { hostActivity.stopLockTask() }
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (currentUser == null) {
+            attemptAutoSignIn(
+                context = context,
+                credentialManager = credentialManager,
+                onAuthSuccess = {},
+                onUnauthenticated = {},
+                scope = scope,
+            )
+        }
+    }
+
+    CbtTsamacoTheme(themeMode = themeMode) {
+        when (uiState.portalMode) {
+            PortalMode.LOBBY -> {
+                LobbyScreen(
+                    uiState = uiState,
+                    signedInEmail = signedInEmail,
+                    isDarkTheme = isDark,
+                    onToggleTheme = { viewModel.toggleDayNight(isDark) },
+                    onUpdateStudentLoginForm = viewModel::updateStudentLoginForm,
+                    onEnterStudentPortal = viewModel::enterStudentPortal,
+                    onOpenTeacherEntryForLevel = viewModel::openTeacherEntry,
+                    onDismissMessage = viewModel::clearSnackbar,
+                    onDismissDeviceLocked = viewModel::dismissDeviceLockedDialog,
+                )
+            }
+
+            PortalMode.SUBJECT_PICKER -> {
+                val identity = uiState.studentIdentity
+                if (identity == null) {
+                    LaunchedEffect(Unit) {
+                        viewModel.signOutStudentToLobby()
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                } else {
+                    SubjectPickerScreen(
+                        uiState = uiState,
+                        identity = identity,
+                        activeExams = activeExams,
+                        isCloudExamsActive = isCloudExamsActive,
+                        isDarkTheme = isDark,
+                        onToggleTheme = { viewModel.toggleDayNight(isDark) },
+                        onSelectExam = viewModel::selectSubjectExam,
+                        onUpdateStudentLinkUrl = viewModel::updateStudentLinkUrl,
+                        onOpenPastedLinkExam = viewModel::openStudentPastedLinkExam,
+                        onLogoutToLobby = viewModel::signOutStudentToLobby,
+                        onDismissMessage = viewModel::clearSnackbar,
+                        onDismissDeviceLocked = viewModel::dismissDeviceLockedDialog,
+                    )
+                }
+            }
+
+            PortalMode.STUDENT_INSTRUCTIONS -> {
+                val identity = uiState.studentIdentity
+                val selectedExam = uiState.selectedExam
+                if (identity == null || selectedExam == null) {
+                    LaunchedEffect(Unit) {
+                        viewModel.backToSubjectPicker()
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                } else {
+                    StudentInstructionsScreen(
+                        uiState = uiState,
+                        identity = identity,
+                        ujian = selectedExam,
+                        isDarkTheme = isDark,
+                        onToggleTheme = { viewModel.toggleDayNight(isDark) },
+                        onStartExam = viewModel::startSelectedExam,
+                        onBack = viewModel::backToSubjectPicker,
+                        onDismissMessage = viewModel::clearSnackbar,
+                        onDismissDeviceLocked = viewModel::dismissDeviceLockedDialog,
+                    )
+                }
+            }
+
+            PortalMode.STUDENT_EXAM -> {
+                if (uiState.examSession == null) {
+                    LaunchedEffect(Unit) {
+                        viewModel.backToSubjectPicker()
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                } else {
+                    StudentExamScreen(
+                        uiState = uiState,
+                        windowFocusFlow = windowFocusFlow,
+                        isDarkTheme = isDark,
+                        onToggleTheme = { viewModel.toggleDayNight(isDark) },
+                        onSelectOption = viewModel::selectOption,
+                        onToggleRagu = viewModel::toggleRagu,
+                        onGoToQuestion = viewModel::goToQuestion,
+                        onNextQuestion = viewModel::nextQuestion,
+                        onPrevQuestion = viewModel::prevQuestion,
+                        onSubmitExam = { viewModel.submitExam() },
+                        onRecordViolation = viewModel::recordLifecycleViolation,
+                        onEmergencyLogout = viewModel::verifyAndEmergencyLogout,
+                        onRefreshResult = viewModel::refreshStudentResult,
+                        onBackToSubjectPicker = viewModel::backToSubjectPicker,
+                        onDismissWarning = viewModel::dismissWarningDialog,
+                        onDismissSnackbar = viewModel::clearSnackbar,
+                    )
+                }
+            }
+
+            PortalMode.TEACHER_AUTH -> {
+                TeacherAuthScreen(
+                    uiState = uiState,
+                    signedInEmail = signedInEmail,
+                    isDarkTheme = isDark,
+                    onToggleTheme = { viewModel.toggleDayNight(isDark) },
+                    onSelectSupervisedMapel = viewModel::updateSupervisedMapel,
+                    onPreValidateTeacherCode = viewModel::preValidateTeacherCode,
+                    onSubmitTeacherCode = viewModel::verifyTeacherCode,
+                    onPreValidatePembimbingCode = viewModel::preValidatePembimbingCode,
+                    onSubmitPembimbingCode = viewModel::verifyPembimbingCode,
+                    onPreValidateAdminCredentials = viewModel::preValidateAdminCredentials,
+                    onSubmitAdminCredentials = viewModel::verifyAdminCredentials,
+                    onAuthorizedTeacherSignedIn = viewModel::onTeacherGoogleAuthSuccess,
+                    onBackToStudentLobby = viewModel::returnToLobby,
+                )
+            }
+
+            PortalMode.TEACHER_CONSOLE -> {
+                if (!isTeacherUnlocked) {
+                    TeacherAuthScreen(
+                        uiState = uiState,
+                        signedInEmail = signedInEmail,
+                        isDarkTheme = isDark,
+                        onToggleTheme = { viewModel.toggleDayNight(isDark) },
+                        onSelectSupervisedMapel = viewModel::updateSupervisedMapel,
+                        onPreValidateTeacherCode = viewModel::preValidateTeacherCode,
+                        onSubmitTeacherCode = viewModel::verifyTeacherCode,
+                        onPreValidatePembimbingCode = viewModel::preValidatePembimbingCode,
+                        onSubmitPembimbingCode = viewModel::verifyPembimbingCode,
+                        onPreValidateAdminCredentials = viewModel::preValidateAdminCredentials,
+                        onSubmitAdminCredentials = viewModel::verifyAdminCredentials,
+                        onAuthorizedTeacherSignedIn = viewModel::onTeacherGoogleAuthSuccess,
+                        onBackToStudentLobby = viewModel::returnToLobby,
+                    )
+                } else {
+                    key(currentUser?.uid ?: "kode_pengawas_local") {
+                        TeacherConsoleScreen(
+                            uiState = uiState,
+                            teacherRole = effectiveTeacherRole,
+                            isCloudConnected = isCloudAdmin,
+                            signedInEmail = signedInEmail,
+                            allExams = allExams,
+                            selectedExam = selectedTeacherExam,
+                            questions = questions,
+                            keysMap = keysMap,
+                            wacanaMap = wacanaMap,
+                            gambarMap = gambarMap,
+                            monitorRows = monitorRows,
+                            rankingRows = rankingRows,
+                            madrasahRecapRows = madrasahRecapRows,
+                            itemAnalysisRows = itemAnalysisRows,
+                            selectedViolations = selectedViolations,
+                            isDarkTheme = isDark,
+                            onToggleTheme = { viewModel.toggleDayNight(isDark) },
+                            onConnectCloudAdmin = viewModel::openTeacherCloudAuth,
+                            onSignOutTeacher = {
+                                viewModel.lockAndExitTeacherToLobby()
+                            },
+                            onSelectExam = viewModel::selectTeacherExam,
+                            onUpdatePembimbingMadrasahFilter = viewModel::updatePembimbingMadrasahFilter,
+                            onPrepareTwelveMapel = viewModel::prepareTwelveMapel,
+                            onLoadSeedKeNuAn = { viewModel.loadSeedKeNuAn(context) },
+                            onImportFileForPreview = { uri, fileName ->
+                                viewModel.importFileForPreview(context, uri, fileName)
+                            },
+                            onUpdatePreviewKey = viewModel::updatePreviewQuestionKey,
+                            onCommitImportPreview = viewModel::commitImportPreview,
+                            onDismissImportPreview = viewModel::dismissImportPreview,
+                            onCreateCustomExam = viewModel::createCustomFormExam,
+                            onImportFromFormUrl = viewModel::importFromGoogleFormUrl,
+                            onAttachFormLink = viewModel::attachExamFormLink,
+                            onSyncLocalToCloud = viewModel::syncLocalExamsToCloud,
+                            onVerifyKeys = viewModel::verifyExamKeys,
+                            onSaveUjianConfig = viewModel::saveUjianConfig,
+                            onRekapNow = viewModel::rekapUjianNow,
+                            onAddExtraTime = viewModel::addExtraTime,
+                            onReleaseDeviceLock = viewModel::releaseDeviceLock,
+                            onForceSubmitParticipant = viewModel::forceSubmitParticipant,
+                            onResetParticipant = viewModel::resetParticipant,
+                            onSelectParticipantForLogs = viewModel::selectParticipantForLogs,
+                            onSaveSingleQuestion = viewModel::saveSingleQuestion,
+                            onUploadQuestionImage = viewModel::uploadQuestionImage,
+                            onDeleteQuestion = viewModel::deleteQuestion,
+                            onDismissMessage = viewModel::clearSnackbar,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

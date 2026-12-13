@@ -1,0 +1,1981 @@
+package com.example.ui.viewmodel
+
+import android.content.Context
+import android.net.Uri
+import android.os.SystemClock
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.BuildConfig
+import com.example.R
+import com.example.data.CbtAnalyticsEngine
+import com.example.data.CbtRepository
+import com.example.data.CbtScoringEngine
+import com.example.data.DAFTAR_MAPEL
+import com.example.data.DeviceLockedException
+import com.example.data.DeviceSessionStore
+import com.example.data.ExamImporter
+import com.example.data.ExamSessionData
+import com.example.data.GoogleFormFetcher
+import com.example.data.GoogleFormSubmitInfo
+import com.example.data.ImportedExamBundle
+import com.example.data.ItemAnalysisRow
+import com.example.data.LocalCbtStore
+import com.example.data.MAPEL_FORM_OPTION
+import com.example.data.MadrasahRecapRow
+import com.example.data.MapelOption
+import com.example.data.MonitorRow
+import com.example.data.PelanggaranLog
+import com.example.data.PesertaDoc
+import com.example.data.RankingRow
+import com.example.data.SoalDoc
+import com.example.data.StudentIdentity
+import com.example.data.TeacherRole
+import com.example.data.UjianDoc
+import com.example.data.authStateFlow
+import com.example.data.deriveStudentUid
+import com.example.data.friendlyFirestoreMessage
+import com.example.data.isAuthorizedCloudEmail
+import com.example.data.matchesConfiguredSecret
+import com.example.data.normalizeExamFormUrl
+import com.example.data.resolveResumeQuestionIndex
+import com.example.data.sha256Hex
+import com.example.data.validateAndCleanExamLink
+import com.example.data.validateExamKeysReadyForVerification
+import com.example.data.validateStudentMadrasah
+import com.example.data.validateStudentName
+import com.example.ui.theme.ThemeMode
+import com.google.firebase.auth.FirebaseUser
+import kotlin.random.Random
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+enum class PortalMode {
+    LOBBY,
+    SUBJECT_PICKER,
+    STUDENT_INSTRUCTIONS,
+    STUDENT_EXAM,
+    TEACHER_AUTH,
+    TEACHER_CONSOLE,
+}
+
+data class CbtUiState(
+    val portalMode: PortalMode = PortalMode.LOBBY,
+    val deviceId: String = "",
+    val selectedMapelLoginId: String = "ke-nu-an",
+    val studentNameInput: String = "",
+    val studentMadrasahInput: String = "",
+    val studentLinkUrlInput: String = "",
+    val studentIdentity: StudentIdentity? = null,
+    val selectedExam: UjianDoc? = null,
+    val examSession: ExamSessionData? = null,
+    val currentQuestionIndex: Int = 0,
+    val jawaban: Map<String, String> = emptyMap(),
+    val ragu: Map<String, Boolean> = emptyMap(),
+    val sisaDetik: Long = 0L,
+    val pelanggaranCount: Int = 0,
+    val violationAlertNonce: Int = 0,
+    val lastViolationSummary: String? = null,
+    val isBusy: Boolean = false,
+    val isSaving: Boolean = false,
+    val syncStatusText: String = "Tersimpan",
+    val snackbarMessage: String? = null,
+    val warningDialogMessage: String? = null,
+    val deviceLockedMessage: String? = null,
+    val isTeacherCodeUnlocked: Boolean = false,
+    val teacherRole: TeacherRole = TeacherRole.NONE,
+    val preferredAuthLevel: Int = 0,
+    val supervisedMapelId: String = "ke-nu-an",
+    val pembimbingMadrasahFilter: String = "",
+    val selectedTeacherUjianId: String = "tsamaco-ke-nu-an",
+    val selectedParticipantUidForLogs: String? = null,
+    val importPreviewBundle: ImportedExamBundle? = null,
+)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class CbtViewModel(
+    private val repository: CbtRepository,
+    private val localStore: LocalCbtStore,
+    private val sessionStore: DeviceSessionStore,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(CbtUiState())
+    val uiState: StateFlow<CbtUiState> = _uiState.asStateFlow()
+
+    private val _themeOverride = MutableStateFlow<ThemeMode?>(null)
+
+    val themeMode: StateFlow<ThemeMode> = combine(
+        sessionStore.themeModeFlow,
+        _themeOverride,
+    ) { persisted, override ->
+        override ?: persisted
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.SYSTEM)
+
+    val currentUser: StateFlow<FirebaseUser?> = repository.authStateFlow()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = repository.currentAuthUser,
+        )
+
+    private val isCloudTeacherFlow = currentUser
+        .map { user ->
+            user != null && isAuthorizedCloudEmail(user.email)
+        }
+        .distinctUntilChanged()
+
+    private val teacherUnlockStateFlow = combine(
+        isCloudTeacherFlow,
+        _uiState.map { it.isTeacherCodeUnlocked to it.supervisedMapelId }.distinctUntilChanged(),
+    ) { isCloud, (isCode, supMapelId) ->
+        Triple(isCloud, isCode, supMapelId)
+    }
+
+    val effectiveTeacherRole: StateFlow<TeacherRole> = combine(
+        isCloudTeacherFlow,
+        _uiState.map { it.teacherRole to it.isTeacherCodeUnlocked }.distinctUntilChanged(),
+    ) { _, (explicitRole, isCodeUnlocked) ->
+        when {
+            !isCodeUnlocked -> TeacherRole.NONE
+            explicitRole == TeacherRole.PENGAWAS -> TeacherRole.PENGAWAS
+            explicitRole == TeacherRole.PEMBIMBING -> TeacherRole.PEMBIMBING
+            explicitRole == TeacherRole.ADMIN -> TeacherRole.ADMIN
+            else -> TeacherRole.PENGAWAS
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, TeacherRole.NONE)
+
+    private val teacherStreamConfigFlow = combine(
+        isCloudTeacherFlow,
+        effectiveTeacherRole,
+        _uiState.map { it.supervisedMapelId }.distinctUntilChanged(),
+    ) { isCloud, role, supMapelId ->
+        Triple(isCloud, role, supMapelId)
+    }
+
+    private val cloudActiveExams: StateFlow<List<UjianDoc>> = repository.observeActiveExams()
+        .catch { err ->
+            Log.w(TAG, "Error observing cloud active exams", err)
+            emit(emptyList())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+
+    val isCloudExamsActive: StateFlow<Boolean> = cloudActiveExams
+        .map { it.isNotEmpty() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), false)
+
+    // Merged active exams: Cloud Firestore exams with questions/formUrl take priority per ID, supplemented by LocalCbtStore
+    val activeExams: StateFlow<List<UjianDoc>> = combine(
+        cloudActiveExams,
+        localStore.activeExamsFlow,
+    ) { cloud, local ->
+        val byId = linkedMapOf<String, UjianDoc>()
+        local.forEach { byId[it.id] = it }
+        cloud.forEach { c ->
+            val existing = byId[c.id]
+            val cReady = c.jumlahSoal > 0L || c.formUrl.isNotBlank()
+            if (existing == null || cReady) {
+                byId[c.id] = c
+            }
+        }
+        byId.values.toList()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+
+    val allExams: StateFlow<List<UjianDoc>> = teacherStreamConfigFlow
+        .flatMapLatest { (isCloud, role, supMapelId) ->
+            if (role == TeacherRole.NONE) {
+                flowOf(emptyList())
+            } else {
+                val baseFlow = if (isCloud) {
+                    repository.observeAllExams().catch { emit(emptyList()) }
+                } else {
+                    localStore.allExamsFlow
+                }
+                if (role == TeacherRole.PENGAWAS || (role == TeacherRole.PEMBIMBING && supMapelId != "all")) {
+                    val targetUjianId = if (supMapelId == "form") "form" else "tsamaco-$supMapelId"
+                    baseFlow.map { exams ->
+                        exams.filter { exam ->
+                            exam.id == targetUjianId ||
+                                exam.mapelId == supMapelId ||
+                                (supMapelId == "form" && exam.bidang == "form")
+                        }
+                    }
+                } else {
+                    baseFlow
+                }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+
+    private val selectedTeacherUjianIdFlow = _uiState
+        .map { it.selectedTeacherUjianId }
+        .distinctUntilChanged()
+
+    val selectedTeacherExam: StateFlow<UjianDoc?> = combine(
+        allExams,
+        selectedTeacherUjianIdFlow,
+    ) { exams, selectedId ->
+        exams.firstOrNull { it.id == selectedId } ?: exams.firstOrNull()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+
+    private val teacherDataSourceFlow = combine(
+        isCloudTeacherFlow,
+        effectiveTeacherRole,
+        selectedTeacherExam.map { it?.id.orEmpty() }.distinctUntilChanged(),
+    ) { isCloud, role, examId -> Triple(isCloud, role, examId) }
+
+    val teacherQuestions: StateFlow<List<SoalDoc>> = teacherDataSourceFlow
+        .flatMapLatest { (isCloud, role, examId) ->
+            when {
+                role == TeacherRole.NONE || examId.isBlank() -> flowOf(emptyList())
+                isCloud -> repository.observeExamQuestions(examId).catch { emit(emptyList()) }
+                else -> localStore.observeQuestions(examId)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+
+    val teacherKeys: StateFlow<Map<String, List<String>>> = teacherDataSourceFlow
+        .flatMapLatest { (isCloud, role, examId) ->
+            when {
+                role == TeacherRole.NONE || examId.isBlank() -> flowOf(emptyMap())
+                isCloud -> repository.observeExamKeys(examId).catch { emit(emptyMap()) }
+                else -> localStore.observeKeys(examId)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyMap())
+
+    val teacherWacana: StateFlow<Map<String, String>> = teacherDataSourceFlow
+        .flatMapLatest { (isCloud, role, examId) ->
+            when {
+                role == TeacherRole.NONE || examId.isBlank() -> flowOf(emptyMap())
+                isCloud -> repository.observeExamWacana(examId).catch { emit(emptyMap()) }
+                else -> localStore.observeWacana(examId)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyMap())
+
+    val teacherGambarMap: StateFlow<Map<String, String>> = teacherDataSourceFlow
+        .flatMapLatest { (isCloud, role, examId) ->
+            when {
+                role == TeacherRole.NONE || examId.isBlank() -> flowOf(emptyMap())
+                isCloud -> repository.observeExamGambar(examId).catch { emit(emptyMap()) }
+                else -> localStore.observeGambar(examId)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyMap())
+
+    private val teacherParticipants: StateFlow<List<PesertaDoc>> = teacherDataSourceFlow
+        .flatMapLatest { (isCloud, role, examId) ->
+            when {
+                role == TeacherRole.NONE || examId.isBlank() -> flowOf(emptyList())
+                isCloud -> repository.observeExamParticipants(examId).catch { emit(emptyList()) }
+                else -> localStore.observeParticipants(examId)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+
+    val monitorRows: StateFlow<List<MonitorRow>> = combine(
+        teacherParticipants,
+        selectedTeacherExam,
+        effectiveTeacherRole,
+        _uiState.map { it.pembimbingMadrasahFilter }.distinctUntilChanged(),
+    ) { participants, ujian, role, madrasahFilter ->
+        val cleanFilter = madrasahFilter.trim()
+        val scopedParticipants = if (role == TeacherRole.PEMBIMBING && cleanFilter.isNotEmpty()) {
+            participants.filter { it.asalMadrasah.contains(cleanFilter, ignoreCase = true) }
+        } else {
+            participants
+        }
+        val durasiBase = ujian?.durasi ?: 120L
+        val nowMs = System.currentTimeMillis()
+        scopedParticipants.map { p ->
+            val orderedIds = (p.urutan["ids"] as? List<*>)
+                ?.mapNotNull { (it as? Number)?.toLong() }
+                .orEmpty()
+            val totalSoal = if (orderedIds.isNotEmpty()) orderedIds.size else (ujian?.jumlahSoal?.toInt() ?: 0)
+            val totalMinutes = durasiBase + p.tambahMenit
+            val startMs = p.mulai?.toDate()?.time
+            val endMs = p.selesaiPada?.toDate()?.time
+            val sisa = if (!p.selesai) {
+                val baseStart = startMs ?: nowMs
+                ((totalMinutes * 60_000L - (nowMs - baseStart)) / 1000L).coerceAtLeast(0L)
+            } else null
+            val raguCount = p.ragu.count { it.value }
+            val terjawabCount = p.jawaban.count { it.value.isNotBlank() }
+            val belumTerjawab = (totalSoal - terjawabCount).coerceAtLeast(0)
+            MonitorRow(
+                uid = p.uid,
+                nama = p.nama,
+                asalMadrasah = p.asalMadrasah,
+                mapelLogin = p.mapelLogin,
+                mapel = p.mapel,
+                status = if (p.selesai) "Selesai" else "Mengerjakan",
+                isOnline = !p.selesai && (nowMs - p.lastSeenMs) < 45_000L,
+                terjawab = terjawabCount,
+                total = totalSoal,
+                raguCount = raguCount,
+                belumTerjawab = belumTerjawab,
+                sisaDetik = sisa,
+                tambahMenit = p.tambahMenit,
+                pelanggaran = p.pelanggaran,
+                darurat = p.darurat,
+                deviceId = p.deviceId,
+                mulaiMs = startMs,
+                selesaiPadaMs = endMs,
+                lastSeenMs = p.lastSeenMs,
+                nilai = p.nilai,
+                maks = p.maks,
+                persen = p.persen,
+                benar = p.benar,
+                sebagian = p.sebagian,
+                salah = p.salah,
+                kosong = p.kosong,
+                orderedIds = orderedIds,
+                jawaban = p.jawaban,
+                ragu = p.ragu,
+            )
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+
+    val rankingRows: StateFlow<List<RankingRow>> = monitorRows
+        .map { CbtAnalyticsEngine.buildRankingRows(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+
+    val madrasahRecapRows: StateFlow<List<MadrasahRecapRow>> = combine(
+        monitorRows,
+        rankingRows,
+    ) { rows, ranks -> CbtAnalyticsEngine.buildMadrasahRecap(rows, ranks) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+
+    val itemAnalysisRows: StateFlow<List<ItemAnalysisRow>> = combine(
+        teacherQuestions,
+        teacherKeys,
+        monitorRows,
+    ) { qs, keys, rows -> CbtAnalyticsEngine.buildItemAnalysis(qs, keys, rows) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+
+    val selectedParticipantViolations: StateFlow<List<PelanggaranLog>> = combine(
+        isCloudTeacherFlow,
+        effectiveTeacherRole,
+        selectedTeacherExam.map { it?.id.orEmpty() }.distinctUntilChanged(),
+        _uiState.map { it.selectedParticipantUidForLogs }.distinctUntilChanged(),
+    ) { isCloud, role, examId, uid -> listOf(isCloud, role, examId, uid) }
+        .flatMapLatest { values ->
+            val isCloud = values[0] as Boolean
+            val role = values[1] as TeacherRole
+            val examId = values[2] as String
+            val uid = values[3] as String?
+            when {
+                role == TeacherRole.NONE || examId.isBlank() || uid.isNullOrBlank() -> flowOf(emptyList())
+                isCloud -> repository.observeParticipantViolations(examId, uid).catch { emit(emptyList()) }
+                else -> localStore.observeViolations(examId, uid)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+
+    private var timerJob: Job? = null
+    private var pingJob: Job? = null
+    private var autoSaveJob: Job? = null
+    private var studentParticipantJob: Job? = null
+    private var lastAutoRekapMs: Long = 0L
+
+    init {
+        viewModelScope.launch {
+            val devId = sessionStore.getOrCreateDeviceId()
+            val saved = sessionStore.getLastIdentity()
+            val savedSupMapel = sessionStore.getSupervisedMapelId()
+            val savedPembimbingMadrasah = sessionStore.getPembimbingMadrasah()
+            val validMapelId = (DAFTAR_MAPEL + MAPEL_FORM_OPTION)
+                .firstOrNull { it.id == saved.mapelId }?.id ?: "ke-nu-an"
+            val validSupId = if (savedSupMapel == "all") {
+                "all"
+            } else {
+                (DAFTAR_MAPEL + MAPEL_FORM_OPTION)
+                    .firstOrNull { it.id == savedSupMapel }?.id ?: "ke-nu-an"
+            }
+            _uiState.update {
+                it.copy(
+                    deviceId = devId,
+                    studentNameInput = it.studentNameInput.ifBlank { saved.nama },
+                    studentMadrasahInput = it.studentMadrasahInput.ifBlank { saved.asalMadrasah },
+                    selectedMapelLoginId = validMapelId,
+                    supervisedMapelId = validSupId,
+                    pembimbingMadrasahFilter = savedPembimbingMadrasah,
+                )
+            }
+        }
+    }
+
+    private fun isCloudTeacherActive(): Boolean {
+        val user = repository.currentAuthUser
+        return user != null && isAuthorizedCloudEmail(user.email)
+    }
+
+    private fun isAdminRoleActive(): Boolean {
+        return effectiveTeacherRole.value == TeacherRole.ADMIN
+    }
+
+    private fun isExamOnCloud(ujianId: String): Boolean {
+        return cloudActiveExams.value.any {
+            it.id == ujianId && (it.jumlahSoal > 0L || it.formUrl.isNotBlank())
+        }
+    }
+
+    fun verifyEmergencyPinCode(pinInput: String, customPinHash: String = ""): Boolean {
+        return matchesConfiguredSecret(pinInput, BuildConfig.EMERGENCY_CODE_SHA256) ||
+            matchesConfiguredSecret(pinInput, customPinHash)
+    }
+
+    fun toggleDayNight(currentlyDark: Boolean) {
+        val activeMode = _themeOverride.value ?: themeMode.value
+        val resolvedDark = when (activeMode) {
+            ThemeMode.DARK -> true
+            ThemeMode.LIGHT -> false
+            ThemeMode.SYSTEM -> currentlyDark
+        }
+        val next = if (resolvedDark) ThemeMode.LIGHT else ThemeMode.DARK
+        _themeOverride.value = next
+        viewModelScope.launch {
+            runCatching { sessionStore.setThemeMode(next) }
+        }
+    }
+
+    fun updateStudentLoginForm(
+        mapelId: String? = null,
+        nama: String? = null,
+        asalMadrasah: String? = null,
+        linkUrl: String? = null,
+    ) {
+        _uiState.update {
+            it.copy(
+                selectedMapelLoginId = mapelId ?: it.selectedMapelLoginId,
+                studentNameInput = nama ?: it.studentNameInput,
+                studentMadrasahInput = asalMadrasah ?: it.studentMadrasahInput,
+                studentLinkUrlInput = linkUrl ?: it.studentLinkUrlInput,
+            )
+        }
+    }
+
+    fun updateStudentLinkUrl(linkUrl: String) {
+        _uiState.update { it.copy(studentLinkUrlInput = linkUrl) }
+    }
+
+    fun updateSupervisedMapel(mapelId: String) {
+        _uiState.update { it.copy(supervisedMapelId = mapelId) }
+    }
+
+    fun clearSnackbar() {
+        _uiState.update { it.copy(snackbarMessage = null) }
+    }
+
+    fun dismissWarningDialog() {
+        _uiState.update { it.copy(warningDialogMessage = null, lastViolationSummary = null) }
+    }
+
+    fun dismissDeviceLockedDialog() {
+        _uiState.update { it.copy(deviceLockedMessage = null) }
+    }
+
+    fun showMessage(msg: String) {
+        _uiState.update { it.copy(snackbarMessage = msg) }
+    }
+
+    fun enterStudentPortal() {
+        val st = _uiState.value
+        val nameErr = validateStudentName(st.studentNameInput)
+        if (nameErr != null) {
+            showMessage(nameErr)
+            return
+        }
+        val madrasahErr = validateStudentMadrasah(st.studentMadrasahInput)
+        if (madrasahErr != null) {
+            showMessage(madrasahErr)
+            return
+        }
+        val cleanName = st.studentNameInput.trim().replace(Regex("\\s+"), " ")
+        val cleanMadrasah = st.studentMadrasahInput.trim().replace(Regex("\\s+"), " ")
+        val mapelOption = (DAFTAR_MAPEL + MAPEL_FORM_OPTION)
+            .firstOrNull { it.id == st.selectedMapelLoginId } ?: DAFTAR_MAPEL.first()
+        val isLinkMode = mapelOption.id == MAPEL_FORM_OPTION.id
+        val pendingLink = if (isLinkMode) st.studentLinkUrlInput.trim() else ""
+        val validatedLink = if (pendingLink.isNotBlank()) validateAndCleanExamLink(pendingLink) else null
+        if (validatedLink != null && !validatedLink.isValid) {
+            showMessage(validatedLink.errorMessage ?: "Masukkan tautan soal yang valid.")
+            return
+        }
+
+        val uid = deriveStudentUid(mapelOption.id, cleanName, cleanMadrasah)
+        val identity = StudentIdentity(
+            uid = uid,
+            nama = cleanName,
+            asalMadrasah = cleanMadrasah,
+            mapelId = mapelOption.id,
+            mapelNama = mapelOption.nama,
+        )
+        viewModelScope.launch {
+            sessionStore.saveLastIdentity(cleanName, cleanMadrasah, mapelOption.id)
+        }
+        _uiState.update {
+            it.copy(
+                studentIdentity = identity,
+                studentLinkUrlInput = validatedLink?.normalizedUrl ?: it.studentLinkUrlInput,
+                portalMode = PortalMode.SUBJECT_PICKER,
+            )
+        }
+        if (validatedLink != null && validatedLink.isValid) {
+            openStudentPastedLinkExam(validatedLink.normalizedUrl)
+        }
+    }
+
+    fun openStudentPastedLinkExam(rawUrl: String) {
+        val validation = validateAndCleanExamLink(rawUrl)
+        if (!validation.isValid) {
+            showMessage(validation.errorMessage ?: "Masukkan tautan soal yang valid (contoh: https://docs.google.com/forms/...).")
+            return
+        }
+        val normalized = validation.normalizedUrl
+        val shortHost = validation.host.ifBlank { "Link" }
+        _uiState.update { it.copy(studentLinkUrlInput = normalized) }
+        val linkExam = UjianDoc(
+            id = "link-${sha256Hex(normalized).take(10)}",
+            judul = "${validation.sourceLabel} ($shortHost)",
+            mapel = "Soal Link",
+            mapelId = MAPEL_FORM_OPTION.id,
+            bidang = "form",
+            sumber = "form",
+            folder = "Soal Link",
+            durasi = 90L,
+            jumlahSoal = 0L,
+            skema = "persen",
+            acakSoal = true,
+            acakOpsi = true,
+            aktif = true,
+            antiCurang = true,
+            batas = 3L,
+            tampilNilai = true,
+            kunciTerverifikasi = true,
+            formUrl = normalized,
+        )
+        selectSubjectExam(linkExam)
+    }
+
+    fun selectSubjectExam(ujian: UjianDoc) {
+        val identity = _uiState.value.studentIdentity ?: return
+        val isPastedLink = ujian.id.startsWith("link-")
+        val useCloud = !isPastedLink && isExamOnCloud(ujian.id)
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, deviceLockedMessage = null) }
+            if (isPastedLink) {
+                localStore.ensureStudentPastedLinkExam(ujian)
+            }
+            val existing = if (useCloud) {
+                repository.fetchParticipantStatus(ujian.id, identity.uid).getOrNull()
+            } else {
+                localStore.getParticipant(ujian.id, identity.uid)
+            }
+            if (existing != null && existing.selesai) {
+                val res = if (useCloud) {
+                    repository.startOrResumeExam(identity, ujian, _uiState.value.deviceId)
+                } else {
+                    localStore.startOrResumeExam(identity, ujian, _uiState.value.deviceId)
+                }
+                res.onSuccess { session ->
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            selectedExam = ujian,
+                            examSession = session.copy(isLocal = !useCloud),
+                            portalMode = PortalMode.STUDENT_EXAM,
+                        )
+                    }
+                }.onFailure { err ->
+                    _uiState.update { it.copy(isBusy = false, snackbarMessage = err.message ?: friendlyFirestoreMessage(err)) }
+                }
+                return@launch
+            }
+            _uiState.update {
+                it.copy(
+                    isBusy = false,
+                    selectedExam = ujian,
+                    pelanggaranCount = (existing?.pelanggaran ?: 0L).toInt(),
+                    portalMode = PortalMode.STUDENT_INSTRUCTIONS,
+                )
+            }
+        }
+    }
+
+    fun startSelectedExam() {
+        val identity = _uiState.value.studentIdentity ?: return
+        val ujian = _uiState.value.selectedExam ?: return
+        val devId = _uiState.value.deviceId
+        val isPastedLink = ujian.id.startsWith("link-")
+        val useCloud = !isPastedLink && isExamOnCloud(ujian.id)
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, deviceLockedMessage = null) }
+            if (isPastedLink) {
+                localStore.ensureStudentPastedLinkExam(ujian)
+            }
+            var result = if (useCloud) {
+                repository.startOrResumeExam(identity, ujian, devId).map { it.copy(isLocal = false) }
+            } else {
+                localStore.startOrResumeExam(identity, ujian, devId).map { it.copy(isLocal = true) }
+            }
+            if (useCloud && result.isFailure && result.exceptionOrNull() !is DeviceLockedException && localStore.hasExam(ujian.id)) {
+                val localFallback = localStore.startOrResumeExam(identity, ujian, devId).map { it.copy(isLocal = true) }
+                if (localFallback.isSuccess) {
+                    result = localFallback
+                }
+            }
+            result
+                .onSuccess { rawSession ->
+                    var finalSession = rawSession
+                    var linkInfoNotice: String? = null
+                    if (!rawSession.finished && rawSession.formUrl.isNotBlank() && rawSession.questions.isEmpty()) {
+                        val fetchRes = GoogleFormFetcher.fetchFormAsExam(rawSession.formUrl)
+                        fetchRes.onSuccess { parsed ->
+                            if (!parsed.requiresSignIn && parsed.questions.isNotEmpty()) {
+                                val studentSeed = (rawSession.uid + ":" + rawSession.ujianId).hashCode()
+                                val rng = Random(studentSeed)
+                                val withOptionShuffle = if (ujian.acakOpsi) {
+                                    parsed.questions.map { q -> q.copy(opsi = q.opsi.shuffled(rng)) }
+                                } else {
+                                    parsed.questions
+                                }
+                                val finalQuestions = if (ujian.acakSoal) {
+                                    withOptionShuffle.shuffled(rng)
+                                } else {
+                                    withOptionShuffle
+                                }
+                                val submitInfo = if (parsed.responseUrl.isNotBlank() && parsed.bindings.isNotEmpty()) {
+                                    GoogleFormSubmitInfo(
+                                        responseUrl = parsed.responseUrl,
+                                        fbzx = parsed.fbzx,
+                                        pageHistory = parsed.pageHistory,
+                                        questionBindings = parsed.bindings,
+                                        autoFillTextEntries = GoogleFormFetcher.buildAutoFillTextEntries(
+                                            parsed.textEntries,
+                                            identity,
+                                        ),
+                                    )
+                                } else {
+                                    null
+                                }
+                                val localKeys = parsed.importedItems
+                                    .filter { it.kunci.isNotEmpty() }
+                                    .associate { it.no.toString() to it.kunci }
+                                finalSession = rawSession.copy(
+                                    questions = finalQuestions,
+                                    gambarMap = rawSession.gambarMap + parsed.gambarMap,
+                                    formSubmitInfo = submitInfo,
+                                    linkLocalKeys = localKeys,
+                                    isWebViewFormMode = false,
+                                )
+                            } else if (parsed.requiresSignIn) {
+                                finalSession = rawSession.copy(isWebViewFormMode = true)
+                                linkInfoNotice = "Tautan soal mewajibkan login Google, dibuka dalam mode tampilan terkunci."
+                            } else if (parsed.warnings.isNotEmpty()) {
+                                finalSession = rawSession.copy(isWebViewFormMode = true)
+                                linkInfoNotice = "Soal dari tautan dibuka dalam mode tampilan langsung."
+                            } else {
+                                finalSession = rawSession.copy(isWebViewFormMode = true)
+                            }
+                        }.onFailure { err ->
+                            Log.w("CbtViewModel", "Gagal menarik soal dari link, fallback WebView terkunci: ${err.message}")
+                            finalSession = rawSession.copy(isWebViewFormMode = true)
+                            linkInfoNotice = "Menampilkan tautan soal langsung (tampilan terkunci)."
+                        }
+                    } else if (!rawSession.finished && rawSession.formUrl.isNotBlank() && rawSession.questions.isEmpty()) {
+                        finalSession = rawSession.copy(isWebViewFormMode = true)
+                    }
+
+                    val resumeIndex = if (!finalSession.finished && finalSession.jawaban.isNotEmpty() && finalSession.questions.isNotEmpty()) {
+                        resolveResumeQuestionIndex(finalSession.questions, finalSession.jawaban)
+                    } else {
+                        0
+                    }
+                    val resumeNotice = if (!finalSession.finished && finalSession.jawaban.isNotEmpty() && finalSession.questions.isNotEmpty()) {
+                        val answeredCount = finalSession.questions.count { q ->
+                            !finalSession.jawaban[q.no.toString()].isNullOrBlank()
+                        }
+                        if (answeredCount > 0) {
+                            "Melanjutkan ujian: $answeredCount/${finalSession.questions.size} jawaban tersimpan."
+                        } else null
+                    } else null
+
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            examSession = finalSession,
+                            portalMode = PortalMode.STUDENT_EXAM,
+                            currentQuestionIndex = resumeIndex,
+                            jawaban = finalSession.jawaban,
+                            ragu = finalSession.ragu,
+                            sisaDetik = finalSession.sisaDetik,
+                            pelanggaranCount = finalSession.pelanggaran,
+                            syncStatusText = "Tersimpan",
+                            snackbarMessage = linkInfoNotice ?: resumeNotice ?: it.snackbarMessage,
+                        )
+                    }
+                    if (!finalSession.finished) {
+                        startExamLoops(ujian, finalSession, devId)
+                    }
+                }
+                .onFailure { err ->
+                    if (err is DeviceLockedException) {
+                        _uiState.update { it.copy(isBusy = false, deviceLockedMessage = err.message) }
+                    } else {
+                        _uiState.update {
+                            it.copy(isBusy = false, snackbarMessage = err.message ?: friendlyFirestoreMessage(err))
+                        }
+                    }
+                }
+        }
+    }
+
+    fun selectOption(questionNo: Long, optionKey: String, isMulti: Boolean) {
+        val qKey = questionNo.toString()
+        val currentMap = _uiState.value.jawaban.toMutableMap()
+        if (!isMulti) {
+            currentMap[qKey] = optionKey
+        } else {
+            val currentSet = currentMap[qKey].orEmpty()
+                .split(",")
+                .filter { it.isNotBlank() }
+                .toMutableSet()
+            if (currentSet.contains(optionKey)) currentSet.remove(optionKey) else currentSet.add(optionKey)
+            if (currentSet.isEmpty()) currentMap.remove(qKey) else currentMap[qKey] = currentSet.sorted().joinToString(",")
+        }
+        _uiState.update { it.copy(jawaban = currentMap, syncStatusText = "Menyimpan...") }
+        scheduleAutoSave()
+    }
+
+    fun toggleRagu(questionNo: Long) {
+        val qKey = questionNo.toString()
+        val currentRagu = _uiState.value.ragu.toMutableMap()
+        if (currentRagu[qKey] == true) currentRagu.remove(qKey) else currentRagu[qKey] = true
+        _uiState.update { it.copy(ragu = currentRagu, syncStatusText = "Menyimpan...") }
+        scheduleAutoSave()
+    }
+
+    fun goToQuestion(index: Int) {
+        val total = _uiState.value.examSession?.questions?.size ?: return
+        if (index in 0 until total) {
+            _uiState.update { it.copy(currentQuestionIndex = index) }
+        }
+    }
+
+    fun nextQuestion() {
+        val total = _uiState.value.examSession?.questions?.size ?: return
+        _uiState.update { it.copy(currentQuestionIndex = (it.currentQuestionIndex + 1).coerceAtMost(total - 1)) }
+    }
+
+    fun prevQuestion() {
+        _uiState.update { it.copy(currentQuestionIndex = (it.currentQuestionIndex - 1).coerceAtLeast(0)) }
+    }
+
+    private fun scheduleAutoSave() {
+        autoSaveJob?.cancel()
+        autoSaveJob = viewModelScope.launch {
+            delay(650L)
+            flushSave()
+        }
+    }
+
+    private suspend fun flushSave() {
+        val st = _uiState.value
+        val session = st.examSession ?: return
+        if (session.finished) return
+        _uiState.update { it.copy(isSaving = true) }
+        val res = if (session.isLocal) {
+            localStore.saveProgress(session.ujianId, session.uid, st.jawaban, st.ragu, st.deviceId)
+        } else {
+            repository.saveProgress(session.ujianId, session.uid, st.jawaban, st.ragu, st.deviceId)
+        }
+        res.onSuccess {
+            _uiState.update { it.copy(isSaving = false, syncStatusText = "Tersimpan") }
+        }.onFailure { err ->
+            val msg = friendlyFirestoreMessage(err)
+            if (msg.contains("ditolak", ignoreCase = true) || msg.contains("permission", ignoreCase = true)) {
+                submitExam("Batas waktu atau sesi berakhir. Mengirim jawaban terakhir...")
+            } else {
+                _uiState.update { it.copy(isSaving = false, syncStatusText = "Offline") }
+            }
+        }
+    }
+
+    private fun computeLinkFallbackScore(
+        ujian: UjianDoc?,
+        session: ExamSessionData,
+        jawaban: Map<String, String>,
+    ): com.example.data.ScoreSummary? {
+        if (ujian == null || !ujian.tampilNilai || session.questions.isEmpty() || session.linkLocalKeys.isEmpty()) {
+            return null
+        }
+        return CbtScoringEngine.hitung(
+            ujian = ujian,
+            orderedIds = session.questions.map { it.no },
+            kunciMap = session.linkLocalKeys,
+            jawaban = jawaban,
+        )
+    }
+
+    private fun mergeFinishedSession(
+        session: ExamSessionData,
+        refreshed: ExamSessionData?,
+        ujian: UjianDoc?,
+        jawaban: Map<String, String>,
+        ragu: Map<String, Boolean>,
+    ): ExamSessionData {
+        if (refreshed == null) {
+            return session.copy(
+                finished = true,
+                sisaDetik = 0L,
+                jawaban = jawaban,
+                ragu = ragu,
+                scoreSummary = session.scoreSummary ?: computeLinkFallbackScore(ujian, session, jawaban),
+            )
+        }
+        return refreshed.copy(
+            finished = true,
+            questions = refreshed.questions.ifEmpty { session.questions },
+            gambarMap = refreshed.gambarMap.ifEmpty { session.gambarMap },
+            formUrl = refreshed.formUrl.ifBlank { session.formUrl },
+            linkLocalKeys = session.linkLocalKeys,
+            isWebViewFormMode = session.isWebViewFormMode,
+            scoreSummary = refreshed.scoreSummary ?: computeLinkFallbackScore(ujian, session, jawaban),
+        )
+    }
+
+    fun submitExam(reasonNotice: String? = null) {
+        val st = _uiState.value
+        val session = st.examSession ?: return
+        if (session.finished) return
+
+        stopExamLoops()
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, syncStatusText = "Mengirim...") }
+            var formSubmitNotice: String? = null
+            val formInfo = session.formSubmitInfo
+            if (formInfo != null) {
+                val formRes = GoogleFormFetcher.submitGoogleFormResponses(formInfo, st.jawaban)
+                if (formRes.isFailure) {
+                    formSubmitNotice = "Jawaban tersimpan di CBT, namun gagal kirim ke Google Form: ${formRes.exceptionOrNull()?.message ?: "cek koneksi"}."
+                }
+            }
+            val res = if (session.isLocal) {
+                localStore.submitExam(session.ujianId, session.uid, st.jawaban, st.ragu, st.deviceId)
+            } else {
+                repository.submitExam(session.ujianId, session.uid, st.jawaban, st.ragu, st.deviceId)
+            }
+            val ujian = st.selectedExam
+            val identity = st.studentIdentity
+            res.onSuccess {
+                val refreshed = if (ujian != null && identity != null) {
+                    if (session.isLocal) {
+                        localStore.startOrResumeExam(identity, ujian, st.deviceId).getOrNull()?.copy(isLocal = true)
+                    } else {
+                        repository.startOrResumeExam(identity, ujian, st.deviceId).getOrNull()?.copy(isLocal = false)
+                    }
+                } else null
+                val merged = mergeFinishedSession(session, refreshed, ujian, st.jawaban, st.ragu)
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        examSession = merged,
+                        snackbarMessage = formSubmitNotice ?: reasonNotice ?: "Ujian berhasil dikirim.",
+                    )
+                }
+            }.onFailure { err ->
+                val friendlyErr = friendlyFirestoreMessage(err)
+                val remoteStatus = if (!session.isLocal) {
+                    repository.fetchParticipantStatus(session.ujianId, session.uid).getOrNull()
+                } else null
+                val graceOrClosed = remoteStatus?.selesai == true ||
+                    st.sisaDetik <= 0L ||
+                    friendlyErr.contains("ditolak", ignoreCase = true) ||
+                    friendlyErr.contains("permission", ignoreCase = true)
+                if (graceOrClosed) {
+                    val refreshed = if (ujian != null && identity != null && !session.isLocal) {
+                        repository.startOrResumeExam(identity, ujian, st.deviceId).getOrNull()?.copy(isLocal = false)
+                    } else null
+                    val merged = mergeFinishedSession(session, refreshed, ujian, st.jawaban, st.ragu)
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            examSession = merged,
+                            snackbarMessage = formSubmitNotice ?: reasonNotice ?: "Waktu ujian berakhir. Sesi ditutup dan jawaban terakhir tercatat.",
+                        )
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(isBusy = false, snackbarMessage = formSubmitNotice ?: friendlyErr)
+                    }
+                }
+            }
+        }
+    }
+
+    fun recordLifecycleViolation(jenis: String, awaySeconds: Int) {
+        val st = _uiState.value
+        val session = st.examSession ?: return
+        if (st.portalMode != PortalMode.STUDENT_EXAM || session.finished || !session.antiCurang) return
+
+        // Trigger audible alert tone, vibration, and system notification immediately
+        val summary = "Peserta ${session.nama}: $jenis terdeteksi saat ujian ${session.mapel}."
+        _uiState.update {
+            it.copy(
+                violationAlertNonce = it.violationAlertNonce + 1,
+                lastViolationSummary = summary,
+            )
+        }
+
+        viewModelScope.launch {
+            val res = if (session.isLocal) {
+                localStore.recordViolation(session.ujianId, session.uid, jenis, awaySeconds)
+            } else {
+                repository.recordViolation(session.ujianId, session.uid, jenis, awaySeconds)
+            }
+            res.onSuccess { newCount ->
+                val countInt = newCount.toInt()
+                val limit = session.batasPelanggaran
+                _uiState.update { it.copy(pelanggaranCount = countInt) }
+                if (limit > 0 && countInt >= limit) {
+                    submitExam("Batas pelanggaran ($limit/$limit) tercapai. Ujian otomatis diselesaikan.")
+                } else {
+                    val infoLimit = if (limit > 0) " ($countInt/$limit)" else " ($countInt)"
+                    _uiState.update {
+                        it.copy(
+                            warningDialogMessage = "Peringatan Pengawasan$infoLimit: $jenis selama $awaySeconds detik. Tetap berada di layar ujian.",
+                        )
+                    }
+                }
+            }.onFailure {
+                val fallbackCount = _uiState.value.pelanggaranCount + 1
+                val limit = session.batasPelanggaran
+                val infoLimit = if (limit > 0) " ($fallbackCount/$limit)" else " ($fallbackCount)"
+                _uiState.update {
+                    it.copy(
+                        pelanggaranCount = fallbackCount,
+                        warningDialogMessage = "Peringatan Pengawasan$infoLimit: $jenis selama $awaySeconds detik. Tetap berada di layar ujian.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun verifyAndEmergencyLogout(
+        pinInput: String,
+        closeAppAfter: Boolean = false,
+        onCloseApp: () -> Unit = {},
+        onError: (String) -> Unit,
+    ) {
+        val session = _uiState.value.examSession
+        if (session == null) {
+            if (!verifyEmergencyPinCode(pinInput)) {
+                onError("Kode darurat salah.")
+                return
+            }
+            onCloseApp()
+            return
+        }
+
+        if (!verifyEmergencyPinCode(pinInput, session.pinDaruratHash)) {
+            onError("Kode darurat salah.")
+            return
+        }
+
+        stopExamLoops()
+        viewModelScope.launch {
+            val res = if (session.isLocal) {
+                localStore.emergencyLogout(session.ujianId, session.uid)
+            } else {
+                repository.emergencyLogout(session.ujianId, session.uid)
+            }
+            res.onSuccess {
+                if (closeAppAfter) {
+                    onCloseApp()
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            portalMode = PortalMode.SUBJECT_PICKER,
+                            examSession = null,
+                            snackbarMessage = "Logout darurat berhasil. Jawaban tersimpan dan kunci perangkat dilepas.",
+                        )
+                    }
+                }
+            }.onFailure { err ->
+                if (closeAppAfter) {
+                    onCloseApp()
+                } else {
+                    onError(err.message ?: friendlyFirestoreMessage(err))
+                }
+            }
+        }
+    }
+
+    fun refreshStudentResult() {
+        val st = _uiState.value
+        val identity = st.studentIdentity ?: return
+        val ujian = st.selectedExam ?: return
+        val isLocal = st.examSession?.isLocal ?: !isExamOnCloud(ujian.id)
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            val res = if (isLocal) {
+                localStore.startOrResumeExam(identity, ujian, st.deviceId).map { it.copy(isLocal = true) }
+            } else {
+                repository.startOrResumeExam(identity, ujian, st.deviceId).map { it.copy(isLocal = false) }
+            }
+            res.onSuccess { refreshed ->
+                _uiState.update { it.copy(isBusy = false, examSession = refreshed) }
+            }.onFailure { err ->
+                _uiState.update { it.copy(isBusy = false, snackbarMessage = friendlyFirestoreMessage(err)) }
+            }
+        }
+    }
+
+    fun backToSubjectPicker() {
+        stopExamLoops()
+        _uiState.update {
+            it.copy(
+                portalMode = PortalMode.SUBJECT_PICKER,
+                examSession = null,
+                selectedExam = null,
+            )
+        }
+    }
+
+    fun signOutStudentToLobby() {
+        stopExamLoops()
+        _uiState.update {
+            it.copy(
+                portalMode = PortalMode.LOBBY,
+                studentIdentity = null,
+                examSession = null,
+                selectedExam = null,
+            )
+        }
+    }
+
+    private fun startExamLoops(ujian: UjianDoc, initialSession: ExamSessionData, deviceId: String) {
+        stopExamLoops()
+
+        studentParticipantJob = viewModelScope.launch {
+            val flow = if (initialSession.isLocal) {
+                localStore.observeParticipant(ujian.id, initialSession.uid)
+            } else {
+                repository.observeStudentParticipant(ujian.id, initialSession.uid)
+            }
+            flow.catch { /* keep resilient */ }
+                .collect { peserta ->
+                    if (peserta == null) return@collect
+                    if (!peserta.deviceId.isNullOrBlank() && peserta.deviceId != deviceId) {
+                        stopExamLoops()
+                        _uiState.update {
+                            it.copy(
+                                portalMode = PortalMode.SUBJECT_PICKER,
+                                examSession = null,
+                                deviceLockedMessage = "Sesi ujian dibuka di perangkat lain.",
+                            )
+                        }
+                    } else if (peserta.selesai && _uiState.value.examSession?.finished != true) {
+                        stopExamLoops()
+                        _uiState.update { st ->
+                            val cur = st.examSession ?: return@update st
+                            val pesertaSummary = if (cur.tampilNilai && peserta.nilai != null) {
+                                com.example.data.ScoreSummary(
+                                    nilai = peserta.nilai,
+                                    maks = peserta.maks ?: 100.0,
+                                    persen = peserta.persen ?: peserta.nilai,
+                                    skema = cur.skema,
+                                    benar = (peserta.benar ?: 0L).toInt(),
+                                    sebagian = (peserta.sebagian ?: 0L).toInt(),
+                                    salah = (peserta.salah ?: 0L).toInt(),
+                                    kosong = (peserta.kosong ?: 0L).toInt(),
+                                )
+                            } else null
+                            st.copy(
+                                examSession = cur.copy(
+                                    finished = true,
+                                    sisaDetik = 0L,
+                                    scoreSummary = pesertaSummary ?: computeLinkFallbackScore(st.selectedExam, cur, st.jawaban),
+                                )
+                            )
+                        }
+                    } else {
+                        val totalMenit = ujian.durasi + peserta.tambahMenit
+                        _uiState.update { st ->
+                            val cur = st.examSession ?: return@update st
+                            if (totalMenit != cur.durasiTotalMenit) {
+                                st.copy(examSession = cur.copy(durasiTotalMenit = totalMenit))
+                            } else st
+                        }
+                    }
+                }
+        }
+
+        timerJob = viewModelScope.launch {
+            while (true) {
+                val ses = _uiState.value.examSession ?: break
+                if (ses.finished) break
+                val elapsedSinceBaseSec = (SystemClock.elapsedRealtime() - ses.baseElapsedMs) / 1000L
+                val bonusSec = (ses.durasiTotalMenit - initialSession.durasiTotalMenit) * 60L
+                val remaining = (initialSession.sisaDetik + bonusSec - elapsedSinceBaseSec).coerceAtLeast(0L)
+                _uiState.update { it.copy(sisaDetik = remaining) }
+                if (remaining <= 0L) {
+                    submitExam("Waktu ujian habis. Jawaban otomatis dikirim.")
+                    break
+                }
+                delay(1000L)
+            }
+        }
+
+        pingJob = viewModelScope.launch {
+            while (true) {
+                delay(20_000L)
+                if (initialSession.isLocal) {
+                    localStore.pingHeartbeat(ujian.id, initialSession.uid, deviceId)
+                } else {
+                    repository.pingHeartbeat(ujian.id, initialSession.uid, deviceId)
+                }
+            }
+        }
+    }
+
+    fun stopExamLoops() {
+        timerJob?.cancel()
+        pingJob?.cancel()
+        autoSaveJob?.cancel()
+        studentParticipantJob?.cancel()
+    }
+
+    // ==================== STAFF ACTIONS (KODE PENGAWAS OR CLOUD ADMIN EMAIL) ====================
+
+    fun openTeacherEntry(preferredLevel: Int = 0) {
+        val targetLevel = preferredLevel.coerceIn(0, 2)
+        val currentLevel = when (effectiveTeacherRole.value) {
+            TeacherRole.PENGAWAS -> 0
+            TeacherRole.PEMBIMBING -> 1
+            TeacherRole.ADMIN -> 2
+            TeacherRole.NONE -> -1
+        }
+        val unlockedForTarget = _uiState.value.isTeacherCodeUnlocked && currentLevel == targetLevel
+        _uiState.update {
+            it.copy(
+                preferredAuthLevel = targetLevel,
+                portalMode = if (unlockedForTarget) PortalMode.TEACHER_CONSOLE else PortalMode.TEACHER_AUTH,
+            )
+        }
+    }
+
+    fun openTeacherCloudAuth() {
+        _uiState.update {
+            it.copy(
+                preferredAuthLevel = 2,
+                portalMode = PortalMode.TEACHER_AUTH,
+            )
+        }
+    }
+
+    fun updatePembimbingMadrasahFilter(madrasahFilter: String) {
+        val clean = madrasahFilter.replace(Regex("\\s+"), " ")
+        _uiState.update { it.copy(pembimbingMadrasahFilter = clean) }
+        if (effectiveTeacherRole.value == TeacherRole.PEMBIMBING) {
+            viewModelScope.launch {
+                sessionStore.savePembimbingMadrasah(clean.trim())
+            }
+        }
+    }
+
+    fun preValidateTeacherCode(mapelId: String, codeInput: String): String? {
+        (DAFTAR_MAPEL + MAPEL_FORM_OPTION).firstOrNull { it.id == mapelId }
+            ?: return "Pilih mata pelajaran yang akan diawasi terlebih dahulu."
+        val trimmed = codeInput.trim()
+        if (trimmed.isEmpty()) {
+            return "Masukkan kode pengawas."
+        }
+        val ok = matchesConfiguredSecret(trimmed, BuildConfig.TEACHER_CODE_SHA256)
+        if (!ok) {
+            return "Kode pengawas salah."
+        }
+        return null
+    }
+
+    fun verifyTeacherCode(mapelId: String, codeInput: String, onError: (String) -> Unit) {
+        val validationErr = preValidateTeacherCode(mapelId, codeInput)
+        if (validationErr != null) {
+            onError(validationErr)
+            return
+        }
+        val mapelOpt = (DAFTAR_MAPEL + MAPEL_FORM_OPTION).first { it.id == mapelId }
+        viewModelScope.launch {
+            localStore.ensureMapelBucket(mapelOpt.id)
+            sessionStore.saveSupervisedMapelId(mapelOpt.id)
+        }
+        val cloudConnected = isCloudTeacherActive()
+        _uiState.update {
+            it.copy(
+                isTeacherCodeUnlocked = true,
+                teacherRole = TeacherRole.PENGAWAS,
+                supervisedMapelId = mapelOpt.id,
+                selectedTeacherUjianId = mapelOpt.ujianId,
+                portalMode = PortalMode.TEACHER_CONSOLE,
+                snackbarMessage = if (cloudConnected) {
+                    "Masuk Pengawas Realtime (${mapelOpt.nama}) via Cloud."
+                } else {
+                    "Masuk Pengawas Lokal (${mapelOpt.nama}) — akun Google Cloud belum tertaut."
+                },
+            )
+        }
+    }
+
+    fun preValidatePembimbingCode(mapelId: String, madrasahFilter: String, codeInput: String): String? {
+        if (mapelId != "all" && (DAFTAR_MAPEL + MAPEL_FORM_OPTION).none { it.id == mapelId }) {
+            return "Pilih mata pelajaran bimbingan yang valid."
+        }
+        val trimmedCode = codeInput.trim()
+        if (trimmedCode.isEmpty()) {
+            return "Masukkan kode pembimbing."
+        }
+        val cleanMadrasah = madrasahFilter.trim()
+        if (cleanMadrasah.length > 80) {
+            return "Nama madrasah binaan maksimal 80 karakter."
+        }
+        if (!matchesConfiguredSecret(trimmedCode, BuildConfig.PEMBIMBING_CODE_SHA256)) {
+            return "Kode pembimbing salah."
+        }
+        return null
+    }
+
+    fun verifyPembimbingCode(
+        mapelId: String,
+        madrasahFilter: String,
+        codeInput: String,
+        onError: (String) -> Unit,
+    ) {
+        val validationErr = preValidatePembimbingCode(mapelId, madrasahFilter, codeInput)
+        if (validationErr != null) {
+            onError(validationErr)
+            return
+        }
+        val cleanMadrasah = madrasahFilter.trim().replace(Regex("\\s+"), " ")
+        val mapelOpt = if (mapelId == "all") null else (DAFTAR_MAPEL + MAPEL_FORM_OPTION).firstOrNull { it.id == mapelId }
+        val resolvedMapelId = mapelOpt?.id ?: "all"
+        val resolvedUjianId = mapelOpt?.ujianId ?: "tsamaco-ke-nu-an"
+        viewModelScope.launch {
+            if (mapelOpt != null) {
+                localStore.ensureMapelBucket(mapelOpt.id)
+            }
+            sessionStore.saveSupervisedMapelId(resolvedMapelId)
+            sessionStore.savePembimbingMadrasah(cleanMadrasah)
+        }
+        val cloudConnected = isCloudTeacherActive()
+        val scopeLabel = if (cleanMadrasah.isNotBlank()) cleanMadrasah else "Semua Madrasah"
+        _uiState.update {
+            it.copy(
+                isTeacherCodeUnlocked = true,
+                teacherRole = TeacherRole.PEMBIMBING,
+                supervisedMapelId = resolvedMapelId,
+                pembimbingMadrasahFilter = cleanMadrasah,
+                selectedTeacherUjianId = resolvedUjianId,
+                portalMode = PortalMode.TEACHER_CONSOLE,
+                snackbarMessage = if (cloudConnected) {
+                    "Masuk Pembimbing Realtime ($scopeLabel) via Cloud."
+                } else {
+                    "Masuk Pembimbing Lokal ($scopeLabel) — akun Google Cloud belum tertaut."
+                },
+            )
+        }
+    }
+
+    fun preValidateAdminCredentials(userInput: String, codeInput: String): String? {
+        val cleanUser = userInput.trim()
+        val cleanCode = codeInput.trim()
+        if (cleanUser.isEmpty()) {
+            return "Masukkan User Admin."
+        }
+        if (cleanCode.isEmpty()) {
+            return "Masukkan Kode Admin."
+        }
+        val userOk = matchesConfiguredSecret(cleanUser, BuildConfig.ADMIN_USER_SHA256)
+        val codeOk = matchesConfiguredSecret(cleanCode, BuildConfig.ADMIN_CODE_SHA256)
+        if (!userOk || !codeOk) {
+            return "User atau Kode Admin salah."
+        }
+        return null
+    }
+
+    fun verifyAdminCredentials(userInput: String, codeInput: String, onError: (String) -> Unit) {
+        val validationErr = preValidateAdminCredentials(userInput, codeInput)
+        if (validationErr != null) {
+            onError(validationErr)
+            return
+        }
+        viewModelScope.launch {
+            localStore.prepareTwelveMapel()
+        }
+        val cloudConnected = isCloudTeacherActive()
+        _uiState.update {
+            it.copy(
+                isTeacherCodeUnlocked = true,
+                teacherRole = TeacherRole.ADMIN,
+                portalMode = PortalMode.TEACHER_CONSOLE,
+                snackbarMessage = if (cloudConnected) {
+                    "Masuk sebagai Admin Utama (Cloud Aktif)."
+                } else {
+                    "Masuk sebagai Admin Utama (Mode Lokal) — hubungkan Google jika ingin sinkronisasi Cloud."
+                },
+            )
+        }
+    }
+
+    fun onTeacherGoogleAuthSuccess() {
+        if (isCloudTeacherActive()) {
+            _uiState.update {
+                it.copy(
+                    isTeacherCodeUnlocked = true,
+                    teacherRole = TeacherRole.ADMIN,
+                    portalMode = PortalMode.TEACHER_CONSOLE,
+                    snackbarMessage = "Terhubung sebagai Admin Utama.",
+                )
+            }
+        }
+    }
+
+    fun lockAndExitTeacherToLobby() {
+        _uiState.update {
+            it.copy(
+                isTeacherCodeUnlocked = false,
+                teacherRole = TeacherRole.NONE,
+                preferredAuthLevel = 0,
+                portalMode = PortalMode.LOBBY,
+            )
+        }
+    }
+
+    fun returnToLobby() {
+        stopExamLoops()
+        _uiState.update { it.copy(portalMode = PortalMode.LOBBY) }
+    }
+
+    fun selectTeacherExam(ujianId: String) {
+        val role = effectiveTeacherRole.value
+        val supMapelId = _uiState.value.supervisedMapelId
+        val canSwitchAny = role == TeacherRole.ADMIN || (role == TeacherRole.PEMBIMBING && supMapelId == "all")
+        if (!canSwitchAny) {
+            val allowedId = if (supMapelId == "form") "form" else "tsamaco-$supMapelId"
+            if (ujianId != allowedId && !(supMapelId == "form" && ujianId.startsWith("form"))) {
+                showMessage("Akun ini hanya dapat melihat mapel yang dipilih saat masuk.")
+                return
+            }
+        }
+        _uiState.update { it.copy(selectedTeacherUjianId = ujianId) }
+    }
+
+    fun prepareTwelveMapel() {
+        if (!isAdminRoleActive()) {
+            showMessage("Pembuatan massal 12 mapel hanya tersedia untuk Admin.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            val res = if (isCloudTeacherActive()) {
+                repository.prepareTwelveMapel()
+            } else {
+                localStore.prepareTwelveMapel()
+            }
+            res.onSuccess { count ->
+                val msg = if (count > 0) "$count mapel TSAMACO disiapkan." else "Semua 12 mapel sudah tersedia."
+                _uiState.update { it.copy(isBusy = false, snackbarMessage = msg) }
+            }.onFailure { err ->
+                _uiState.update { it.copy(isBusy = false, snackbarMessage = err.message ?: friendlyFirestoreMessage(err)) }
+            }
+        }
+    }
+
+    fun loadSeedKeNuAn(context: Context) {
+        if (!isAdminRoleActive()) {
+            showMessage("Pembuatan & impor soal hanya tersedia di menu Admin.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val raw = context.resources.openRawResource(R.raw.ke_nu_an_seed)
+                        .bufferedReader().use { it.readText() }
+                    ExamImporter.parseSeedJson(raw, "ke-nu-an.seed.json")
+                }
+            }
+            result.onSuccess { bundle ->
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        selectedTeacherUjianId = bundle.suggestedUjian?.id ?: "tsamaco-ke-nu-an",
+                        importPreviewBundle = bundle,
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update { it.copy(isBusy = false, snackbarMessage = err.message ?: "Gagal memuat data uji.") }
+            }
+        }
+    }
+
+    fun importFileForPreview(context: Context, uri: Uri, fileName: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val lower = fileName.lowercase()
+                    val mime = context.contentResolver.getType(uri).orEmpty().lowercase()
+                    when {
+                        lower.endsWith(".json") || mime.contains("json") -> {
+                            val raw = context.contentResolver.openInputStream(uri)
+                                ?.bufferedReader()?.use { it.readText() }
+                                ?: throw IllegalArgumentException("Gagal membaca file JSON.")
+                            ExamImporter.parseSeedJson(raw, fileName)
+                        }
+                        lower.endsWith(".xlsx") || mime.contains("spreadsheetml") -> {
+                            ExamImporter.parseXlsxUri(context, uri, fileName)
+                        }
+                        lower.endsWith(".csv") || mime.contains("csv") || mime.contains("comma-separated") -> {
+                            ExamImporter.parseCsvUri(context, uri, fileName)
+                        }
+                        lower.endsWith(".docx") || mime.contains("wordprocessingml") -> {
+                            ExamImporter.parseDocxUri(context, uri, fileName)
+                        }
+                        lower.endsWith(".xls") || lower.endsWith(".doc") -> {
+                            throw IllegalArgumentException(
+                                "Format lama (.doc / .xls) tidak didukung. Simpan ulang dokumen sebagai .docx, .xlsx, atau .csv."
+                            )
+                        }
+                        else -> {
+                            // Auto-detect ZIP contents (.docx vs .xlsx) or plain CSV/JSON text
+                            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                ?: throw IllegalArgumentException("Gagal membuka file.")
+                            if (bytes.size >= 2 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) {
+                                runCatching { ExamImporter.parseDocxBytes(bytes, fileName) }
+                                    .getOrElse { ExamImporter.parseXlsxBytes(bytes, fileName) }
+                            } else {
+                                val text = bytes.toString(Charsets.UTF_8).trimStart()
+                                if (text.startsWith("{")) {
+                                    ExamImporter.parseSeedJson(text, fileName)
+                                } else {
+                                    ExamImporter.parseCsvText(text, fileName)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            result.onSuccess { bundle ->
+                _uiState.update { it.copy(isBusy = false, importPreviewBundle = bundle) }
+            }.onFailure { err ->
+                _uiState.update { it.copy(isBusy = false, snackbarMessage = err.message ?: "Gagal mengurai file impor.") }
+            }
+        }
+    }
+
+    fun importFromGoogleFormUrl(rawUrl: String) {
+        if (!isAdminRoleActive()) {
+            showMessage("Menarik soal dari tautan ke bank soal hanya tersedia di menu Admin.")
+            return
+        }
+        val normalized = normalizeExamFormUrl(rawUrl)
+        if (normalized.isBlank()) {
+            showMessage("Masukkan tautan Google Form / Google Sheets / Google Docs terlebih dahulu.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            val result = GoogleFormFetcher.fetchFormAsExam(normalized)
+            result.onSuccess { parsed ->
+                if (parsed.requiresSignIn) {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            snackbarMessage = "Formulir ini mewajibkan login Google sehingga soal tidak dapat ditarik otomatis.",
+                        )
+                    }
+                    return@onSuccess
+                }
+                if (parsed.importedItems.isEmpty()) {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            snackbarMessage = parsed.warnings.firstOrNull()
+                                ?: "Tidak ditemukan soal pilihan ganda pada tautan tersebut.",
+                        )
+                    }
+                    return@onSuccess
+                }
+                val bundle = ImportedExamBundle(
+                    title = parsed.title,
+                    sourceLabel = normalized,
+                    suggestedUjian = null,
+                    questions = parsed.importedItems,
+                    imagesDataUriById = parsed.gambarMap,
+                    globalWarnings = (parsed.warnings + "Soal ditarik dari tautan; periksa & pilih kunci jawaban di bawah sebelum menyimpan ke bank soal.").distinct(),
+                )
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        importPreviewBundle = bundle,
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        snackbarMessage = err.message ?: "Gagal menarik soal dari tautan.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun attachExamFormLink(rawUrl: String) {
+        if (!isAdminRoleActive()) {
+            showMessage("Menautkan link soal hanya tersedia di menu Admin.")
+            return
+        }
+        val ujian = selectedTeacherExam.value ?: return
+        val normalized = if (rawUrl.isBlank()) "" else normalizeExamFormUrl(rawUrl)
+        if (rawUrl.isNotBlank() && normalized.isBlank()) {
+            showMessage("Masukkan tautan Google Form / Sheets / Docs yang valid.")
+            return
+        }
+        val updated = ujian.copy(
+            formUrl = normalized,
+            kunciTerverifikasi = if (normalized.isNotBlank() && ujian.jumlahSoal == 0L) true else ujian.kunciTerverifikasi,
+        )
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            val res = if (isCloudTeacherActive()) {
+                repository.saveUjianConfig(updated)
+            } else {
+                localStore.saveUjianConfig(updated)
+            }
+            res.onSuccess {
+                val msg = if (normalized.isBlank()) {
+                    "Tautan soal untuk ${ujian.mapel} dihapus."
+                } else {
+                    "Tautan soal ditautkan ke ${ujian.mapel}. Pastikan tombol Buka Akses Ujian aktif di Pengaturan."
+                }
+                _uiState.update { it.copy(isBusy = false, snackbarMessage = msg) }
+            }.onFailure { err ->
+                _uiState.update { it.copy(isBusy = false, snackbarMessage = err.message ?: friendlyFirestoreMessage(err)) }
+            }
+        }
+    }
+
+    fun syncLocalExamsToCloud() {
+        if (!isAdminRoleActive()) {
+            showMessage("Sinkronisasi Cloud hanya tersedia untuk Admin.")
+            return
+        }
+        if (!isCloudTeacherActive()) {
+            showMessage("Hubungkan akun Google Admin (kelasdokumen7@gmail.com / mtsstamaco@gmail.com) terlebih dahulu.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            val snapshots = localStore.getLocalExamsForCloudSync()
+            if (snapshots.isEmpty()) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        snackbarMessage = "Tidak ada bank soal atau tautan lokal yang perlu disinkronkan ke Cloud.",
+                    )
+                }
+                return@launch
+            }
+            var syncedCount = 0
+            var lastError: Throwable? = null
+            for (snap in snapshots) {
+                val res = repository.uploadLocalExamToCloud(
+                    ujian = snap.ujian,
+                    soalList = snap.soalList,
+                    wacanaMap = snap.wacanaMap,
+                    kunciMap = snap.kunciMap,
+                    gambarMap = snap.gambarMap,
+                )
+                if (res.isSuccess) {
+                    syncedCount++
+                } else {
+                    lastError = res.exceptionOrNull()
+                }
+            }
+            val msg = when {
+                syncedCount == snapshots.size -> "$syncedCount ujian lokal berhasil disinkronkan ke Database Online (Cloud)."
+                syncedCount > 0 -> "$syncedCount/${snapshots.size} ujian tersinkron ke Cloud. Sebagian gagal: ${lastError?.message ?: "-"}"
+                else -> lastError?.message ?: friendlyFirestoreMessage(lastError ?: IllegalStateException("Gagal sinkronisasi."))
+            }
+            _uiState.update { it.copy(isBusy = false, snackbarMessage = msg) }
+        }
+    }
+
+    fun updatePreviewQuestionKey(questionNo: Long, newKeys: List<String>) {
+        val bundle = _uiState.value.importPreviewBundle ?: return
+        val updated = bundle.questions.map { q ->
+            if (q.no == questionNo) {
+                val filtered = newKeys.filter { it in q.opsi.keys }.distinct().sorted()
+                val newWarnings = q.warnings.filterNot { it == "Kunci kosong" } +
+                    if (filtered.isEmpty()) listOf("Kunci kosong") else emptyList()
+                q.copy(kunci = filtered, warnings = newWarnings)
+            } else q
+        }
+        _uiState.update { it.copy(importPreviewBundle = bundle.copy(questions = updated)) }
+    }
+
+    fun dismissImportPreview() {
+        _uiState.update { it.copy(importPreviewBundle = null) }
+    }
+
+    fun commitImportPreview(targetMapel: MapelOption?, targetUjianId: String, replaceAll: Boolean) {
+        if (!isAdminRoleActive()) {
+            showMessage("Impor & pembuatan soal hanya tersedia di menu Admin.")
+            return
+        }
+        val bundle = _uiState.value.importPreviewBundle ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            val res = if (isCloudTeacherActive()) {
+                repository.saveImportedBundle(targetUjianId, targetMapel, bundle, replaceAll)
+            } else {
+                localStore.saveImportedBundle(targetUjianId, targetMapel, bundle, replaceAll)
+            }
+            res.onSuccess { count ->
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        importPreviewBundle = null,
+                        selectedTeacherUjianId = targetUjianId,
+                        snackbarMessage = "$count soal berhasil disimpan ke $targetUjianId.",
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(isBusy = false, snackbarMessage = err.message ?: friendlyFirestoreMessage(err))
+                }
+            }
+        }
+    }
+
+    fun verifyExamKeys(verified: Boolean) {
+        val ujian = selectedTeacherExam.value ?: return
+        if (!isAdminRoleActive()) {
+            showMessage("Hanya Admin yang berwenang memverifikasi kunci jawaban.")
+            return
+        }
+        val questions = teacherQuestions.value
+        val keysMap = teacherKeys.value
+        if (verified) {
+            val validationError = validateExamKeysReadyForVerification(ujian, questions, keysMap)
+            if (validationError != null) {
+                showMessage(validationError)
+                return
+            }
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            val res = if (isCloudTeacherActive()) {
+                repository.verifyExamKeys(ujian, verified)
+            } else {
+                localStore.verifyExamKeys(ujian.id, verified)
+            }
+            res.onSuccess {
+                val msg = if (verified) {
+                    "Kunci jawaban ${ujian.mapel} telah diverifikasi Admin."
+                } else {
+                    "Status verifikasi kunci ${ujian.mapel} dibatalkan."
+                }
+                _uiState.update { it.copy(isBusy = false, snackbarMessage = msg) }
+            }.onFailure { err ->
+                _uiState.update { it.copy(isBusy = false, snackbarMessage = err.message ?: friendlyFirestoreMessage(err)) }
+            }
+        }
+    }
+
+    fun createCustomFormExam(
+        judul: String,
+        mapelId: String = "",
+        folder: String = "",
+    ) {
+        if (!isAdminRoleActive()) {
+            showMessage("Membuat paket soal baru hanya tersedia untuk Admin.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            val res = if (isCloudTeacherActive()) {
+                repository.createCustomFormExam(judul, mapelId, folder)
+            } else {
+                localStore.createCustomFormExam(judul, mapelId, folder)
+            }
+            res.onSuccess { newId ->
+                val folderSuffix = if (folder.isNotBlank()) " (Folder: ${folder.trim()})" else ""
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        selectedTeacherUjianId = newId,
+                        snackbarMessage = "Paket soal '$judul'$folderSuffix dibuat.",
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update { it.copy(isBusy = false, snackbarMessage = friendlyFirestoreMessage(err)) }
+            }
+        }
+    }
+
+    fun saveUjianConfig(ujian: UjianDoc) {
+        if (effectiveTeacherRole.value == TeacherRole.PEMBIMBING) {
+            showMessage("Mode Pembimbing bersifat lihat-saja dan tidak dapat mengubah pengaturan ujian.")
+            return
+        }
+        val isAdmin = isAdminRoleActive()
+        val useCloud = isCloudTeacherActive()
+        val current = selectedTeacherExam.value
+        val questions = teacherQuestions.value
+        val keysMap = teacherKeys.value
+
+        if (!isAdmin) {
+            if (current != null && ujian.kunciTerverifikasi != current.kunciTerverifikasi) {
+                showMessage("Hanya Admin yang dapat mengubah verifikasi kunci.")
+                return
+            }
+            if (ujian.aktif && current != null && !current.kunciTerverifikasi && current.jumlahSoal > 0L) {
+                showMessage("Pengawas belum dapat membuka ujian karena kunci jawaban belum diverifikasi Admin.")
+                return
+            }
+            if (ujian.aktif && current != null && current.jumlahSoal == 0L && ujian.formUrl.isBlank()) {
+                showMessage("Tidak dapat membuka ujian yang masih memiliki 0 soal.")
+                return
+            }
+        } else if (ujian.kunciTerverifikasi) {
+            val validationError = validateExamKeysReadyForVerification(ujian, questions, keysMap)
+            if (validationError != null) {
+                showMessage(validationError)
+                return
+            }
+        }
+
+        val sanitizedUjian = if (!isAdmin && current != null) {
+            ujian.copy(kunciTerverifikasi = current.kunciTerverifikasi)
+        } else {
+            ujian
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            val res = if (useCloud) {
+                repository.saveUjianConfig(sanitizedUjian)
+            } else {
+                localStore.saveUjianConfig(sanitizedUjian)
+            }
+            res.onSuccess {
+                _uiState.update { it.copy(isBusy = false, snackbarMessage = "Pengaturan ${sanitizedUjian.mapel} disimpan.") }
+            }.onFailure { err ->
+                _uiState.update { it.copy(isBusy = false, snackbarMessage = err.message ?: friendlyFirestoreMessage(err)) }
+            }
+        }
+    }
+
+    fun rekapUjianNow(autoTriggered: Boolean = false) {
+        if (effectiveTeacherRole.value == TeacherRole.PEMBIMBING) {
+            if (!autoTriggered) {
+                showMessage("Mode Pembimbing bersifat lihat-saja.")
+            }
+            return
+        }
+        val ujian = selectedTeacherExam.value ?: return
+        if (autoTriggered) {
+            val now = System.currentTimeMillis()
+            if (now - lastAutoRekapMs < 60_000L) return
+            lastAutoRekapMs = now
+        }
+        viewModelScope.launch {
+            if (!autoTriggered) _uiState.update { it.copy(isBusy = true) }
+            val res = if (isCloudTeacherActive()) {
+                repository.rekapUjian(ujian)
+            } else {
+                localStore.rekapUjian(ujian)
+            }
+            res.onSuccess { graded ->
+                if (!autoTriggered) {
+                    val msg = if (graded > 0) "$graded peserta berhasil direkap." else "Semua peserta selesai sudah dinilai."
+                    _uiState.update { it.copy(isBusy = false, snackbarMessage = msg) }
+                }
+            }.onFailure { err ->
+                if (!autoTriggered) {
+                    _uiState.update { it.copy(isBusy = false, snackbarMessage = friendlyFirestoreMessage(err)) }
+                }
+            }
+        }
+    }
+
+    fun addExtraTime(uid: String, minutes: Int) {
+        if (effectiveTeacherRole.value == TeacherRole.PEMBIMBING) {
+            showMessage("Mode Pembimbing bersifat lihat-saja dan tidak dapat menambah waktu peserta.")
+            return
+        }
+        val ujianId = selectedTeacherExam.value?.id ?: return
+        viewModelScope.launch {
+            val res = if (isCloudTeacherActive()) {
+                repository.addExtraTime(ujianId, uid, minutes)
+            } else {
+                localStore.addExtraTime(ujianId, uid, minutes)
+            }
+            res.onSuccess { showMessage("Waktu ditambah $minutes menit.") }
+                .onFailure { showMessage(friendlyFirestoreMessage(it)) }
+        }
+    }
+
+    fun releaseDeviceLock(uid: String) {
+        if (effectiveTeacherRole.value == TeacherRole.PEMBIMBING) {
+            showMessage("Mode Pembimbing bersifat lihat-saja dan tidak dapat melepas kunci perangkat.")
+            return
+        }
+        val ujianId = selectedTeacherExam.value?.id ?: return
+        viewModelScope.launch {
+            val res = if (isCloudTeacherActive()) {
+                repository.releaseDeviceLock(ujianId, uid)
+            } else {
+                localStore.releaseDeviceLock(ujianId, uid)
+            }
+            res.onSuccess { showMessage("Kunci perangkat dilepas.") }
+                .onFailure { showMessage(friendlyFirestoreMessage(it)) }
+        }
+    }
+
+    fun resetParticipant(uid: String) {
+        if (!isAdminRoleActive()) {
+            showMessage("Reset peserta dari awal hanya tersedia untuk Admin.")
+            return
+        }
+        val ujianId = selectedTeacherExam.value?.id ?: return
+        viewModelScope.launch {
+            val res = if (isCloudTeacherActive()) {
+                repository.resetParticipant(ujianId, uid)
+            } else {
+                localStore.resetParticipant(ujianId, uid)
+            }
+            res.onSuccess { showMessage("Peserta diulang dari awal.") }
+                .onFailure { showMessage(friendlyFirestoreMessage(it)) }
+        }
+    }
+
+    fun forceSubmitParticipant(uid: String) {
+        if (effectiveTeacherRole.value == TeacherRole.PEMBIMBING) {
+            showMessage("Mode Pembimbing bersifat lihat-saja dan tidak dapat memaksa selesai ujian.")
+            return
+        }
+        val ujian = selectedTeacherExam.value ?: return
+        viewModelScope.launch {
+            val res = if (isCloudTeacherActive()) {
+                repository.forceSubmitParticipant(ujian, uid)
+            } else {
+                localStore.forceSubmitParticipant(ujian.id, uid)
+            }
+            res.onSuccess { showMessage("Ujian peserta diselesaikan & dinilai.") }
+                .onFailure { showMessage(friendlyFirestoreMessage(it)) }
+        }
+    }
+
+    fun selectParticipantForLogs(uid: String?) {
+        _uiState.update { it.copy(selectedParticipantUidForLogs = uid) }
+    }
+
+    fun saveSingleQuestion(
+        existingNo: Long?,
+        teks: String,
+        wacana: String,
+        opsi: Map<String, String>,
+        kunci: List<String>,
+        onSuccess: () -> Unit,
+    ) {
+        if (!isAdminRoleActive()) {
+            showMessage("Pembuatan & perubahan soal hanya tersedia di menu Admin.")
+            return
+        }
+        val ujianId = selectedTeacherExam.value?.id ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            val res = if (isCloudTeacherActive()) {
+                repository.saveSingleQuestion(ujianId, existingNo, teks, wacana, opsi, kunci)
+            } else {
+                localStore.saveSingleQuestion(ujianId, existingNo, teks, wacana, opsi, kunci)
+            }
+            res.onSuccess {
+                _uiState.update { it.copy(isBusy = false, snackbarMessage = "Soal disimpan.") }
+                onSuccess()
+            }.onFailure { err ->
+                _uiState.update { it.copy(isBusy = false, snackbarMessage = err.message ?: friendlyFirestoreMessage(err)) }
+            }
+        }
+    }
+
+    fun uploadQuestionImage(dataUri: String, onImageTagReady: (String) -> Unit) {
+        if (!isAdminRoleActive()) {
+            showMessage("Unggah media soal hanya tersedia di menu Admin.")
+            return
+        }
+        val ujianId = selectedTeacherExam.value?.id ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            val res = if (isCloudTeacherActive()) {
+                repository.uploadImageBase64(ujianId, dataUri)
+            } else {
+                localStore.uploadImageBase64(ujianId, dataUri)
+            }
+            res.onSuccess { id ->
+                _uiState.update { it.copy(isBusy = false, snackbarMessage = "Gambar disisipkan: [gambar:$id]") }
+                onImageTagReady("[gambar:$id]")
+            }.onFailure { err ->
+                _uiState.update { it.copy(isBusy = false, snackbarMessage = err.message ?: friendlyFirestoreMessage(err)) }
+            }
+        }
+    }
+
+    fun deleteQuestion(no: Long, docId: String) {
+        if (!isAdminRoleActive()) {
+            showMessage("Penghapusan butir soal hanya tersedia untuk Admin.")
+            return
+        }
+        val ujianId = selectedTeacherExam.value?.id ?: return
+        viewModelScope.launch {
+            val res = if (isCloudTeacherActive()) {
+                repository.deleteQuestion(ujianId, no, docId)
+            } else {
+                localStore.deleteQuestion(ujianId, no)
+            }
+            res.onSuccess { showMessage("Soal dihapus & status verifikasi kunci direset.") }
+                .onFailure { showMessage(friendlyFirestoreMessage(it)) }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        stopExamLoops()
+    }
+
+    private companion object {
+        const val TAG = "CbtViewModel"
+        const val STOP_TIMEOUT_MILLIS = 5000L
+    }
+}

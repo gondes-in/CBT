@@ -1,0 +1,256 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Hanya akun Google admin resmi yang terverifikasi.
+    function isGuru() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email.lower() in ['mtsstamaco@gmail.com', 'kelasdokumen7@gmail.com'];
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_.\\-]+$');
+    }
+
+    function ujianExists(ujianId) {
+      return exists(/databases/$(database)/documents/ujian/$(ujianId));
+    }
+
+    function ujianData(ujianId) {
+      return get(/databases/$(database)/documents/ujian/$(ujianId)).data;
+    }
+
+    function isExamOpen(ujianId) {
+      return ujianExists(ujianId) && ujianData(ujianId).aktif == true;
+    }
+
+    function isValidKunci(d) {
+      return d.keys().hasAll(['k']) &&
+             d.keys().hasOnly(['k']) &&
+             d.k is map &&
+             d.k.size() <= 500;
+    }
+
+    function isValidUjian(d) {
+      return d.keys().hasAll([
+               'judul', 'mapel', 'bidang', 'sumber', 'durasi', 'jumlahSoal',
+               'skema', 'acakSoal', 'acakOpsi', 'aktif', 'antiCurang', 'batas', 'tampilNilai'
+             ]) &&
+             d.keys().hasOnly([
+               'judul', 'mapel', 'mapelId', 'bidang', 'sumber', 'folder', 'durasi', 'jumlahSoal',
+               'skema', 'poin', 'acakSoal', 'acakOpsi', 'aktif', 'antiCurang', 'batas',
+               'tampilNilai', 'petunjuk', 'kunciTerverifikasi', 'pinDaruratHash', 'formUrl'
+             ]) &&
+             d.judul is string && d.judul.size() >= 1 && d.judul.size() <= 150 &&
+             d.mapel is string && d.mapel.size() >= 1 && d.mapel.size() <= 120 &&
+             (!('mapelId' in d) || (d.mapelId is string && d.mapelId.size() <= 64)) &&
+             (!('folder' in d) || (d.folder is string && d.folder.size() <= 80)) &&
+             d.bidang in ['agama', 'sains', 'form'] &&
+             d.sumber in ['tsamaco', 'form', 'manual'] &&
+             d.durasi is int && d.durasi >= 1 && d.durasi <= 300 &&
+             d.jumlahSoal is int && d.jumlahSoal >= 0 && d.jumlahSoal <= 1000 &&
+             d.skema in ['poin', 'persen'] &&
+             (!('poin' in d) || (
+               d.poin is map &&
+               d.poin.keys().hasAll(['benar', 'salah', 'kosong']) &&
+               d.poin.keys().hasOnly(['benar', 'salah', 'kosong']) &&
+               d.poin.benar is int && d.poin.salah is int && d.poin.kosong is int
+             )) &&
+             d.acakSoal is bool &&
+             d.acakOpsi is bool &&
+             d.aktif is bool &&
+             d.antiCurang is bool &&
+             d.tampilNilai is bool &&
+             d.batas is int && d.batas >= 0 && d.batas <= 20 &&
+             (!('petunjuk' in d) || (d.petunjuk is list && d.petunjuk.size() <= 30)) &&
+             (!('kunciTerverifikasi' in d) || d.kunciTerverifikasi is bool) &&
+             (!('pinDaruratHash' in d) || (d.pinDaruratHash is string && d.pinDaruratHash.size() <= 64)) &&
+             (!('formUrl' in d) || (d.formUrl is string && d.formUrl.size() <= 500));
+    }
+
+    function isValidSoal(d) {
+      return d.keys().hasAll(['no', 'teks', 'opsi', 'multi']) &&
+             d.keys().hasOnly(['no', 'teks', 'opsi', 'wacanaId', 'multi']) &&
+             d.no is int && d.no >= 1 && d.no <= 1000 &&
+             d.teks is string && d.teks.size() >= 1 && d.teks.size() <= 50000 &&
+             d.opsi is map && d.opsi.size() >= 2 && d.opsi.size() <= 5 &&
+             (!('wacanaId' in d) || (d.wacanaId is string && d.wacanaId.size() <= 128)) &&
+             d.multi is bool;
+    }
+
+    function isValidWacana(d) {
+      return d.keys().hasAll(['isi']) &&
+             d.keys().hasOnly(['isi']) &&
+             d.isi is string &&
+             d.isi.size() <= 100000;
+    }
+
+    function isValidGambar(d) {
+      return d.keys().hasAll(['data']) &&
+             d.keys().hasOnly(['data']) &&
+             d.data is string &&
+             d.data.size() >= 1 &&
+             d.data.size() <= 1000000;
+    }
+
+    // Kunci jawaban: siswa TIDAK PERNAH bisa membaca maupun menulis.
+    match /kunci/{ujianId} {
+      allow get, list: if isValidId(ujianId) && isGuru();
+      allow create, update: if isValidId(ujianId) && isGuru() && isValidKunci(incoming());
+      allow delete: if isValidId(ujianId) && isGuru();
+    }
+
+    match /ujian/{ujianId} {
+      allow get: if isValidId(ujianId) && (isGuru() || (resource != null && existing().aktif == true));
+      allow list: if isGuru() || existing().aktif == true;
+      allow create, update: if isValidId(ujianId) && isGuru() && isValidUjian(incoming());
+      allow delete: if isValidId(ujianId) && isGuru();
+
+      match /soal/{noDoc} {
+        allow get: if isValidId(ujianId) && isValidId(noDoc) && (isGuru() || isExamOpen(ujianId));
+        allow list: if isValidId(ujianId) && (isGuru() || isExamOpen(ujianId));
+        allow create, update: if isValidId(ujianId) && isValidId(noDoc) && isGuru() && isValidSoal(incoming());
+        allow delete: if isValidId(ujianId) && isValidId(noDoc) && isGuru();
+      }
+
+      match /wacana/{wid} {
+        allow get: if isValidId(ujianId) && isValidId(wid) && (isGuru() || isExamOpen(ujianId));
+        allow list: if isValidId(ujianId) && (isGuru() || isExamOpen(ujianId));
+        allow create, update: if isValidId(ujianId) && isValidId(wid) && isGuru() && isValidWacana(incoming());
+        allow delete: if isValidId(ujianId) && isValidId(wid) && isGuru();
+      }
+
+      match /gambar/{gid} {
+        allow get: if isValidId(ujianId) && isValidId(gid) && (isGuru() || isExamOpen(ujianId));
+        allow list: if isValidId(ujianId) && (isGuru() || isExamOpen(ujianId));
+        allow create, update: if isValidId(ujianId) && isValidId(gid) && isGuru() && isValidGambar(incoming());
+        allow delete: if isValidId(ujianId) && isValidId(gid) && isGuru();
+      }
+
+      match /peserta/{uid} {
+        function dalamWaktu() {
+          return !('mulai' in existing()) ||
+                 request.time.toMillis() <= existing().mulai.toMillis() +
+                   (ujianData(ujianId).durasi + existing().get('tambahMenit', 0)) * 60000 + 90000;
+        }
+
+        function sesiMati() {
+          return request.time.toMillis() - existing().get('lastSeenMs', 0) > 30000;
+        }
+
+        function daruratOk() {
+          return incoming().get('deviceId', null) == null &&
+                 incoming().get('darurat', 0) == existing().get('darurat', 0) + 1 &&
+                 incoming().get('darurat', 0) <= 2;
+        }
+
+        function sesiOk() {
+          return incoming().get('deviceId', null) == existing().get('deviceId', null) ||
+                 existing().get('deviceId', null) == null ||
+                 sesiMati() ||
+                 daruratOk();
+        }
+
+        function isValidPeserta(d) {
+          return d.keys().hasAll([
+                   'nama', 'mapelLogin', 'mapel', 'mulai', 'tambahMenit',
+                   'urutan', 'jawaban', 'ragu', 'lastSeenMs', 'pelanggaran', 'darurat', 'selesai'
+                 ]) &&
+                 d.keys().hasOnly([
+                   'nama', 'asalMadrasah', 'mapelLogin', 'mapel', 'mulai', 'tambahMenit',
+                   'urutan', 'jawaban', 'ragu', 'deviceId', 'lastSeenMs', 'pelanggaran',
+                   'darurat', 'selesai', 'nilai', 'maks', 'persen', 'benar', 'sebagian',
+                   'salah', 'kosong', 'selesaiPada'
+                 ]) &&
+                 d.nama is string && d.nama.size() >= 3 && d.nama.size() <= 60 &&
+                 (!('asalMadrasah' in d) || (d.asalMadrasah is string && d.asalMadrasah.size() <= 80)) &&
+                 d.mapelLogin is string && d.mapelLogin.size() >= 1 && d.mapelLogin.size() <= 80 &&
+                 d.mapel is string && d.mapel.size() >= 1 && d.mapel.size() <= 80 &&
+                 d.mulai is timestamp &&
+                 d.tambahMenit is int && d.tambahMenit >= 0 && d.tambahMenit <= 600 &&
+                 (!('deviceId' in d) || d.deviceId == null || (d.deviceId is string && d.deviceId.size() <= 128)) &&
+                 d.lastSeenMs is number &&
+                 d.pelanggaran is int && d.pelanggaran >= 0 && d.pelanggaran <= 1000 &&
+                 d.darurat is int && d.darurat >= 0 && d.darurat <= 10 &&
+                 d.selesai is bool &&
+                 d.urutan is map &&
+                 d.jawaban is map && d.jawaban.size() <= 500 &&
+                 d.ragu is map && d.ragu.size() <= 500 &&
+                 (!('nilai' in d) || d.nilai is number) &&
+                 (!('maks' in d) || d.maks is number) &&
+                 (!('persen' in d) || d.persen is number) &&
+                 (!('benar' in d) || d.benar is int) &&
+                 (!('sebagian' in d) || d.sebagian is int) &&
+                 (!('salah' in d) || d.salah is int) &&
+                 (!('kosong' in d) || d.kosong is int) &&
+                 (!('selesaiPada' in d) || d.selesaiPada is timestamp);
+        }
+
+        allow get: if isValidId(ujianId) && isValidId(uid) &&
+                      (isGuru() || isExamOpen(ujianId) || (resource != null && existing().get('selesai', false) == true));
+        allow list: if isValidId(ujianId) && isGuru();
+
+        allow create: if isValidId(ujianId) &&
+                         uid is string && uid.matches('^s_[a-f0-9]{24}$') &&
+                         isExamOpen(ujianId) &&
+                         isValidPeserta(incoming()) &&
+                         incoming().mulai <= request.time &&
+                         incoming().tambahMenit == 0 &&
+                         incoming().pelanggaran == 0 &&
+                         incoming().darurat == 0 &&
+                         incoming().selesai == false &&
+                         !incoming().keys().hasAny(['nilai', 'maks', 'persen', 'benar', 'sebagian', 'salah', 'kosong', 'selesaiPada']);
+
+        allow update: if isValidId(ujianId) && isValidId(uid) &&
+                         isValidPeserta(incoming()) &&
+                         incoming().mulai == existing().mulai && (
+          isGuru() ||
+          (existing().get('selesai', false) != true &&
+           dalamWaktu() &&
+           incoming().diff(existing()).affectedKeys()
+             .hasOnly(['deviceId', 'lastSeenMs', 'pelanggaran', 'darurat', 'jawaban', 'ragu', 'selesai', 'selesaiPada']) &&
+           (!incoming().diff(existing()).affectedKeys().hasAny(['selesaiPada']) ||
+            incoming().selesaiPada <= request.time) &&
+           incoming().pelanggaran >= existing().pelanggaran &&
+           incoming().darurat >= existing().darurat &&
+           sesiOk())
+        );
+
+        allow delete: if isValidId(ujianId) && isValidId(uid) && isGuru();
+
+        match /pelanggaran/{pid} {
+          allow create: if isValidId(ujianId) && isValidId(uid) && isValidId(pid) &&
+                           isExamOpen(ujianId) &&
+                           incoming().keys().hasAll(['jenis', 'detik', 't']) &&
+                           incoming().keys().hasOnly(['jenis', 'detik', 't']) &&
+                           incoming().jenis is string &&
+                           incoming().jenis.size() >= 1 &&
+                           incoming().jenis.size() <= 80 &&
+                           incoming().detik is number &&
+                           incoming().detik >= 0 &&
+                           incoming().detik <= 86400 &&
+                           incoming().t is timestamp &&
+                           incoming().t <= request.time;
+          allow get, delete: if isValidId(ujianId) && isValidId(uid) && isValidId(pid) && isGuru();
+          allow list: if isValidId(ujianId) && isValidId(uid) && isGuru();
+        }
+      }
+    }
+  }
+}

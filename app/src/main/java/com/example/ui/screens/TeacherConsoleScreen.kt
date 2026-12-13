@@ -1,0 +1,2313 @@
+package com.example.ui.screens
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material.icons.filled.UploadFile
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.credentials.CredentialManager
+import com.example.data.CertificatePayload
+import com.example.data.CertificatePrinter
+import com.example.data.ExamImporter
+import com.example.data.ExamTemplateExporter
+import com.example.data.FOLDER_SUGGESTIONS
+import com.example.data.ItemAnalysisRow
+import com.example.data.MadrasahRecapRow
+import com.example.data.MapelOption
+import com.example.data.MonitorRow
+import com.example.data.PelanggaranLog
+import com.example.data.PoinConfig
+import com.example.data.RankingRow
+import com.example.data.SoalDoc
+import com.example.data.TeacherRole
+import com.example.data.TemplateFormat
+import com.example.data.UjianDoc
+import com.example.data.isAuthorizedCloudEmail
+import com.example.data.onGoogleSignInClicked
+import com.example.data.performSignOut
+import com.example.data.resolveExamFolderName
+import com.example.data.sha256Hex
+import com.example.ui.components.DayNightToggleButton
+import com.example.ui.components.RichExamContent
+import com.example.ui.components.TsamacoLogoMark
+import com.example.ui.theme.IbmPlexMonoFamily
+import com.example.ui.viewmodel.CbtUiState
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private enum class ConsoleTab {
+    PANTAU,
+    RANKING,
+    MADRASAH,
+    ANALISIS,
+    SOAL,
+    PENGATURAN,
+}
+
+@Composable
+fun TeacherConsoleScreen(
+    uiState: CbtUiState,
+    teacherRole: TeacherRole,
+    isCloudConnected: Boolean,
+    signedInEmail: String? = null,
+    allExams: List<UjianDoc>,
+    selectedExam: UjianDoc?,
+    questions: List<SoalDoc>,
+    keysMap: Map<String, List<String>>,
+    wacanaMap: Map<String, String>,
+    gambarMap: Map<String, String> = emptyMap(),
+    monitorRows: List<MonitorRow>,
+    rankingRows: List<RankingRow>,
+    madrasahRecapRows: List<MadrasahRecapRow>,
+    itemAnalysisRows: List<ItemAnalysisRow>,
+    selectedViolations: List<PelanggaranLog>,
+    isDarkTheme: Boolean,
+    onToggleTheme: () -> Unit,
+    onConnectCloudAdmin: () -> Unit,
+    onSignOutTeacher: () -> Unit,
+    onSelectExam: (String) -> Unit,
+    onUpdatePembimbingMadrasahFilter: (String) -> Unit,
+    onPrepareTwelveMapel: () -> Unit,
+    onLoadSeedKeNuAn: () -> Unit,
+    onImportFileForPreview: (uri: Uri, fileName: String) -> Unit,
+    onUpdatePreviewKey: (no: Long, keys: List<String>) -> Unit,
+    onCommitImportPreview: (targetMapel: MapelOption?, targetUjianId: String, replaceAll: Boolean) -> Unit,
+    onDismissImportPreview: () -> Unit,
+    onCreateCustomExam: (judul: String, mapelId: String, folder: String) -> Unit,
+    onImportFromFormUrl: (String) -> Unit,
+    onAttachFormLink: (String) -> Unit = {},
+    onSyncLocalToCloud: () -> Unit = {},
+    onVerifyKeys: (Boolean) -> Unit,
+    onSaveUjianConfig: (UjianDoc) -> Unit,
+    onRekapNow: (autoTriggered: Boolean) -> Unit,
+    onAddExtraTime: (uid: String, minutes: Int) -> Unit,
+    onReleaseDeviceLock: (uid: String) -> Unit,
+    onForceSubmitParticipant: (uid: String) -> Unit,
+    onResetParticipant: (uid: String) -> Unit,
+    onSelectParticipantForLogs: (String?) -> Unit,
+    onSaveSingleQuestion: (
+        existingNo: Long?,
+        teks: String,
+        wacana: String,
+        opsi: Map<String, String>,
+        kunci: List<String>,
+        onSuccess: () -> Unit,
+    ) -> Unit,
+    onUploadQuestionImage: (dataUri: String, onImageTagReady: (String) -> Unit) -> Unit,
+    onDeleteQuestion: (no: Long, docId: String) -> Unit,
+    onDismissMessage: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val isAdmin = teacherRole == TeacherRole.ADMIN
+    val isPengawas = teacherRole == TeacherRole.PENGAWAS
+    val isPembimbing = teacherRole == TeacherRole.PEMBIMBING
+    val visibleTabs = remember(teacherRole) {
+        when (teacherRole) {
+            TeacherRole.ADMIN -> listOf(
+                ConsoleTab.PANTAU,
+                ConsoleTab.RANKING,
+                ConsoleTab.MADRASAH,
+                ConsoleTab.ANALISIS,
+                ConsoleTab.SOAL,
+                ConsoleTab.PENGATURAN,
+            )
+            TeacherRole.PENGAWAS -> listOf(
+                ConsoleTab.PANTAU,
+                ConsoleTab.RANKING,
+                ConsoleTab.PENGATURAN,
+            )
+            TeacherRole.PEMBIMBING -> listOf(
+                ConsoleTab.PANTAU,
+                ConsoleTab.RANKING,
+                ConsoleTab.MADRASAH,
+            )
+            TeacherRole.NONE -> listOf(ConsoleTab.PANTAU)
+        }
+    }
+    var selectedTabType by remember(teacherRole) { mutableStateOf(ConsoleTab.PANTAU) }
+    var examDropdownOpen by remember { mutableStateOf(false) }
+    var editingQuestion by remember { mutableStateOf<SoalDoc?>(null) }
+    var showCreateNewQuestion by remember { mutableStateOf(false) }
+    var showCreateCustomExam by remember { mutableStateOf(false) }
+    var showImportGuide by remember { mutableStateOf(false) }
+    var showExportTemplates by remember { mutableStateOf(false) }
+    var showStorageInfo by remember { mutableStateOf(false) }
+    var participantActionRow by remember { mutableStateOf<MonitorRow?>(null) }
+
+    LaunchedEffect(visibleTabs) {
+        if (selectedTabType !in visibleTabs) {
+            selectedTabType = ConsoleTab.PANTAU
+        }
+    }
+
+    BackHandler {
+        onSignOutTeacher()
+    }
+
+    LaunchedEffect(uiState.snackbarMessage) {
+        val msg = uiState.snackbarMessage
+        if (!msg.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(msg)
+            onDismissMessage()
+        }
+    }
+
+    // Auto-rekap when any finished or expired participant hasn't been graded yet (Admin/Pengawas)
+    LaunchedEffect(monitorRows, selectedExam?.id, selectedExam?.jumlahSoal, isPembimbing) {
+        if (!isPembimbing && selectedExam != null && selectedExam.jumlahSoal > 0L) {
+            val hasPendingGrade = monitorRows.any { r ->
+                (r.status == "Selesai" && r.nilai == null) ||
+                    (r.sisaDetik != null && r.sisaDetik == 0L && r.nilai == null)
+            }
+            if (hasPendingGrade) {
+                onRekapNow(true)
+            }
+        }
+    }
+
+    val documentPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val fileName = resolveFileName(context, uri)
+            onImportFileForPreview(uri, fileName)
+        }
+    }
+
+    val launchWordImport = {
+        documentPickerLauncher.launch(
+            arrayOf(
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "application/msword",
+                "*/*",
+            )
+        )
+    }
+
+    val launchExcelImport = {
+        documentPickerLauncher.launch(
+            arrayOf(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "application/vnd.ms-excel",
+                "text/csv",
+                "text/comma-separated-values",
+                "*/*",
+            )
+        )
+    }
+
+    val launchJsonOrAllImport = {
+        documentPickerLauncher.launch(
+            arrayOf(
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "text/csv",
+                "application/json",
+                "*/*",
+            )
+        )
+    }
+
+    val saveDocxLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument(TemplateFormat.DOCX.mimeType),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                val res = withContext(Dispatchers.IO) {
+                    ExamTemplateExporter.writeTemplateToUri(context, uri, TemplateFormat.DOCX)
+                }
+                snackbarHostState.showSnackbar(
+                    res.fold(
+                        onSuccess = { "Template Word (.docx) berhasil disimpan." },
+                        onFailure = { it.message ?: "Gagal menyimpan template Word." },
+                    )
+                )
+            }
+        }
+    }
+
+    val saveXlsxLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument(TemplateFormat.XLSX.mimeType),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                val res = withContext(Dispatchers.IO) {
+                    ExamTemplateExporter.writeTemplateToUri(context, uri, TemplateFormat.XLSX)
+                }
+                snackbarHostState.showSnackbar(
+                    res.fold(
+                        onSuccess = { "Template Excel (.xlsx) berhasil disimpan." },
+                        onFailure = { it.message ?: "Gagal menyimpan template Excel." },
+                    )
+                )
+            }
+        }
+    }
+
+    val saveCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument(TemplateFormat.CSV.mimeType),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                val res = withContext(Dispatchers.IO) {
+                    ExamTemplateExporter.writeTemplateToUri(context, uri, TemplateFormat.CSV)
+                }
+                snackbarHostState.showSnackbar(
+                    res.fold(
+                        onSuccess = { "Template CSV (.csv) berhasil disimpan." },
+                        onFailure = { it.message ?: "Gagal menyimpan template CSV." },
+                    )
+                )
+            }
+        }
+    }
+
+    val saveJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument(TemplateFormat.JSON.mimeType),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                val res = withContext(Dispatchers.IO) {
+                    ExamTemplateExporter.writeTemplateToUri(context, uri, TemplateFormat.JSON)
+                }
+                snackbarHostState.showSnackbar(
+                    res.fold(
+                        onSuccess = { "Template JSON (.json) berhasil disimpan." },
+                        onFailure = { it.message ?: "Gagal menyimpan template JSON." },
+                    )
+                )
+            }
+        }
+    }
+
+    if (uiState.importPreviewBundle != null) {
+        ImportPreviewDialog(
+            bundle = uiState.importPreviewBundle,
+            allExams = allExams,
+            currentSelectedUjianId = selectedExam?.id ?: uiState.selectedTeacherUjianId,
+            isBusy = uiState.isBusy,
+            hasExistingParticipants = { targetId ->
+                targetId == selectedExam?.id && monitorRows.isNotEmpty()
+            },
+            onUpdatePreviewKey = onUpdatePreviewKey,
+            onCommitImport = onCommitImportPreview,
+            onDismiss = onDismissImportPreview,
+        )
+    }
+
+    if (showImportGuide) {
+        val copyToClipboard: (String, String) -> Unit = { label, content ->
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            clipboard?.setPrimaryClip(ClipData.newPlainText(label, content))
+            scope.launch {
+                snackbarHostState.showSnackbar("$label disalin ke clipboard.")
+            }
+        }
+        ImportFormatGuideDialog(
+            onCopyWordSample = {
+                copyToClipboard("Contoh format Word", ExamImporter.WORD_TEMPLATE_EXAMPLE)
+            },
+            onCopyExcelCsvTemplate = {
+                copyToClipboard("Template CSV Excel", ExamImporter.EXCEL_CSV_TEMPLATE)
+            },
+            onShareExcelCsvTemplate = {
+                ExamTemplateExporter.shareTemplateViaIntent(context, TemplateFormat.CSV)
+                    .onFailure { err ->
+                        scope.launch { snackbarHostState.showSnackbar(err.message ?: "Gagal membagikan template CSV.") }
+                    }
+            },
+            onOpenExportTemplates = { showExportTemplates = true },
+            onDismiss = { showImportGuide = false },
+        )
+    }
+
+    if (showExportTemplates) {
+        ExportTemplateDialog(
+            onShareFormat = { format ->
+                ExamTemplateExporter.shareTemplateViaIntent(context, format)
+                    .onFailure { err ->
+                        scope.launch {
+                            snackbarHostState.showSnackbar(err.message ?: "Gagal membagikan template ${format.label}.")
+                        }
+                    }
+            },
+            onSaveFormat = { format ->
+                when (format) {
+                    TemplateFormat.DOCX -> saveDocxLauncher.launch(format.fileName)
+                    TemplateFormat.XLSX -> saveXlsxLauncher.launch(format.fileName)
+                    TemplateFormat.CSV -> saveCsvLauncher.launch(format.fileName)
+                    TemplateFormat.JSON -> saveJsonLauncher.launch(format.fileName)
+                }
+            },
+            onDismiss = { showExportTemplates = false },
+        )
+    }
+
+    if (showCreateNewQuestion || editingQuestion != null) {
+        val q = editingQuestion
+        val initialWacana = if (q != null && q.wacanaId.isNotBlank()) wacanaMap[q.wacanaId].orEmpty() else ""
+        val initialKeys = if (q != null) keysMap[q.no.toString()].orEmpty() else listOf("A")
+        QuestionEditorDialog(
+            initialSoal = q,
+            initialWacana = initialWacana,
+            initialKeys = initialKeys,
+            onUploadImage = onUploadQuestionImage,
+            onSave = onSaveSingleQuestion,
+            onDismiss = {
+                editingQuestion = null
+                showCreateNewQuestion = false
+            },
+        )
+    }
+
+    if (showCreateCustomExam) {
+        CreateCustomExamDialog(
+            defaultMapelId = selectedExam?.mapelId?.ifBlank { uiState.supervisedMapelId } ?: uiState.supervisedMapelId,
+            onCreate = onCreateCustomExam,
+            onDismiss = { showCreateCustomExam = false },
+        )
+    }
+
+    if (showStorageInfo) {
+        StorageInfoDialog(
+            isCloudConnected = isCloudConnected,
+            onDismiss = { showStorageInfo = false },
+        )
+    }
+
+    val printCertificateForRow: (MonitorRow, String) -> Unit = { row, predikat ->
+        val examObj = selectedExam
+        val nilaiText = if (examObj?.skema == "poin") {
+            "${row.nilai?.toInt() ?: 0}"
+        } else {
+            "${row.nilai ?: 0.0}"
+        }
+        val skemaText = if (examObj?.skema == "poin") {
+            "Maks ${row.maks?.toInt() ?: 0} poin (${row.persen ?: 0.0}%)"
+        } else {
+            "Skala 100"
+        }
+        CertificatePrinter.printCertificate(
+            context = context,
+            payload = CertificatePayload(
+                namaSiswa = row.nama,
+                asalMadrasah = row.asalMadrasah,
+                mapel = examObj?.mapel?.ifBlank { row.mapel } ?: row.mapel,
+                judulUjian = examObj?.judul ?: "CBT TSAMACO",
+                predikat = predikat,
+                nilaiText = nilaiText,
+                skemaText = skemaText,
+            ),
+        ).onFailure { err ->
+            scope.launch {
+                snackbarHostState.showSnackbar(err.message ?: "Gagal membuka cetak PDF sertifikat.")
+            }
+        }
+    }
+
+    val activeParticipantAction = participantActionRow?.let { sel ->
+        monitorRows.firstOrNull { it.uid == sel.uid } ?: sel
+    }
+    if (activeParticipantAction != null) {
+        val rankEntry = rankingRows.firstOrNull { it.row.uid == activeParticipantAction.uid }
+        ParticipantActionDialog(
+            row = activeParticipantAction,
+            exam = selectedExam,
+            questions = questions,
+            keysMap = keysMap,
+            logs = selectedViolations,
+            canResetParticipant = isAdmin,
+            canManageParticipant = isAdmin || isPengawas,
+            canViewAnswerDetail = isAdmin,
+            onAddExtraTime = { mins -> onAddExtraTime(activeParticipantAction.uid, mins) },
+            onReleaseDeviceLock = { onReleaseDeviceLock(activeParticipantAction.uid) },
+            onForceSubmit = { onForceSubmitParticipant(activeParticipantAction.uid) },
+            onResetParticipant = { onResetParticipant(activeParticipantAction.uid) },
+            onPrintCertificate = {
+                printCertificateForRow(
+                    activeParticipantAction,
+                    rankEntry?.predikat ?: "Peserta CBT TSAMACO",
+                )
+            },
+            onDismiss = {
+                participantActionRow = null
+                onSelectParticipantForLogs(null)
+            },
+        )
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .statusBarsPadding()
+                .navigationBarsPadding(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 920.dp)
+                    .fillMaxSize(),
+            ) {
+                // Header Bar
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                TsamacoLogoMark(size = 34.dp)
+                                Column {
+                                    Text(
+                                        text = when (teacherRole) {
+                                            TeacherRole.ADMIN -> "Panel Admin CBT"
+                                            TeacherRole.PEMBIMBING -> "Panel Pembimbing"
+                                            else -> "Panel Pengawas"
+                                        },
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                    )
+                                    if (isAdmin && isCloudConnected) {
+                                        Text(
+                                            text = "Admin Cloud Terhubung",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                        )
+                                    } else {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        ) {
+                                            val scopeInfo = when {
+                                                isAdmin -> "Admin Lokal (Offline)"
+                                                isPembimbing -> uiState.pembimbingMadrasahFilter.ifBlank { "Semua Madrasah" }
+                                                else -> selectedExam?.mapel ?: uiState.supervisedMapelId
+                                            }
+                                            Text(
+                                                text = if (isCloudConnected) {
+                                                    "Realtime Cloud: $scopeInfo"
+                                                } else if (isAdmin) {
+                                                    scopeInfo
+                                                } else {
+                                                    "Lokal: $scopeInfo"
+                                                },
+                                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
+                                                color = if (isCloudConnected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                                                maxLines = 1,
+                                            )
+                                            TextButton(
+                                                onClick = {
+                                                    if (isCloudConnected) {
+                                                        onConnectCloudAdmin()
+                                                    } else {
+                                                        val launchSignIn = {
+                                                            onGoogleSignInClicked(
+                                                                context = context,
+                                                                credentialManager = credentialManager,
+                                                                onAuthSuccess = {},
+                                                                onAuthError = { msg ->
+                                                                    scope.launch {
+                                                                        snackbarHostState.showSnackbar(msg)
+                                                                    }
+                                                                },
+                                                                scope = scope,
+                                                            )
+                                                        }
+                                                        val wrongAccount = !signedInEmail.isNullOrBlank() &&
+                                                            !isAuthorizedCloudEmail(signedInEmail)
+                                                        if (wrongAccount) {
+                                                            performSignOut(credentialManager, scope) {
+                                                                launchSignIn()
+                                                            }
+                                                        } else {
+                                                            launchSignIn()
+                                                        }
+                                                    }
+                                                },
+                                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                                                modifier = Modifier.height(28.dp),
+                                            ) {
+                                                Text(
+                                                    text = if (isCloudConnected) "Admin" else "Hubungkan",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    maxLines = 1,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                IconButton(
+                                    onClick = { showStorageInfo = true },
+                                    modifier = Modifier.testTag("storage_info_button"),
+                                ) {
+                                    Icon(
+                                        Icons.Default.Storage,
+                                        contentDescription = "Info Penyimpanan Lokal dan Cloud",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                                DayNightToggleButton(
+                                    isDark = isDarkTheme,
+                                    onToggle = onToggleTheme,
+                                    showLabel = false,
+                                )
+                                IconButton(
+                                    onClick = onSignOutTeacher,
+                                    modifier = Modifier.testTag("teacher_sign_out_button"),
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.ExitToApp,
+                                        contentDescription = "Keluar akun pengawas",
+                                        tint = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                            }
+                        }
+
+                        // Exam Selector (Admin & Pembimbing 'all') vs Scoped Badge (Pengawas)
+                        val canSwitchExams = isAdmin || (isPembimbing && uiState.supervisedMapelId == "all")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(modifier = Modifier.weight(1f)) {
+                                Surface(
+                                    onClick = { if (canSwitchExams) examDropdownOpen = true },
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    shape = RoundedCornerShape(6.dp),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("teacher_exam_selector"),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        val labelPrefix = selectedExam?.let {
+                                            val suffixCount = if (it.jumlahSoal == 0L && it.formUrl.isNotBlank()) "Tautan Soal" else "${it.jumlahSoal} soal"
+                                            val folderTag = resolveExamFolderName(it)
+                                            "[$folderTag] ${it.judul.ifBlank { it.mapel }} • $suffixCount"
+                                        } ?: if (allExams.isEmpty()) "Belum ada ujian" else "Pilih Ujian"
+                                        val lockSuffix = when {
+                                            canSwitchExams -> ""
+                                            isPembimbing -> " (Mapel Bimbingan)"
+                                            else -> " (Terkunci Mapel Pengawas)"
+                                        }
+                                        Text(
+                                            text = labelPrefix + lockSuffix,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        if (canSwitchExams) {
+                                            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                                        }
+                                    }
+                                }
+
+                                if (canSwitchExams) {
+                                    DropdownMenu(
+                                        expanded = examDropdownOpen,
+                                        onDismissRequest = { examDropdownOpen = false },
+                                    ) {
+                                        allExams.forEach { exam ->
+                                            DropdownMenuItem(
+                                                text = {
+                                                    val countLabel = if (exam.jumlahSoal == 0L && exam.formUrl.isNotBlank()) {
+                                                        "Tautan Soal"
+                                                    } else {
+                                                        "${exam.jumlahSoal} soal"
+                                                    }
+                                                    val folderTag = resolveExamFolderName(exam)
+                                                    Text(
+                                                        "[$folderTag] ${exam.judul.ifBlank { exam.mapel }} ($countLabel)${if (exam.aktif) " [BUKA]" else ""}"
+                                                    )
+                                                },
+                                                onClick = {
+                                                    onSelectExam(exam.id)
+                                                    examDropdownOpen = false
+                                                },
+                                            )
+                                        }
+                                        if (isAdmin) {
+                                            HorizontalDivider()
+                                            DropdownMenuItem(
+                                                text = { Text("+ Buat Paket / Folder Soal Baru") },
+                                                onClick = {
+                                                    examDropdownOpen = false
+                                                    showCreateCustomExam = true
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (isAdmin) {
+                                OutlinedButton(
+                                    onClick = onPrepareTwelveMapel,
+                                    enabled = !uiState.isBusy,
+                                    shape = RoundedCornerShape(6.dp),
+                                    modifier = Modifier
+                                        .height(42.dp)
+                                        .testTag("prepare_twelve_mapel_button"),
+                                ) {
+                                    Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.size(4.dp))
+                                    Text("12 Mapel", style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+
+                        // Inline Madrasah Binaan Filter for Pembimbing
+                        if (isPembimbing) {
+                            OutlinedTextField(
+                                value = uiState.pembimbingMadrasahFilter,
+                                onValueChange = onUpdatePembimbingMadrasahFilter,
+                                placeholder = { Text("Filter Asal Madrasah Binaan (kosong = tampilkan semua)", style = MaterialTheme.typography.bodySmall) },
+                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                                trailingIcon = {
+                                    if (uiState.pembimbingMadrasahFilter.isNotEmpty()) {
+                                        IconButton(onClick = { onUpdatePembimbingMadrasahFilter("") }) {
+                                            Icon(Icons.Default.Close, contentDescription = "Tampilkan semua madrasah", modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                },
+                                singleLine = true,
+                                shape = RoundedCornerShape(6.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("pembimbing_console_madrasah_filter"),
+                            )
+                        }
+
+                        // Quick Import Strip (Admin only)
+                        if (isAdmin) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                OutlinedButton(
+                                    onClick = onLoadSeedKeNuAn,
+                                    enabled = !uiState.isBusy,
+                                    shape = RoundedCornerShape(6.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(40.dp)
+                                        .testTag("load_seed_kenuan_button"),
+                                ) {
+                                    Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(15.dp))
+                                    Spacer(Modifier.size(5.dp))
+                                    Text("Data Uji Ke-NU-an", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                }
+
+                                OutlinedButton(
+                                    onClick = launchJsonOrAllImport,
+                                    enabled = !uiState.isBusy,
+                                    shape = RoundedCornerShape(6.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(40.dp)
+                                        .testTag("import_file_button"),
+                                ) {
+                                    Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(15.dp))
+                                    Spacer(Modifier.size(5.dp))
+                                    Text("Impor Word / Excel", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (uiState.isBusy) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+
+                // Cloud Database Status & Sync Banner
+                if (!isCloudConnected) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Icon(
+                                Icons.Default.CloudOff,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = if (isAdmin) {
+                                    "Mode Lokal (Offline) — soal saat ini hanya tersimpan di HP ini. Hubungkan Google Admin (kelasdokumen7@gmail.com / mtsstamaco@gmail.com) agar soal & nilai langsung sinkron online ke semua HP siswa."
+                                } else {
+                                    "Mode Lokal (Offline) — Admin belum menautkan Database Online (Cloud) di perangkat ini."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (isAdmin) {
+                                TextButton(
+                                    onClick = {
+                                        val launchSignIn = {
+                                            onGoogleSignInClicked(
+                                                context = context,
+                                                credentialManager = credentialManager,
+                                                onAuthSuccess = {},
+                                                onAuthError = { msg ->
+                                                    scope.launch { snackbarHostState.showSnackbar(msg) }
+                                                },
+                                                scope = scope,
+                                            )
+                                        }
+                                        val wrongAccount = !signedInEmail.isNullOrBlank() &&
+                                            !isAuthorizedCloudEmail(signedInEmail)
+                                        if (wrongAccount) {
+                                            performSignOut(credentialManager, scope) { launchSignIn() }
+                                        } else {
+                                            launchSignIn()
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("connect_cloud_database_button"),
+                                ) {
+                                    Text("Hubungkan Cloud")
+                                }
+                            }
+                        }
+                    }
+                } else if (isAdmin) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                Icons.Default.CloudDone,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = "Database Online Aktif (${signedInEmail.orEmpty()})",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.weight(1f),
+                            )
+                            OutlinedButton(
+                                onClick = onSyncLocalToCloud,
+                                enabled = !uiState.isBusy,
+                                shape = RoundedCornerShape(6.dp),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier
+                                    .height(32.dp)
+                                    .testTag("sync_local_to_cloud_button"),
+                            ) {
+                                Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.size(4.dp))
+                                Text("Sinkron Lokal -> Cloud", style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+
+                // Unverified Keys Banner (Admin & Pengawas only)
+                if (!isPembimbing && selectedExam != null && selectedExam.jumlahSoal > 0L && !selectedExam.kunciTerverifikasi) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        shape = RoundedCornerShape(6.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    Icons.Default.Warning,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(
+                                    text = if (isAdmin) {
+                                        "Kunci jawaban belum diverifikasi Admin. Pastikan ${selectedExam.jumlahSoal} soal memiliki kunci valid."
+                                    } else {
+                                        "Kunci jawaban belum diverifikasi Admin. Hanya Admin yang berwenang memverifikasi."
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                )
+                            }
+                            TextButton(
+                                onClick = {
+                                    if (isAdmin) onVerifyKeys(true) else onConnectCloudAdmin()
+                                },
+                                modifier = Modifier.testTag("verify_keys_banner_button"),
+                            ) {
+                                Text(if (isAdmin) "Verifikasi Kunci" else "Masuk Admin")
+                            }
+                        }
+                    }
+                }
+
+                val currentTabIndex = visibleTabs.indexOf(selectedTabType).coerceAtLeast(0)
+                ScrollableTabRow(
+                    selectedTabIndex = currentTabIndex,
+                    edgePadding = 12.dp,
+                ) {
+                    visibleTabs.forEach { tab ->
+                        val title = when (tab) {
+                            ConsoleTab.PANTAU -> "Pantau (${monitorRows.size})"
+                            ConsoleTab.RANKING -> "Ranking (${rankingRows.size})"
+                            ConsoleTab.MADRASAH -> "Madrasah (${madrasahRecapRows.size})"
+                            ConsoleTab.ANALISIS -> "Analisis (${itemAnalysisRows.size})"
+                            ConsoleTab.SOAL -> "Buat Soal (${questions.size})"
+                            ConsoleTab.PENGATURAN -> "Pengaturan"
+                        }
+                        Tab(
+                            selected = selectedTabType == tab,
+                            onClick = { selectedTabType = tab },
+                            text = { Text(title) },
+                        )
+                    }
+                }
+
+                val shareCsv: (String, String, String) -> Unit = { subject, chooserTitle, csvContent ->
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/csv"
+                        putExtra(Intent.EXTRA_SUBJECT, subject)
+                        putExtra(Intent.EXTRA_TEXT, csvContent)
+                    }
+                    context.startActivity(Intent.createChooser(sendIntent, chooserTitle))
+                }
+
+                when (selectedTabType) {
+                    ConsoleTab.PANTAU -> TeacherMonitorTab(
+                        selectedExam = selectedExam,
+                        rows = monitorRows,
+                        isReadOnly = isPembimbing,
+                        onRekapNow = { onRekapNow(false) },
+                        onExportCsv = {
+                            if (selectedExam != null) {
+                                shareCsv(
+                                    "Rekap Nilai ${selectedExam.mapel}",
+                                    "Bagikan Rekap Nilai CSV",
+                                    ExamImporter.buildCsvScoreReport(selectedExam, monitorRows),
+                                )
+                            }
+                        },
+                        onInspectRow = { row ->
+                            onSelectParticipantForLogs(row.uid)
+                            participantActionRow = row
+                        },
+                    )
+
+                    ConsoleTab.RANKING -> TeacherRankingTab(
+                        selectedExam = selectedExam,
+                        rankingRows = rankingRows,
+                        canRekap = !isPembimbing,
+                        onRekapNow = { onRekapNow(false) },
+                        onExportRankingCsv = {
+                            if (selectedExam != null) {
+                                shareCsv(
+                                    "Ranking ${selectedExam.mapel}",
+                                    "Bagikan Ranking CSV",
+                                    ExamImporter.buildRankingCsv(selectedExam, rankingRows),
+                                )
+                            }
+                        },
+                        onPrintCertificate = { rankRow ->
+                            printCertificateForRow(rankRow.row, rankRow.predikat)
+                        },
+                    )
+
+                    ConsoleTab.MADRASAH -> TeacherMadrasahTab(
+                        selectedExam = selectedExam,
+                        madrasahRows = madrasahRecapRows,
+                        onExportMadrasahCsv = {
+                            if (selectedExam != null) {
+                                shareCsv(
+                                    "Rekap Madrasah ${selectedExam.mapel}",
+                                    "Bagikan Rekap Madrasah CSV",
+                                    ExamImporter.buildMadrasahRecapCsv(selectedExam, madrasahRecapRows),
+                                )
+                            }
+                        },
+                    )
+
+                    ConsoleTab.ANALISIS -> TeacherItemAnalysisTab(
+                        selectedExam = selectedExam,
+                        analysisRows = itemAnalysisRows,
+                        onExportAnalysisCsv = {
+                            if (selectedExam != null) {
+                                shareCsv(
+                                    "Analisis Butir Soal ${selectedExam.mapel}",
+                                    "Bagikan Analisis Soal CSV",
+                                    ExamImporter.buildItemAnalysisCsv(selectedExam, itemAnalysisRows),
+                                )
+                            }
+                        },
+                    )
+
+                    ConsoleTab.SOAL -> TeacherBankTab(
+                        selectedExam = selectedExam,
+                        isAdmin = isAdmin,
+                        questions = questions,
+                        keysMap = keysMap,
+                        wacanaMap = wacanaMap,
+                        gambarMap = gambarMap,
+                        isBusy = uiState.isBusy,
+                        onOpenWordImport = launchWordImport,
+                        onOpenExcelImport = launchExcelImport,
+                        onOpenJsonImport = launchJsonOrAllImport,
+                        onLoadSeedKeNuAn = onLoadSeedKeNuAn,
+                        onImportFromFormUrl = onImportFromFormUrl,
+                        onAttachFormLink = onAttachFormLink,
+                        onOpenImportGuide = { showImportGuide = true },
+                        onOpenExportTemplates = { showExportTemplates = true },
+                        onCreatePackageClick = { showCreateCustomExam = true },
+                        onAddQuestion = { showCreateNewQuestion = true },
+                        onEditQuestion = { editingQuestion = it },
+                        onDeleteQuestion = onDeleteQuestion,
+                    )
+
+                    ConsoleTab.PENGATURAN -> TeacherSettingsTab(
+                        exam = selectedExam,
+                        isAdmin = isAdmin,
+                        isBusy = uiState.isBusy,
+                        onImportFromFormUrl = onImportFromFormUrl,
+                        onVerifyKeys = onVerifyKeys,
+                        onValidationError = { msg ->
+                            scope.launch { snackbarHostState.showSnackbar(msg) }
+                        },
+                        onSaveConfig = onSaveUjianConfig,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private enum class MonitorFilter(val label: String) {
+    SEMUA("Semua"),
+    MENGERJAKAN("Mengerjakan"),
+    SELESAI("Selesai"),
+    PELANGGARAN("Pelanggaran"),
+}
+
+@Composable
+private fun TeacherMonitorTab(
+    selectedExam: UjianDoc?,
+    rows: List<MonitorRow>,
+    isReadOnly: Boolean = false,
+    onRekapNow: () -> Unit,
+    onExportCsv: () -> Unit,
+    onInspectRow: (MonitorRow) -> Unit,
+) {
+    val activeCount = rows.count { it.status == "Mengerjakan" }
+    val onlineCount = rows.count { it.isOnline }
+    val finishedCount = rows.count { it.status == "Selesai" }
+    val totalPelanggaran = rows.sumOf { it.pelanggaran }
+    val gradedRows = rows.mapNotNull { it.nilai }
+    val avgNilai = if (gradedRows.isNotEmpty()) gradedRows.average() else null
+
+    var searchQuery by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf(MonitorFilter.SEMUA) }
+    val timeFmt = remember { SimpleDateFormat("HH:mm", Locale("id", "ID")) }
+
+    val filteredRows = remember(rows, searchQuery, filter) {
+        val q = searchQuery.trim().lowercase()
+        rows.filter { row ->
+            val matchesQuery = q.isEmpty() ||
+                row.nama.lowercase().contains(q) ||
+                row.asalMadrasah.lowercase().contains(q) ||
+                row.mapelLogin.lowercase().contains(q)
+            val matchesFilter = when (filter) {
+                MonitorFilter.SEMUA -> true
+                MonitorFilter.MENGERJAKAN -> row.status == "Mengerjakan"
+                MonitorFilter.SELESAI -> row.status == "Selesai"
+                MonitorFilter.PELANGGARAN -> row.pelanggaran > 0 || row.darurat > 0
+            }
+            matchesQuery && matchesFilter
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (selectedExam == null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    text = if (isReadOnly) {
+                        "Belum ada ujian aktif yang tersedia untuk dipantau."
+                    } else {
+                        "Tekan '12 Mapel' atau 'Data Uji Ke-NU-an' di atas untuk mulai menyiapkan ujian."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            return
+        }
+
+        if (isReadOnly) {
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                shape = RoundedCornerShape(6.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = "Mode Pembimbing (lihat-saja): ketuk kartu peserta untuk melihat ringkasan progres, hasil nilai, cetak sertifikat PDF, dan log pelanggaran.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(10.dp),
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SummaryMetricBox("Peserta", "${rows.size}", Modifier.weight(1f))
+            SummaryMetricBox("Online", "$onlineCount/$activeCount", Modifier.weight(1f))
+            SummaryMetricBox("Selesai", "$finishedCount", Modifier.weight(1f))
+            SummaryMetricBox("Pelanggaran", "$totalPelanggaran", Modifier.weight(1f))
+        }
+
+        if (avgNilai != null) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                shape = RoundedCornerShape(6.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Rata-rata Nilai (${gradedRows.size} ternilai)",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "%.1f".format(avgNilai) + if (selectedExam.skema == "poin") " pts" else " / 100",
+                        style = MaterialTheme.typography.labelLarge.copy(fontFamily = IbmPlexMonoFamily),
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (!isReadOnly) {
+                Button(
+                    onClick = onRekapNow,
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .testTag("rekap_sekarang_button"),
+                ) {
+                    Text("Rekap Sekarang")
+                }
+            }
+            OutlinedButton(
+                onClick = onExportCsv,
+                enabled = rows.isNotEmpty(),
+                shape = RoundedCornerShape(6.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(44.dp)
+                    .testTag("export_csv_button"),
+            ) {
+                Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.size(6.dp))
+                Text("Ekspor CSV")
+            }
+        }
+
+        if (rows.isNotEmpty()) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Cari nama siswa / madrasah...", style = MaterialTheme.typography.bodySmall) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Close, contentDescription = "Hapus pencarian", modifier = Modifier.size(18.dp))
+                        }
+                    }
+                },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("monitor_search_input"),
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                MonitorFilter.entries.forEach { item ->
+                    val count = when (item) {
+                        MonitorFilter.SEMUA -> rows.size
+                        MonitorFilter.MENGERJAKAN -> activeCount
+                        MonitorFilter.SELESAI -> finishedCount
+                        MonitorFilter.PELANGGARAN -> rows.count { it.pelanggaran > 0 || it.darurat > 0 }
+                    }
+                    FilterChip(
+                        selected = filter == item,
+                        onClick = { filter = item },
+                        label = { Text("${item.label} ($count)") },
+                    )
+                }
+            }
+        }
+
+        if (rows.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Belum ada peserta pada ${selectedExam.mapel.ifBlank { selectedExam.judul }}.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else if (filteredRows.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Tidak ada peserta yang sesuai filter.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(filteredRows, key = { it.uid }) { row ->
+                    val progressRatio = if (row.total > 0) {
+                        (row.terjawab.toFloat() / row.total.toFloat()).coerceIn(0f, 1f)
+                    } else {
+                        0f
+                    }
+                    val hasAlert = row.pelanggaran > 0 || row.darurat > 0
+                    val borderColor = if (hasAlert && row.status != "Selesai") {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.outline
+                    }
+
+                    Surface(
+                        onClick = { onInspectRow(row) },
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, borderColor),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("monitor_card_${row.uid}"),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(9.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if (row.isOnline) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outline
+                                                ),
+                                        )
+                                        Text(
+                                            text = row.nama,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                    }
+                                    val madrasahLabel = row.asalMadrasah.ifBlank { "Madrasah belum diisi" }
+                                    Text(
+                                        text = "${row.status} • ${if (row.isOnline) "Online" else "Offline"} • $madrasahLabel",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+
+                                if (row.nilai != null) {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.primaryContainer,
+                                        shape = RoundedCornerShape(6.dp),
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                            horizontalAlignment = Alignment.End,
+                                        ) {
+                                            Text(
+                                                text = if (selectedExam.skema == "poin") {
+                                                    "${row.nilai.toInt()} pts"
+                                                } else {
+                                                    "${row.nilai}"
+                                                },
+                                                style = MaterialTheme.typography.titleSmall.copy(fontFamily = IbmPlexMonoFamily),
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            )
+                                            if (row.persen != null) {
+                                                Text(
+                                                    text = "${row.persen}%",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                )
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                    ) {
+                                        Text(
+                                            text = "Detail",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                        Icon(
+                                            Icons.Default.ChevronRight,
+                                            contentDescription = "Buka detail ${row.nama}",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                            }
+
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                LinearProgressIndicator(
+                                    progress = { progressRatio },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        text = "Jawab: ${row.terjawab}/${row.total} • Ragu: ${row.raguCount} • Kosong: ${row.belumTerjawab}",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    if (row.sisaDetik != null) {
+                                        Text(
+                                            text = "%02d:%02d (+%dm)".format(row.sisaDetik / 60L, row.sisaDetik % 60L, row.tambahMenit),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                    }
+                                }
+                            }
+
+                            val startText = row.mulaiMs?.let { "Mulai ${timeFmt.format(Date(it))}" } ?: "Belum mulai"
+                            val seenText = if (row.lastSeenMs > 0L) "Aktif ${timeFmt.format(Date(row.lastSeenMs))}" else "-"
+                            val lockText = if (row.deviceId.isNullOrBlank()) "Kunci bebas" else "Perangkat terkunci"
+                            Text(
+                                text = "$startText • $seenText • $lockText",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "Pelanggaran: ${row.pelanggaran} • Darurat: ${row.darurat}/2",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (hasAlert) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (hasAlert) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                if (row.benar != null) {
+                                    Text(
+                                        text = "B:${row.benar} • Seb:${row.sebagian ?: 0} • S:${row.salah ?: 0}",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryMetricBox(label: String, value: String, modifier: Modifier = Modifier) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(6.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleSmall.copy(fontFamily = IbmPlexMonoFamily),
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TeacherBankTab(
+    selectedExam: UjianDoc?,
+    isAdmin: Boolean,
+    questions: List<SoalDoc>,
+    keysMap: Map<String, List<String>>,
+    wacanaMap: Map<String, String>,
+    gambarMap: Map<String, String>,
+    isBusy: Boolean,
+    onOpenWordImport: () -> Unit,
+    onOpenExcelImport: () -> Unit,
+    onOpenJsonImport: () -> Unit,
+    onLoadSeedKeNuAn: () -> Unit,
+    onImportFromFormUrl: (String) -> Unit,
+    onAttachFormLink: (String) -> Unit,
+    onOpenImportGuide: () -> Unit,
+    onOpenExportTemplates: () -> Unit,
+    onCreatePackageClick: () -> Unit,
+    onAddQuestion: () -> Unit,
+    onEditQuestion: (SoalDoc) -> Unit,
+    onDeleteQuestion: (no: Long, docId: String) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (selectedExam == null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Pilih atau siapkan mapel terlebih dahulu.")
+            }
+            return
+        }
+
+        if (!isAdmin) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = "Mode Pengawas: Anda dapat meninjau bank soal pada mapel ini. Penambahan/penghapusan soal, impor Word/Excel, dan verifikasi kunci hanya tersedia untuk Admin.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(12.dp),
+                )
+            }
+        } else {
+            // Dedicated Word / Excel / JSON Import Panel (Admin)
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = "Impor Bank Soal (Word, Excel & JSON)",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = "Mendukung .docx (tag atau nomor 1. A-E), Excel .xlsx/.csv, dan .json",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(
+                            onClick = onOpenImportGuide,
+                            modifier = Modifier.testTag("import_format_guide_button"),
+                        ) {
+                            Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.size(4.dp))
+                            Text("Panduan")
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Button(
+                            onClick = onOpenWordImport,
+                            enabled = !isBusy,
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp)
+                                .testTag("import_word_button"),
+                        ) {
+                            Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.size(6.dp))
+                            Text("Impor Word (.docx)", maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                        }
+                        OutlinedButton(
+                            onClick = onOpenExcelImport,
+                            enabled = !isBusy,
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp)
+                                .testTag("import_excel_button"),
+                        ) {
+                            Icon(Icons.Default.TableChart, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.size(6.dp))
+                            Text("Impor Excel (.xlsx/.csv)", maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = onOpenJsonImport,
+                            enabled = !isBusy,
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(40.dp)
+                                .testTag("import_json_button"),
+                        ) {
+                            Text("Impor JSON", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = onLoadSeedKeNuAn,
+                            enabled = !isBusy,
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(40.dp),
+                        ) {
+                            Text("Muat Data Uji", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = onOpenExportTemplates,
+                            enabled = !isBusy,
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
+                                .testTag("open_export_templates_button"),
+                        ) {
+                            Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.size(5.dp))
+                            Text("Ekspor Template", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = onCreatePackageClick,
+                            enabled = !isBusy,
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
+                                .testTag("create_package_folder_button"),
+                        ) {
+                            Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.size(5.dp))
+                            Text("Buat Folder/Paket", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        }
+                    }
+                }
+            }
+
+            // Dedicated Link Exam Input Card (Google Form / Sheets / Docs)
+            var linkUrlInput by remember(selectedExam.id, selectedExam.formUrl) {
+                mutableStateOf(selectedExam.formUrl)
+            }
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            Icons.Default.Link,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = "Soal dari Link (Google Form / Sheets / Docs)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    OutlinedTextField(
+                        value = linkUrlInput,
+                        onValueChange = { linkUrlInput = it },
+                        label = { Text("Tempel Link Google Form / Sheets / Docs") },
+                        placeholder = { Text("https://docs.google.com/forms/...") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("bank_form_url_input"),
+                    )
+                    Text(
+                        text = "Opsional untuk paket khusus: tarik butir soal publik ke database CBT atau tautkan link langsung. Pada menu 'Link', siswa juga dapat menempel langsung link dari Pengawas.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Button(
+                            onClick = { onImportFromFormUrl(linkUrlInput) },
+                            enabled = linkUrlInput.isNotBlank() && !isBusy,
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
+                                .testTag("bank_pull_from_link_button"),
+                        ) {
+                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.size(4.dp))
+                            Text("Tarik ke Bank Soal", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { onAttachFormLink(linkUrlInput) },
+                            enabled = linkUrlInput.isNotBlank() && !isBusy,
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
+                                .testTag("bank_attach_link_button"),
+                        ) {
+                            Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.size(4.dp))
+                            Text("Tautkan Link", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        }
+                    }
+                    if (selectedExam.formUrl.isNotBlank()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "Tautan aktif terpasang pada mapel ini.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(
+                                onClick = {
+                                    linkUrlInput = ""
+                                    onAttachFormLink("")
+                                },
+                                enabled = !isBusy,
+                            ) {
+                                Text("Hapus Tautan", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "${questions.size} soal tersimpan",
+                style = MaterialTheme.typography.labelLarge,
+            )
+            if (isAdmin) {
+                Button(
+                    onClick = onAddQuestion,
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier.testTag("add_question_button"),
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.size(4.dp))
+                    Text("Tambah Soal")
+                }
+            }
+        }
+
+        if (questions.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = when {
+                        selectedExam.formUrl.isNotBlank() ->
+                            "Tautan soal terhubung: ${selectedExam.formUrl}. Siswa dapat langsung mengerjakannya di tampilan CBT terkunci, atau klik 'Tarik ke Bank Soal' untuk menyalin butir soal."
+                        isAdmin ->
+                            "Belum ada soal di ${selectedExam.mapel.ifBlank { selectedExam.judul }}. Gunakan Impor Word (.docx), Impor Excel (.xlsx/.csv), Tautkan Link di atas, atau '+ Tambah Soal'."
+                        else ->
+                            "Belum ada soal tersimpan pada ${selectedExam.mapel.ifBlank { selectedExam.judul }}."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(questions, key = { it.docId }) { soal ->
+                    val keyList = keysMap[soal.no.toString()].orEmpty()
+                    val wacanaText = if (soal.wacanaId.isNotBlank()) wacanaMap[soal.wacanaId].orEmpty() else ""
+
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "Soal #${soal.no} • Kunci: ${keyList.joinToString(",").ifEmpty { "-" }}",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontFamily = IbmPlexMonoFamily),
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                if (isAdmin) {
+                                    Row {
+                                        IconButton(onClick = { onEditQuestion(soal) }) {
+                                            Icon(Icons.Default.Edit, contentDescription = "Edit soal ${soal.no}")
+                                        }
+                                        IconButton(onClick = { onDeleteQuestion(soal.no, soal.docId) }) {
+                                            Icon(
+                                                Icons.Default.Delete,
+                                                contentDescription = "Hapus soal ${soal.no}",
+                                                tint = MaterialTheme.colorScheme.error,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (wacanaText.isNotBlank()) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    shape = RoundedCornerShape(6.dp),
+                                ) {
+                                    Text(
+                                        text = "Wacana: ${wacanaText.take(120)}${if (wacanaText.length > 120) "..." else ""}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(8.dp),
+                                    )
+                                }
+                            }
+
+                            RichExamContent(rawText = soal.teks, gambarMap = gambarMap)
+
+                            soal.opsi.forEach { (k, v) ->
+                                val isK = keyList.contains(k)
+                                Text(
+                                    text = "$k. $v",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = if (isK) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (isK) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TeacherSettingsTab(
+    exam: UjianDoc?,
+    isAdmin: Boolean,
+    isBusy: Boolean,
+    onImportFromFormUrl: (String) -> Unit,
+    onVerifyKeys: (Boolean) -> Unit,
+    onValidationError: (String) -> Unit,
+    onSaveConfig: (UjianDoc) -> Unit,
+) {
+    if (exam == null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text("Pilih mapel terlebih dahulu.")
+        }
+        return
+    }
+
+    var judul by remember(exam.id, exam.judul) { mutableStateOf(exam.judul) }
+    var folder by remember(exam.id, exam.folder) { mutableStateOf(exam.folder) }
+    var durasiStr by remember(exam.id, exam.durasi) { mutableStateOf(exam.durasi.toString()) }
+    var formUrl by remember(exam.id, exam.formUrl) { mutableStateOf(exam.formUrl) }
+    var skema by remember(exam.id, exam.skema) { mutableStateOf(exam.skema) }
+    var benarStr by remember(exam.id, exam.poin.benar) { mutableStateOf(exam.poin.benar.toString()) }
+    var salahStr by remember(exam.id, exam.poin.salah) { mutableStateOf(exam.poin.salah.toString()) }
+    var kosongStr by remember(exam.id, exam.poin.kosong) { mutableStateOf(exam.poin.kosong.toString()) }
+    var aktif by remember(exam.id, exam.aktif, exam.kunciTerverifikasi) { mutableStateOf(exam.aktif) }
+    var acakSoal by remember(exam.id, exam.acakSoal) { mutableStateOf(exam.acakSoal) }
+    var acakOpsi by remember(exam.id, exam.acakOpsi) { mutableStateOf(exam.acakOpsi) }
+    var tampilNilai by remember(exam.id, exam.tampilNilai) { mutableStateOf(exam.tampilNilai) }
+    var antiCurang by remember(exam.id, exam.antiCurang) { mutableStateOf(exam.antiCurang) }
+    var batasStr by remember(exam.id, exam.batas) { mutableStateOf(exam.batas.toString()) }
+    var pinDaruratBaru by remember(exam.id) { mutableStateOf("") }
+    var hapusPin by remember(exam.id) { mutableStateOf(false) }
+    var petunjukText by remember(exam.id, exam.petunjuk) { mutableStateOf(exam.petunjuk.joinToString("\n")) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Buka Akses Ujian Untuk Siswa", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("Aktifkan agar muncul di daftar ujian siswa", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(
+                        checked = aktif,
+                        onCheckedChange = { wantActive ->
+                            if (wantActive && !isAdmin && !exam.kunciTerverifikasi && exam.jumlahSoal > 0L) {
+                                onValidationError("Pengawas belum dapat membuka ujian karena kunci jawaban belum diverifikasi Admin.")
+                                aktif = false
+                            } else if (wantActive && !isAdmin && exam.jumlahSoal == 0L && formUrl.isBlank()) {
+                                onValidationError("Tidak dapat membuka ujian yang masih memiliki 0 soal.")
+                                aktif = false
+                            } else {
+                                aktif = wantActive
+                            }
+                        },
+                        modifier = Modifier.testTag("toggle_exam_active"),
+                    )
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
+                OutlinedTextField(
+                    value = judul,
+                    onValueChange = { judul = it },
+                    label = { Text("Judul Ujian") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                OutlinedTextField(
+                    value = folder,
+                    onValueChange = { folder = it },
+                    label = { Text("Folder Kelompok Soal") },
+                    placeholder = { Text("Otomatis: ${resolveExamFolderName(exam.copy(folder = "", judul = judul))}") },
+                    leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null) },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_folder_input"),
+                )
+
+                if (isAdmin) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        FOLDER_SUGGESTIONS.forEach { suggestion ->
+                            FilterChip(
+                                selected = folder.equals(suggestion, ignoreCase = true),
+                                onClick = { folder = suggestion },
+                                label = { Text(suggestion, style = MaterialTheme.typography.labelSmall) },
+                            )
+                        }
+                    }
+                }
+
+                if (isAdmin || exam.bidang == "form" || exam.formUrl.isNotBlank()) {
+                    OutlinedTextField(
+                        value = formUrl,
+                        onValueChange = { formUrl = it },
+                        label = { Text("Link Soal (Google Form / Sheets / Docs / JSON)") },
+                        supportingText = {
+                            Text("Tempel tautan publik Google Form, Google Sheets (Siapa saja yang memiliki link dapat melihat / Publish CSV), atau Google Docs (format [SOAL] atau 1. A-D). Soal ditampilkan di antarmuka CBT terkunci.")
+                        },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_form_url_input"),
+                    )
+                    if (isAdmin) {
+                        OutlinedButton(
+                            onClick = { onImportFromFormUrl(formUrl) },
+                            enabled = formUrl.isNotBlank() && !isBusy,
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
+                                .testTag("import_from_form_url_button"),
+                        ) {
+                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.size(6.dp))
+                            Text("Tarik Soal dari Link (Form / Sheets / Docs)")
+                        }
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = durasiStr,
+                        onValueChange = { durasiStr = it.filter { c -> c.isDigit() } },
+                        label = { Text("Durasi (menit)") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = batasStr,
+                        onValueChange = { batasStr = it.filter { c -> c.isDigit() } },
+                        label = { Text("Batas Pelanggaran") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                Text("Skema Penilaian", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { skema = "poin" },
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = if (skema == "poin") MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                        ),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Skema Poin (+3/-1/0)")
+                    }
+                    OutlinedButton(
+                        onClick = { skema = "persen" },
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = if (skema == "persen") MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                        ),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Skema Persen (0-100)")
+                    }
+                }
+
+                if (skema == "poin") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = benarStr,
+                            onValueChange = { benarStr = it },
+                            label = { Text("Benar") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedTextField(
+                            value = salahStr,
+                            onValueChange = { salahStr = it },
+                            label = { Text("Salah") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedTextField(
+                            value = kosongStr,
+                            onValueChange = { kosongStr = it },
+                            label = { Text("Kosong") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+
+                SettingSwitchRow(
+                    label = "Kunci Jawaban Terverifikasi",
+                    checked = exam.kunciTerverifikasi,
+                    enabled = isAdmin,
+                    subtitle = if (isAdmin) {
+                        "Wajib seluruh soal memiliki kunci jawaban sebelum diaktifkan"
+                    } else {
+                        "Khusus wewenang Admin"
+                    },
+                    onCheckedChange = { onVerifyKeys(it) },
+                    switchTag = "toggle_kunci_terverifikasi",
+                )
+                SettingSwitchRow("Acak Urutan Soal", acakSoal) { acakSoal = it }
+                SettingSwitchRow("Acak Pilihan Jawaban", acakOpsi) { acakOpsi = it }
+                SettingSwitchRow("Tampilkan Nilai Setelah Selesai", tampilNilai) { tampilNilai = it }
+                SettingSwitchRow("Anti-Curang (Blokir Screenshot, Nada & Deteksi Keluar)", antiCurang) { antiCurang = it }
+
+                OutlinedTextField(
+                    value = pinDaruratBaru,
+                    onValueChange = {
+                        pinDaruratBaru = it.filter { c -> c.isDigit() }.take(8)
+                        if (pinDaruratBaru.isNotEmpty()) hapusPin = false
+                    },
+                    label = {
+                        Text(
+                            if (exam.pinDaruratHash.isNotBlank() && !hapusPin) {
+                                "Ganti PIN Logout Darurat (angka, kosongkan jika tetap)"
+                            } else {
+                                "Atur PIN Logout Darurat (angka, opsional)"
+                            }
+                        )
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (exam.pinDaruratHash.isNotBlank()) {
+                    SettingSwitchRow("Hapus PIN Logout Darurat", hapusPin) {
+                        hapusPin = it
+                        if (it) pinDaruratBaru = ""
+                    }
+                }
+
+                OutlinedTextField(
+                    value = petunjukText,
+                    onValueChange = { petunjukText = it },
+                    label = { Text("Petunjuk Ujian (1 baris = 1 poin)") },
+                    minLines = 3,
+                    maxLines = 6,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Button(
+                    onClick = {
+                        val nextPinHash = when {
+                            hapusPin -> ""
+                            pinDaruratBaru.isNotBlank() -> sha256Hex(pinDaruratBaru)
+                            else -> exam.pinDaruratHash
+                        }
+                        onSaveConfig(
+                            exam.copy(
+                                judul = judul.trim().ifEmpty { exam.judul },
+                                folder = folder.trim().take(80),
+                                formUrl = formUrl.trim(),
+                                durasi = durasiStr.toLongOrNull()?.coerceIn(1L, 300L) ?: exam.durasi,
+                                skema = skema,
+                                poin = PoinConfig(
+                                    benar = benarStr.toLongOrNull() ?: 3L,
+                                    salah = salahStr.toLongOrNull() ?: -1L,
+                                    kosong = kosongStr.toLongOrNull() ?: 0L,
+                                ),
+                                aktif = aktif,
+                                acakSoal = acakSoal,
+                                acakOpsi = acakOpsi,
+                                tampilNilai = tampilNilai,
+                                antiCurang = antiCurang,
+                                batas = batasStr.toLongOrNull()?.coerceIn(0L, 20L) ?: exam.batas,
+                                kunciTerverifikasi = exam.kunciTerverifikasi,
+                                pinDaruratHash = nextPinHash,
+                                petunjuk = petunjukText.lines().map { it.trim() }.filter { it.isNotEmpty() },
+                            )
+                        )
+                        pinDaruratBaru = ""
+                        hapusPin = false
+                    },
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("save_ujian_settings_button"),
+                ) {
+                    Text("Simpan Pengaturan Ujian")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingSwitchRow(
+    label: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    subtitle: String? = null,
+    switchTag: String? = null,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = label, style = MaterialTheme.typography.bodyMedium)
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Switch(
+            checked = checked,
+            enabled = enabled,
+            onCheckedChange = onCheckedChange,
+            modifier = if (switchTag != null) Modifier.testTag(switchTag) else Modifier,
+        )
+    }
+}
+
+private fun resolveFileName(context: Context, uri: Uri): String {
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) {
+            val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (idx >= 0) return cursor.getString(idx).orEmpty()
+        }
+    }
+    return uri.lastPathSegment.orEmpty()
+}

@@ -1,0 +1,609 @@
+{
+  "versi": 1,
+  "label": "UJI",
+  "sumber": "Soal TSAMACO V 2026 Ke-NU-an (KKMTs 02 Jepara), disalin dari PDF. Hanya perbaikan tanda hubung akibat pemenggalan baris; salah ketik asli dibiarkan.",
+  "catatanKunci": "Kunci DISUSUN SEMENTARA dari pengetahuan umum, BUKAN kunci resmi KKMTs. Dokumen soal tidak memuat kunci. Wajib dicocokkan dengan kunci resmi sebelum dipakai di lomba.",
+  "kunciPerluDicek": {
+    "rendah": [
+      1,
+      6,
+      33,
+      42
+    ],
+    "sedang": [
+      19,
+      28,
+      29,
+      30,
+      32,
+      35,
+      43,
+      45,
+      49
+    ]
+  },
+  "catatanSoal": {
+    "17": "Opsi A dan D identik di dokumen asli (sama-sama 'Sanad Hadits')."
+  },
+  "ujian": {
+    "id": "tsamaco-ke-nu-an",
+    "mapelId": "ke-nu-an",
+    "mapel": "Ke-NU-an",
+    "bidang": "agama",
+    "sumber": "tsamaco",
+    "judul": "TSAMACO V 2026 - Ke-NU-an [UJI]",
+    "durasi": 120,
+    "skema": "poin",
+    "poin": {
+      "benar": 3,
+      "salah": -1,
+      "kosong": 0
+    },
+    "acakSoal": true,
+    "acakOpsi": true,
+    "antiCurang": true,
+    "batas": 3,
+    "tampilNilai": true,
+    "aktif": false,
+    "kunciTerverifikasi": false,
+    "petunjuk": [
+      "Berdoalah sebelum mengerjakan.",
+      "Soal terdiri dari 50 soal pilihan ganda. Waktu mengerjakan 120 menit.",
+      "Dilarang berdiskusi dengan siapa pun. Dilarang membuka aplikasi, tab, atau jendela lain selama ujian; setiap pelanggaran tercatat dan dapat membuat jawaban terkirim otomatis.",
+      "Pilih satu jawaban yang paling benar. Jawaban benar bernilai 3 poin, jawaban salah -1 poin, dan soal yang tidak dijawab 0 poin.",
+      "Jika ada hal yang kurang jelas atau perlu ditanyakan, langsung bertanya kepada pengawas lomba."
+    ]
+  },
+  "soal": [
+    {
+      "no": 1,
+      "teks": "Perhatikan table dibawah ini!\n[tabel]No|Pernyataan|Maksud\n1|Firqah An-Najiyah yaitu|golongan yang akan ditolong Allah SWT pada hari kiamat\n2|At-Thaifah Al-Manshurah|golongan yang diselamatkan dari api neraka\n3|As-Sawad Al-A’dzam|golongan mayoritas kaum muslimin\n4|Al Jamaah|Golongan yang berjamaah[/tabel]\nSelain disebut Ahlussunah Waljamaah, disebut juga dengan golongan sebagaimana table diatas, pernyataan yang benar dengan yang dimaksud adalah….",
+      "opsi": {
+        "A": "1",
+        "B": "2",
+        "C": "3",
+        "D": "4"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 2,
+      "teks": "Yusuf dalam kehidupan sehari-hari berusaha untuk selalu berpegang teguh pada ajaran Rasulullah dan para sahabat dalam hal akidah dan amaliah. Beliau selalu menjaga kebersamaah (jamaah) sebagai perwujudan kelompok mayoritas, beliau menerima ijma’ dan qiyas. Beliau juga tidak mudah saling mengkafirkan dan sangat berhati-hati dengan takfiri. Beliau tidak mudah menuduh bid’ah orang lain. Sikap yang dilakukan Yusuf merupakan….",
+      "opsi": {
+        "A": "Tujuan ahlussunah wal jamaah",
+        "B": "Ciri-ciri ahlussunah wal jamaah",
+        "C": "Maksud Ahlussunah Wal Jamaah",
+        "D": "Orientasi Ahlussunah waljamaah"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 3,
+      "teks": "Perhatikan table berikut:\n[tabel]No|Sifat Allah\n1|Wujud\n2|Mutakaliman\n3|Mukhalafatu lilhawaditsi\n4|Qidam\n5|Baqa’\n6|Ilmu[/tabel]\nYang termasuk sifat salbiyah Allah ditunjukan pada nomor….",
+      "opsi": {
+        "A": "1-2-3",
+        "B": "3-4-5",
+        "C": "4-5-6",
+        "D": "2-3-4"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 4,
+      "teks": "Imam Abu al-Hasan Asy’ari nama lengkapnya adalah Abu al-Hasan Ali bin Ismail bin Abi Bisyr Ishaq bin Ismail bin Abdullah bin Musa bin Bilal bin Abi Burdah Amir bin Musa Abdullah bin Qois al-Asy’ari. Nama al-Asy’ari merupakan nisbat terhadap Asy’ar, nama laki-laki dari suku Qahthan yang kemudian menjadi suku di Yaman. Imam Asy’ari dalam dalam bidang teologi sangat menonjol yakni sebagai….",
+      "opsi": {
+        "A": "Perumus Madhab Fikih",
+        "B": "Perumus Akidah Ahlussunah Waljamaah",
+        "C": "Penemu Akidah Ahlussunah Waljamaah",
+        "D": "Pencipta Akidah Ahlussunah Wal Jamaah"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 5,
+      "teks": "Perhatikan tabel dibawah ini:\n[tabel]No|Pernyataan\n1|Wadah perjuangan pelajar Nahdlatul Ulama dalam pendidikan dan kepelajaran\n2|Wadah kaderisasi pelajar untuk mempersiapkan kader-kader penerus Nahdlatul Ulama dan pemimpin bangsa\n3|Wadah penguatan pelajar dalam melaksanakan dan mengembangkan Islam ahlussunah wal-Jamaah untuk melanjutkan semangat, jiwa dan nilai-nilai nahdliyah\n4|Wadah komunikasi pelajar untuk memperkokoh ukhuwah nahdliyah, islamiyah, insaniyah dan wathoniyah[/tabel]\nIPNU dan IPPNU adalah organisasi yang bersifat, keterpelajaran, kekaderan, kemasyarakatan, kebangsaan dan keagamaan. Pernyataan dalam table di atas merupakan….",
+      "opsi": {
+        "A": "Fungsi IPNU dan IPPNU",
+        "B": "Tujuan IPNU dan IPPNU",
+        "C": "Arah Pergerakan IPNU dan IPPNU",
+        "D": "Asas pergerakan IPNU dan IPPNU"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 6,
+      "teks": "Nilai yang menempatkan organisasi dan anggota pada pemantapan diri sebagai pusat pemberdayaan sumber daya manusia terdidik yang berilmu, berkeahlian, dan visioner. Dengan nilai ini diharapkan memiliki hasrat ingin tahu, belajar terus menerus dan mencintai masyarakat. Jatiridi IPNU-IPPNU tersebut merupakan penjabaran nilai-nilai….",
+      "opsi": {
+        "A": "Kebangsaan",
+        "B": "Keilmuan",
+        "C": "Kekaderan",
+        "D": "Keterpelajaran"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 7,
+      "teks": "Pandangan IPNU-IPPNU yang dijiwai oleh asas demokratis, mengakui keanekaragaman sosial budaya, menjunjung tinggi persatuan dan kesatuan merupakan wawasan perjuangan dan wawasan IPNU-IPPNU berupa….",
+      "opsi": {
+        "A": "Wawasan kebangsaan",
+        "B": "Wawasan keilmuan",
+        "C": "Wawasan keislaman",
+        "D": "Wawasan kekaderan"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 8,
+      "teks": "Berikut tugas-tugas pengurus NU\n1) Menentukan arah kebijakan NU dalam melakukan usaha dan tindakan untuk mencapai tujuan NU,\n2) Memberikan petunjuk, bimbingan dan pembinaan, memahami, mengamalkan dan mengembangkan ajaran islam menurut paham Ahlussunnah Waljama’ah, baik di bidang aqidah, Syari’ah maupun tasawuf.\n3) Mengendallikan, mengawasi dan memberi koreksi terhadap semua perangkat NU agar berjalan di atas ketentuan jamiyah dan agama islam.\n4) Membimbing, mengarahkan dan mengawasi Badan Otonom, Lembaga dan Lajnah\nTugas tugas diatas merupakan tugas pengurus NU….",
+      "opsi": {
+        "A": "Syuriyah NU",
+        "B": "Lembaga NU",
+        "C": "Tanfidiyah NU",
+        "D": "Mustasyar NU"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 9,
+      "teks": "Perhatikan pernyataan dibawah ini:\n1) PBNU (Pengurus Besar Nahdlatul Ulama).\n2) PCNU (Pengurus Cabang Nahdlatul Ulama) untuk tingkat Kabupaten, dan PCI NU (Pengurus Cabang Istimewa Nahdlatul Ulama)\n3) PRNU (Pengurus Ranting Nahdaltul Ulama)\n4) PWNU (Pengurus Wilayah Nahdlatul Ulama)\n5) MWC NU (Majelis Wakil Cabang Nahdlatul Ulama)\n6) Pengurus Anak Ranting\nStruktur Organisasi Nahdlatul Ulama sesuai dengan Anggaran Dasar dan Anggaran Rumah Tangga hasil Muktamar NU ke-33 sebagaimana diatas dengan urutan yang benar adalah….",
+      "opsi": {
+        "A": "1-2-3-4-5-6",
+        "B": "1-3-5-2-6-4",
+        "C": "1-4-2-5-3-6",
+        "D": "1-5-2-4-3-6"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 10,
+      "teks": "Perhatikan pernyataan berikut ini:\n[tabel]No|Tugas\n1|Memimpin jalannya organisasi sehari – hari sesuai dengan kebijakan yangditentukan oleh pengurus Syuriyah\n2|Melaksanakan program jamiyah NU\n3|Membina dan mengawasi kegiatan semua perangkat jamiyah yang berada di bawahnya\n4|Menyampaikan laporan secara periodik kepada pengurus Syuriyah tentang pelaksanaan tugasnya.[/tabel]\nDalam jajaran kepengurusan NU, data diatas merupakan tugas….",
+      "opsi": {
+        "A": "Pengurus Syuriah NU",
+        "B": "Pengurus Lembaga NU",
+        "C": "Pengurus tanfidiyah NU",
+        "D": "Pengurus Banom NU"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 11,
+      "teks": "Perhatikan daftar istilah di bawah ini.\n[tabel]No|Istilah|No|Istilah\n1|Masjid|6|Ustadz\n2|Kurikulum|7|Kyai\n3|Santri|8|Kitab Kuning\n4|Siswa|9|Aula\n5|Jamaah|10|Pondok[/tabel]\nBerikut yang merupakan unsur-unsur pesantren adalah….",
+      "opsi": {
+        "A": "1-2-3-4-5",
+        "B": "1-3-7-8-10",
+        "C": "2-4-5-6-9",
+        "D": "3-4-7-8-10"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 12,
+      "teks": "Berbuat tidak karena dorongan keinginan untuk memperoleh keuntungan-keuntungan tertentu), semata-mata karena untuk “Ibadah”. Hal ini meliputi segenap suasana kehidupan di pondok pesantren. Kiyai ikhlas dalam mengajar, para santri ikhlas dalam belajar, lurah pondok ikhlas dalam memberikan bantuan (asistensi).” Sebagai sebuah lembaga, pondok pesantren memiliki nilai-nilai dasar yang menjadi landasan, sumber acuan dan bingkai segala kegiatan yang dilakukannya. Nilai diatas merupakan….",
+      "opsi": {
+        "A": "Nilai dasar Agama Islam",
+        "B": "Nilai budaya bangsa",
+        "C": "Jiwa keikhlasan",
+        "D": "Nilai pendidikan"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 13,
+      "teks": "Nabi Muhammad SAW menjadi sayyid di akhirat, bahkan beliau SAW menjadi sayyid manusia didunia dan akhirat. Sebagaimana yang dikemukakan oleh sayyid Muhammad bin Alawi al-Maliki alHasani: “Kata sayyidina ini tidak hanya tertentu untuk Nabi Muhammad SAW di hari kiamat saja, sebagaimana yang dipahami oleh sebagian orang dari beberapa riwayat hadits 'saya adalah sayyidnya anak cucu adam di hari kiamat.' Tapi Nabi SAW menjadi sayyid keturunan ‘Adam di dunia dan akhirat”. Oleh karena itu menyebut kata sayyid di depan nama Muhammad merupakan….",
+      "opsi": {
+        "A": "Bersopan santun terhadap Nabi",
+        "B": "Sopan santun dan memuliakan Nabi Muhammad SAW",
+        "C": "Sekedar memberikan julukan",
+        "D": "Agar lebih luwes"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 14,
+      "teks": "Perhatikan pernyataan dibawah ini!\n[tabel]No|Pernyataan\n1|Jalan yang ditempuh, aliran, pendapat, atau paham.\n2|Jalan pikiran atau metode yang ditempuh oleh seorang Imam Mujtahid dalam menetapkan hukum dari sumbernya\n3|Mengikuti jalan pikiran atau metode yang ditempuh oleh seorang Imam Mujtahid dalam menetapkan hukum suatu peristiwa berdasarkan dari sumbernya\n4|Fatwa atau pendapat seorang Imam Mujtahid tentang hukum suatu peristiwa yang diambil dari sumbernya[/tabel]\nDari pernyataan di atas yang merupakan penjelasan tentang mazhab adalah….",
+      "opsi": {
+        "A": "1, 3, dan 4",
+        "B": "1, 2, dan 3",
+        "C": "2, 3, dan 4",
+        "D": "1, 2, dan 4"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 15,
+      "teks": "Si Fulan adalah seorang pelajar di sekolah menengah pertama, dia aktif di kegiatan ROHIS (Rohani Islam) di sekolah tersebut. Pada suatu saat si fulan melihat temanya yang bernama Shodiq yang aktif ngaji dikampung yang pada saat itu pengajian yang ia ikuti adalah kitab Safinatun Najah yang bermazhab Syafi’i. Si Fulan kemudian menanyakan “apa sih pentingnya Mazhab apakah tidak sebaiknya kamu lengsung saja merujuk pada Al-Qur’an dan Hadits toh, Al-Qur’an Hadits itu lebih tinggi dari pada pendapat ulama mazhab?” Tanya si Fulan. Si Shodiq kemudian menjawab “betul kita memang harus merujuk kepada al-Qur’an dan Hadits Nabi akan tetapi apakah kita mampu menggali isi kandungan dari al-Qur’an dan Hadits nabi secara baik dan benar, butuh banyak ilmu untuk bisa memahami al-Qur’an dan Hadits, mulai dari ilmu tata Bahasa (nahwu shorof, mantiq, balaghah, asbabun nuzul, mustalahul hadits dan sebagainya). Jika kita tidak mampu ya kita wajib mengikuti paham mazhab yang memang sudah teruji keilmuanya”. Jawab si Shodiq. Cerita tersebut mengandung pesan bahwa….",
+      "opsi": {
+        "A": "Pentingnya mempelajari Ilmu",
+        "B": "Pentingnya memepelajari Agama",
+        "C": "Pentingnya bermadzhab",
+        "D": "Pentingnya merujuk pada al-qur’an dan Hadits"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 16,
+      "teks": "Ketika para santri tingkat awal, belajar ilmu fiqih melalui kitab kecil seperti Safinatun Naja dan Matan Taqrib. Kitab fiqih ini mengikuti mazhab Syafi'i. Baru kemudian meningkat pada kitab syarh-nya seperti Kasyifatus Saja dan Fathul Qarib. Seiring naik tingkat, para santri akan mengenal kitab fiqih Syafi'i kelas menengah seperti Fathul Mu'in dan Tuhfatut Thulab dan seterusnya. Pada pengamalanya seorang santri mengikuti madzhab sebagaimana ajaran dalam kitab yang dipelajarinya. Amaliah santri dalam mengamalkan ajaran agama dinamakan….",
+      "opsi": {
+        "A": "Madzhab",
+        "B": "Taqlid",
+        "C": "Bermadzhab",
+        "D": "Ittiba’"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 17,
+      "teks": "Fahmi memperoleh ilmu dalam kitab Fathul Qorib dari Kyai Abdullah, kyai Abdullah memperoleh ilmu dari Kyai Marzuki, kyai Marzuki memperoleh ilmu dari Kyai Ahmad, dan seterusnya sampai kepada Rasulullah SAW. Contoh tersebut merupakan….",
+      "opsi": {
+        "A": "Sanad Hadits",
+        "B": "Sanad Tarekat",
+        "C": "Sanad keilmuan",
+        "D": "Sanad Hadits"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 18,
+      "teks": "Dalam mencari Ilmu, seseorang harus memperhatikan sumber ilmu yang didapatnya berupa silsilah keilmuan atau sanad. Hal ini sangat berperan penting dalam keshahihan dan keberkahan ilmu yang didapat terutama ilmu agama. Sanad memiliki peran yang sangat penting dalam agama. Istilah sanad yang terkenal dalam jam’iyah NU dan masyarakat pesantren. dikenal dalam tiga pengertian, yakni….",
+      "opsi": {
+        "A": "berkaitan dengan Hadits, tarekat dan ilmu",
+        "B": "berkaitan dengan Hadits, tasawuf dan ilmu",
+        "C": "berkaitan dengan hadits, fikih dan ilmu",
+        "D": "berkaitan dengan hadits, tafsir dan ilmu"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 19,
+      "teks": "Perhatikan pernyataan dibawah ini:\n1) Di dalam agama itu tidak ada pemahaman berdasarkan akal pikiran, sesungguhnya agama itu dari Tuhan, perintah-Nya dan larangan-Nya.\n2) memahami ilmu Agama dengan cara berpikirnya sendiri, tentu hanya akan melahirkan kesesatan.\n3) Sistem sanad menjadikan umat Islam tidak sembarangan dalam menyampaikan agama.\n4) ilmu terjamin dari kerusakan dari para pemalsunya serta garis sanad menjadikan ilmu terus tersambung kepada sumber asal dan aslinya\npernyataan diatas merupakan….",
+      "opsi": {
+        "A": "Memahami ilmu agama bisa dilalukan meski tanpa guru",
+        "B": "Pentingnya sanad keilmuan",
+        "C": "Pentingnya memahami ilmu agama dari guru yang sanadnya jelas",
+        "D": "Tidak penting memahami ilmu agama dengan akal"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 20,
+      "teks": "Perhatikan table berikut ini!\n[tabel]No|Upaya-upaya\n1|Mengupayakan terlaksanya ajaran Islam yang menganut Paham Ahlussunnah Waljama’ah\n2|Mengupayakan terwujudnya penyelenggaraan pendidikan dan pengajaran serta pengembangan kebudayaan yang sesuai dengan ajaran islam Alussunah waljamaah\n3|Mengupayakan terwujudnya kesejahteraan lahir dan batin bagi rakyat Indonesia\n4|Mengupayakan terwujudnya pembangunan ekonomi untuk pemerataan kesempatan berusaha dan menikmati hasil-hasil pembangunan, dengan mengutamakan tumbuh dan berkembangnya ekonomi kerakyatan\n5|Mengembangkan usaha-usaha lain yang bermanfaat bagi masyarakat banyak guna terwujudnya khaira ummah.[/tabel]\nKegiatan-kegiatan yang diselenggaran LP Ma’arif NU adalah salah satu bentuk upaya untuk mewujudkan tujuan Nahdlatul Ulama yang ditunjukan pada nomor….",
+      "opsi": {
+        "A": "1",
+        "B": "2",
+        "C": "3",
+        "D": "4"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 21,
+      "teks": "Ali adalah seorang yang berasal dari kota kecil di daerah Pemalang. Ia adalah mahasiswa di perguruan tinggi ternama di kota Jakarta. Suatu saat ia pulang ke kampung dan pada saat diajak ikut aktif di Jamiyyah Nahdlatul Ulama, ia malah mengatakan “ora usah NU-NU an sing penting Islam”, padahal ia berasal dari keluarga NU tulen. Sikap Ali ini menunjukan….",
+      "opsi": {
+        "A": "Menyadari pentingnya berpegang pada Aswadul A’zam",
+        "B": "Menyadari pentingnya berislam secara berjamaah",
+        "C": "Menyadari pentingnya berislam yang mengikuti jamaah",
+        "D": "Tidak menyadari pentingnya berislam yang mengikuti jamaah"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 22,
+      "teks": "Lahirnya Jamiyyah Nahdlatul Ulama tidak bisa lepas dari sejarah Panjang dinamika pemikirian keagamaan. Raja Saud melakukan program pemurnian ajaran Islam sesuai paham mereka, menggusur makam para sahabat, melarang praktek-praktek agama yang tidak sesuai dengan paham meraka termasuk mempersempit ruang gerak mazhab-mazhab selain mazhab wahabi. Komite Hijaz muncul sebagai alternatif dalam mempertahankan apa yang telah dilarang oleh Raja Saud. Setelah upaya itu berhasil maka dari Rahim komite hijaz lahirlah jamiyyah Nahdlatul Ulama. Dengan demikian NU adalah bentuk komitmen terhadap….",
+      "opsi": {
+        "A": "Lestarinya ajaran Ahlussunah waljamaah",
+        "B": "Mempertahankan posisi ulama nusantara dimata dunia",
+        "C": "Melawan kebijakan Raja Saud",
+        "D": "Menyebarkan ajaran-ajaran yang ada di Nusantara"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 23,
+      "teks": "Organisasi yang komitmen terhadap keberlangsungan berbangsa dan bernegara sejak sebelum kemerdekaan. Bagi NU, keindonesiaan dan keislaman itu dalam satu tarikan nafas. Keduanya tidak perlu dipertentangkan. Ulama dan warga NU menganggap bahwa NKRI bukan negara agama tertentu dan juga bukan negara sekuler, namun Indonesia itu seperti Negara Madinah yang dibangun atas dasar kesepakatan antar elemen bangsa yang berbeda untuk hidup bersama di bawah bendera NKRI. Pentingnya mengikuti jamiyyah Nadlatul Ulama karena….",
+      "opsi": {
+        "A": "Dalam NU ada keselarasan antara kehidupan beragama, berbangsa dan bernegara",
+        "B": "NU menganggap bahwa NKRI bukan negara agama",
+        "C": "Indonesia itu seperti Negara Madinah",
+        "D": "NU dibangun atas dasar kesepakatan antar elemen bangsa yang berbeda untuk hidup bersama di bawah bendera NKRI"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 24,
+      "teks": "Lahirnya jam'iyyah Nahdaltul Ulama tidak ubahnya seperti mewadahi suatu barang yang sudah ada. Maksud dari pernyataan tersebut adalah….",
+      "opsi": {
+        "A": "Penegasan formal dari mekanisme informal para ulama sepaham, pemegang teguh salah satu dari empat mazhab",
+        "B": "Penegasan informal dari mekanisme informal para ulama sepaham, pemegang teguh salah satu dari empat mazhab",
+        "C": "Penegasan organisasi dari mekanisme informal para ulama sepaham, pemegang teguh salah satu dari empat mazhab",
+        "D": "Penegasan jamaah dari mekanisme informal para ulama sepaham, pemegang teguh salah satu dari empat mazhab"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 25,
+      "teks": "Bagi NU, keindonesiaan dan keislaman itu dalam satu tarikan nafas. Keduanya tidak perlu dipertentangkan. Ulama dan warga NU menganggap bahwa NKRI bukan negara agama tertentu dan juga bukan negara sekuler, namun Indonesia dibangun atas dasar kesepakatan antar elemen bangsa yang berbeda untuk hidup bersama di bawah bendera NKRI. Hal ini sejalan dengan….",
+      "opsi": {
+        "A": "Negara Makkah yang dibangun diatas ketauhidan",
+        "B": "Negara Madinah yang dibangun berdasar kesepakatan Bersama",
+        "C": "Negara Madinah yang dibangun berdasarkan Ilmu pengetahuan",
+        "D": "Negara Madinah yang dibangun berdasarkan al-Qur’an dan Haidts"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 26,
+      "teks": "Perhatikan data dibaawah ini!\n[tabel]No|Keterangan\n1|ketua Tanfidiyah pertama dalam organisasi Nahdlatul Ulama\n2|saat itu erupakan sosok yang langka, dimana beliau menguasai ilmu umum yang didapatinya sewaktu mengenayam pendidikan di Belanda dan juga beliau dikenal sebagai satu-satunya orang dari komunitas KH. Wahab Chasbullah yang cakap dan terampil dalam membaca dan menulis tulisan latin\n3|Walau sebagai pengurus NU bisnisnya tetap berkembang sehingga keuntungan yang diperoleh bisa menyumbang banyak ke NU\n4|Selain menjadi aktivis pergerakan juga menjadi seorang pedagang yang tinggal kawasan elite di Surabaya[/tabel]\nBerdasarkan data diatas sosok yang tepat sebagaimana gambaran diatas Adalah….",
+      "opsi": {
+        "A": "KH. Wahab Chasbullah",
+        "B": "KH. Hasan Gipo",
+        "C": "KH. Hasyim Asy’ari",
+        "D": "KH. Subhan ZE"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 27,
+      "teks": "Adzan shalat jum’at pertama kali disyari’atkan adalah pada tahun pertama Hijriyah. Pada zaman Rasulullah SAW dan permulaan Khulafaurrasyidin adzan dilakukan hanya satu kali. Namun demikian mengingat berbagai pertimbangan kemudian adzan Jum’at dilakukan dua kali. Pertama kali yang memberlakukan adzan dua kali adalah khalifah….",
+      "opsi": {
+        "A": "Abu Bakar Ash-shidiq",
+        "B": "Usman bin Affan",
+        "C": "Umar bin Khattab",
+        "D": "Ali bin Abi Talib"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 28,
+      "teks": "Dengan memegang tongkat adalah isyarat bahwa Islam adalah agama yang tegak dan diperjuangkan dengan banyak pengorbanan. Sehingga umat Islam harus senantiasa kuat dan waspada dari berbagai ancaman luar, serta senantiasa mempersiapkan jasmani dan rohani yang kuat guna membela Islam. Keterangan diatas merupakan….",
+      "opsi": {
+        "A": "Kebaikan memegang tongkat",
+        "B": "Anjuran memegang tongkat",
+        "C": "Hikmah memegang tongkat",
+        "D": "Hikmah memegang tongkat saat khutbah"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 29,
+      "teks": "Perhatikan table dibawah ini:\n[tabel]No|Ketaerangan\n1|anjuran mendengarkan secara seksama khutbahnya khatib\n2|larangan berbicara saat khutbah berlangsung\n3|pembacaan shalawat kepada Nabi\n4|mendoakan kaum muslimin dan muslimat[/tabel]\nPeryataan diatas merupakan Isi kandungan dan hikmah….",
+      "opsi": {
+        "A": "Khutbah jum’at",
+        "B": "Rukun Khutbah",
+        "C": "Wasiat dalam Khutbah",
+        "D": "Isi kandungan tarqiyyah"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 30,
+      "teks": "Shalat Jumat adalah ibadah yang dilakukan secara rutin sebanyak satu kali dalam sepekan, tepatnya saat waktu zhuhur hari Jumat. Pada dasarnya, seseorang yang telah melaksanakan Jumat dengan sah maka tidak perlu lagi mengulang shalat zhuhur. Namun demikian ada sebagian daerah melaksanakan shalat dhuhur setelah shalat jum’at dengan alasan tertentu, shalat ini disebut….",
+      "opsi": {
+        "A": "Bakdiyah dhuhur",
+        "B": "Qobliyah dhuhur",
+        "C": "I’adah dhuhur",
+        "D": "I’adah jum’at"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 31,
+      "teks": "Menurut pendapat ini shalat Jumat minimal harus 40 orang laki-laki. Mereka beranggapan (mahmul) bahwa orang yang keluar dari masjid untuk melihat dagangan kembali lagi hingga jumlah jemaah menjadi 40 lagi. Lalu Nabi Muhammad Saw. melanjutkan kembali khutbahnya dan shalat Jumat bersama mereka (40 orang). Pendapat ini merupakan pendapat….",
+      "opsi": {
+        "A": "Imam Hanafi dam Imam Malik",
+        "B": "Imam Syafi’I dan Imam Ahmad",
+        "C": "Imam Syafi’I dan Imam Malik",
+        "D": "Imam Safi’I dan Imam Hanafi"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 32,
+      "teks": "Shalat sunnah qabliyah Jumat adalah shalat yang disunnahkan dan didukung dengan dalil-dalil yang sharih dan shahih. Para ulama ahli fiqih telah menuliskan dalam kitab-kitab mereka, antara lain: “Shalat jum’at itu sama dengan shalat Dhuhur dalam perkara yang disunnahkan untuknya. Maka disunnahkan sebelum jum’at itu empat raka’at dan sesudahnya juga empat raka’at”. Pendapat ini merupakan pendapat kalangan….",
+      "opsi": {
+        "A": "Mazhab Al-Hanafiyah dan Asy-Syafi'iyah",
+        "B": "Mazhab Al-Hanabilah dan Asy-Syafi'iyah",
+        "C": "Mazhab Al-Hanafiyah dan Hanabilah",
+        "D": "Mazhab Al-Malikiyah dan Asy-Syafi'iyah"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 33,
+      "teks": "Perhatikan table berikut ini!\n[tabel]No|Pengertian\n1|Dilakukan sebelum shalat fardhu\n2|Tergolong shalat sunnah rawatib\n3|Dilakukan dua rokaat\n4|Shalat tersebut sangat dianjurkan[/tabel]\nTable tersebut menunjukan pengertian….",
+      "opsi": {
+        "A": "Shalat Sunnah rawatib",
+        "B": "Shalat Sunnah Qobliyah",
+        "C": "Shalat Sunnah Bakdiyah",
+        "D": "Shalat Sunnah Muakad"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 34,
+      "teks": "Perhatikan table berikut ini!\n[tabel]No|Keterangan\n1|lahir di Kota Kendal pada tahun 1915\n2|Ayahanda beliau bernama KH. Abdul Hamid\n3|Beliau pencetus kalimat Billahit Taufiq wal Hidayah\n4|Beliau juga pencetus kalimat Wallahul Muwaffiq ila Aqwamith Thariq[/tabel]\nBeliau adalah ulama ahlussunah waljamaah yang bernama….",
+      "opsi": {
+        "A": "KH. Abdul Hamid Pasuruan",
+        "B": "KH. Wahab Chasbullah",
+        "C": "KH. Abdul Hamid al-Kondali",
+        "D": "KH Abdullah Ridwan"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 35,
+      "teks": "Khidmah Kiai Ahmad Abdul Hamid di NU dimulai dari tingkat cabang sampai PBNU. Banyak tugas penting di NU yang pernah diembannya seperti Rais Syuriyah PCNU Kabupaten Kendal, Wakil Rais Syuriyah PWNU Jawa Tengah, Rais Syuriyah PWNU Jawa Tengah yang saat itu katib-nya adalah….",
+      "opsi": {
+        "A": "K.H. Saifudin Zuhri",
+        "B": "KH. Mahfudz Shiddiq",
+        "C": "K.H. Sahal Mahfudz",
+        "D": "KH. Hasyim Muzadi"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 36,
+      "teks": "Ketika terjadi perselisihan antara kelompok kabilah di Mekah, dimana setiap kelompok memaksakan kehendak untuk meletakkan Hajar Aswad (batu hitam) di atas Ka’bah. Rasulullah SAW lalu menengahi dengan cara semua kelompok yang bersengketa agar memegang ujung kain yang dibawanya. Kemudian, Nabi meletakkan batu itu di tengahnya, dan mereka semua mengangkat hingga sampai di atas Ka’bah. Sungguh betapa cerdasnya Rasulullah SAW. Gambaran sifat rasul itu menunjukan bahwa rasul memiliki sifat….",
+      "opsi": {
+        "A": "Sidiq",
+        "B": "Amanah",
+        "C": "Tabligh",
+        "D": "Fathanah"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 37,
+      "teks": "Sebagai seorang pelajar harus mau menyampaikan kebenaran dan ilmu. Karena ilmu yang disimpan dan tidak disampaikan kepada orang lain akan menjadi bomerang bagi kita kelak di hari akhir. Allah akan menyiksa orang-orang yang menyembunyikan kebenaran dan ilmu. Allah memberikan pemahaman-pemahaman dan ilmu kepada kita bukan untuk diri sendiri, akan tetapi harus disampaikan kepada orang lain agar bermanfaat bagi kelangsungan hidup manusia. Sifat ini mencerminkan sifat rasul berupa….",
+      "opsi": {
+        "A": "Shidiq",
+        "B": "Amanah",
+        "C": "Tabligh",
+        "D": "Fathanah"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 38,
+      "teks": "Dalam tradisi Jam’iyyah Nahdlatul Ulama, pengambilan hukum selalu mengacu pada kitab-kitab yang diakui memiliki kredibilitas dan sanad keilmuan yang sampai kepada Rasulullah melalui: salah satu mazhab yang empat dalam bidang fikih yakni imam Hanafi, Imam Malik, Imam Sfafi’i dan Imam Ibnu Hambal, dalam bidang aqidah melalui imam Abu Hasan Al-Asy’ari dan Abu Mansur Al-Maturidi dan dalam bidang akhlak/ tasawuf melalui Imam Junaid Al-baghdadi dan Imam Al-Ghazali. Kitab-kitab tersebut sering disebut….",
+      "opsi": {
+        "A": "Kitab Orisinil",
+        "B": "Kitab Sahih",
+        "C": "Kitab Mu’tabarah",
+        "D": "Kitab yang diakui"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 39,
+      "teks": "Perhatikan table dibawah ini!\n[tabel]No|Ciri-Ciri\n1|Kitab-kitab yang bersumber dari karya para ulama Ahlussunah waljamaah\n2|Sanad keilmuan tersambung sampai kepada Rasulullah SAW\n3|Kitab-kitab yang diikuti oleh pelajar-pelajar muslim di indonesia\n4|Dalam bidang akidah, kitab-kitab tersebut merujuk pada karya Imam al Asyari dan al Maturidy dan pengikutnya\n5|Kitab yang banyak terdapat diperpustakaan Internasional terutama di Negara-negara muslim dunia\n6|Kitab-kitab karya Imam Ghozali dan Imam al Junaidi dan para pengikutnya dalam bidang Tasawuf[/tabel]\nDari table diatas yang merupakan ciri-ciri kitab mu’tabarah adalah….",
+      "opsi": {
+        "A": "1, 2, 3 dan 6",
+        "B": "3, 4, 5 dan 6",
+        "C": "2, 3, 5 dan 6",
+        "D": "1, 2, 4 dan 6"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 40,
+      "teks": "Perhatikan ulama-ulama di bawah ini!\na) Syekh Muhammad Abduh\nb) Syeh Salim Bin Abdullah Bin Said Bin Sumair Al Hadrami\nc) Syekh Jamaluddin al-Afghani\nd) Syaikh Muhammad Bin Qosim al Ghozi\ne) Syekh Jamaluddin al-Qasimi\nDari daftar ulama diatas, siapa sajakah yang bukan termasuk ulama ahlussunah waljamaah yang dijadikan rujukan dalam kitab mu’tabarah adalah….",
+      "opsi": {
+        "A": "a, b dan c",
+        "B": "a, c dan e",
+        "C": "c, d dan e",
+        "D": "b, d dan e"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 41,
+      "teks": "Kitab Fathul Qarib yang masyhur dikalangan Pesantren Ahlussunah Wal Jamaah menjadi kitab dasar dalam memahami Fiqih Madzhab Syafi’I dan juga termasuk dari Kutubul Mu’tabarah, Pengarang dari Kitab Fathul Qarib Yaitu….",
+      "opsi": {
+        "A": "Syeikh Muhammad Bin Qasim AlGhozi",
+        "B": "Syeikh Abu Yahya Zakariyah Al Anshori",
+        "C": "Syeikh Salim Bin Abdullah",
+        "D": "Syeikh Nawawi Albantani"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 42,
+      "teks": "Terdapat beberapa macam seni terbangan yang berkembang di Nusantara, Rebana yang terdiri dari tiga Instrumen yaitu bawa, ganjil atau seling dan gedug disebut dengan….",
+      "opsi": {
+        "A": "Rebana Biang",
+        "B": "Rebana Hadrah",
+        "C": "Rebana Ketimpring",
+        "D": "Rebana Dor"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 43,
+      "teks": "Dalam sebuah hadits diceritakan bahwa suatu Ketika Rasulullah pulang dari peperangan, kemudian seorang perempuan berkulit hitam berkata, “Wahai Rasulullah, sesungguhnya aku telah bernadzar, jika Allah mengembalikanmu dalam keadaan selamat, aku akan menabuh rebanah diatas kepalamu”. Rasulullah bersabda, “ jika kamu bernadzar, maka lakukanlah. Jika tidak bernadzar tidak usah kau lakukan”. Wanita itu berkata, “ sesungguhnya aku telah bernadzar”. Riwayat tersebut menunjukan bahwa hukum membaca shalawat diiringi rebana hukumnya….",
+      "opsi": {
+        "A": "Sunnah",
+        "B": "Mubah",
+        "C": "Makruh",
+        "D": "Haram"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 44,
+      "teks": "Dalam menyikapi budaya dan dan tradisi yang berkembang di luar Islam, Islam akan menyikapinya dengan bijaksana, korektif, dan selektif. Ketika sebuah tradisi dan budaya tidak bertentangan dengan agama, maka Islam akan mengakui dan melestarikannya. Tetapi ketika suatu tradisi dan budaya bertentangan dengan nilai-nilai agama, maka Islam akan memberi solusi, seperti menghapus budaya tersebut, atau melakukan islamisasi atau meminimalisir kadar mafsadah dan madharat budaya tersebut. Namun ketika suatu budaya dan tradisi masyarakat yang telah berjalan tidak dilarang dalam agama, maka dengan sendirinya menjadi bagian yang integral dari syari’ah Islam. Beberapa budaya itu antara lain….",
+      "opsi": {
+        "A": "Shalat, Puasa dan sedekah",
+        "B": "Haji, Puasa dan sedekah",
+        "C": "Sedekah bumi, tingkeban dan haul",
+        "D": "Tahlilan, tadarus al-Qur’an dan Puasa"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 45,
+      "teks": "Bedug dan kenthongan adalah sekedar penyambung suara yang menandakan bahwa waktu shalat telah tiba agar bisa didengar masyarakat luas terutama masyarakat yang jauh dari masjid/ mushalla sehingga setelah terdengar bedug mereka bergegas ke masjid atau segera memperhentikan aktivitas mengingat waktu shalat telah tiba. Dengan demikian bedug memiliki fungsi….",
+      "opsi": {
+        "A": "Syiar Islam",
+        "B": "Metode Islam",
+        "C": "Memanggil Masyarakat untuk Shalat",
+        "D": "Penanda waktu shalat tiba"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 46,
+      "teks": "Penggunakan ruqyah atau suwuk sebagai media pengobatan sudah ada sejak masa Nabi Muhammad Saw, Namun Awalnya Nabi Muhammad Saw melarang penggunaan Ruqyah, Jimat dan tiwalah (aji pengasihan) dikarenakan kaum Jahiliyah pada waktu itu meyakini bahwa….",
+      "opsi": {
+        "A": "Jimat tidak memiliki tuah dan manfaat",
+        "B": "Jimat bisa melindungi dari marabahaya",
+        "C": "Malaikat bisa melindungi dari marabahaya",
+        "D": "Malaikat tidak bisa memberi manfaat"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 47,
+      "teks": "Upacara peringatan ulang tahun wafatnya seseorang (terutama tokoh agama islam), dengan berbagai acara, yang puncaknya menziarahi kubur almarhum atau almarhumah. Juga dipahami sebagai peringatan hari kematian seorang tokoh masyarakat, seperti syaikh, wali, sunan, kiai, dan lain-lain yang diadakan setahun sekali bertepatan dengan tanggal wafatnya. Untuk mengenang jasa-jasa, karomah, akhlaq, dan keutamaan mereka. Pemahaman tersebut adalah….",
+      "opsi": {
+        "A": "Pengajian",
+        "B": "Tahlilan",
+        "C": "Haul",
+        "D": "Maulid"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 48,
+      "teks": "Perhatikan table dibawah ini!\n[tabel]No|Website\n1|http://www.nu.or.id\n2|http://arrahmah.com\n3|http://www.tabayuna.com\n4|http://www.harakatuna.com\n5|http://voa-islam.com\n6|http://hidayatullah.com[/tabel]\nMedia online Aswaja NU yang paling berpengaruh ini merupakan situs, website atau portal dan media online yang sudah terindeks aliran atau faham ahlussunnah waljamaah annahdliyah. Lebih tepatnya, media Aswaja NU. Table diatas yang merupakan media Aswaja NU adalah….",
+      "opsi": {
+        "A": "1, 2 dan 3",
+        "B": "4, 5 dan 6",
+        "C": "1,3 dan 4",
+        "D": "2, 5 dan 6"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 49,
+      "teks": "Nahdlatul ulama mendirikan media massa pada awal tahun 1930-an, Suara Nahdlatul Ulama menjadi media cetak pertama. Setelah itu juga didirikan berbagai media cetak yang bertahan hingga akhir tahun 1990-an. Kemudian muncul era digital yang membuat NU juga mendirikan media massa yang sesuai zamannya yakni NU Online. NU Online didirikan tahun….",
+      "opsi": {
+        "A": "Tahun 2001",
+        "B": "Tahun 2002",
+        "C": "Tahun 2003",
+        "D": "Tahun 2004"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 50,
+      "teks": "Perhatikan data dibawah ini:\n1) Mendirikan madrasah Nidzamiyah yang bertempat di serambi masjid Tebuireng.\n2) Mendirikan Ikatan Pelajar-Pelajar Islam (IKPI) pada tahun 1936 M\n3) Menetapkan tugas kewajiban Departemen Agama melalui Peraturan Pemerintah no. 8 tahun 1950\n4) Menyetujui berdirinya Perguruan Tinggi Agama Islam Negeri (PTAIN) dalam kementerian agama\n5) Mendirikan Pendidikan Guru Agama Negeri (PGAN) di Tanjungpinang, Banda-Aceh, Padang, Jakarta, Banjarmasin, Tanjungkarang, Bandung, Pamekasan, dan Salatiga\nData diatas merupakan jasa yang pernah dilakukan oleh….",
+      "opsi": {
+        "A": "KH. Hasyim Asy’ari",
+        "B": "KH. Wahid Hasyim",
+        "C": "KH. Abdurrahman Wahid",
+        "D": "KH. Wahab Chasbullah"
+      },
+      "kunci": "B"
+    }
+  ]
+}

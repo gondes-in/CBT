@@ -1,0 +1,6 @@
+{
+  "name": "CBT TSAMACO",
+  "description": "Aplikasi Computer-Based Test (CBT) TSAMACO untuk pelaksanaan ujian siswa, pengawasan anti-curang, pemantauan guru real-time, dan pengelolaan bank soal dengan Firebase Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
