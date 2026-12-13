@@ -1,0 +1,645 @@
+{
+  "versi": 1,
+  "label": "TSAMACO 2026",
+  "sumber": "Soal TSAMACO V 2026 Bahasa Inggris (KKMTs 02 Jepara), disalin dari PDF.",
+  "catatanKunci": "Kunci DISUSUN SEMENTARA dari pengetahuan umum, BUKAN kunci resmi KKMTs. Dokumen soal tidak memuat kunci. Wajib dicocokkan dengan kunci resmi sebelum dipakai di lomba.",
+  "kunciPerluDicek": {
+    "rendah": [],
+    "sedang": [45]
+  },
+  "catatanSoal": {
+    "45": "Pada dokumen asli tertulis 'From the table', namun tabel untuk teks 'The Borobudur Temple' tidak tercantum di PDF."
+  },
+  "ujian": {
+    "id": "tsamaco-bahasa-inggris",
+    "mapelId": "bahasa-inggris",
+    "mapel": "Bahasa Inggris",
+    "bidang": "sains",
+    "sumber": "tsamaco",
+    "folder": "TSAMACO 2026",
+    "judul": "TSAMACO V 2026 - Bahasa Inggris",
+    "durasi": 120,
+    "skema": "poin",
+    "poin": {
+      "benar": 3,
+      "salah": -1,
+      "kosong": 0
+    },
+    "acakSoal": true,
+    "acakOpsi": true,
+    "antiCurang": true,
+    "batas": 3,
+    "tampilNilai": true,
+    "aktif": true,
+    "kunciTerverifikasi": false,
+    "petunjuk": [
+      "Berdoalah sebelum mengerjakan.",
+      "Soal terdiri dari 50 soal pilihan ganda. Waktu mengerjakan 120 menit.",
+      "Dilarang berdiskusi dengan siapa pun. Dilarang membuka aplikasi, tab, atau jendela lain selama ujian; setiap pelanggaran tercatat dan dapat membuat jawaban terkirim otomatis.",
+      "Pilih satu jawaban yang paling benar. Jawaban benar bernilai 3 poin, jawaban salah -1 poin, dan soal yang tidak dijawab 0 poin.",
+      "Jika ada hal yang kurang jelas atau perlu ditanyakan, langsung bertanya kepada pengawas lomba."
+    ]
+  },
+  "soal": [
+    {
+      "no": 1,
+      "wacana": "Text for number 1-3\n\nKi Hajar Dewantara\n\nKi Hajar Dewantara was an important public figure in Indonesia and is known as the Father of National Education. He was born in Yogyakarta on May 2, 1889. He believed that education should be available to all people, not only the rich or powerful.\n\nHe founded Taman Siswa, an educational movement that gave Indonesian children the chance to learn in their own country. Through this movement, Ki Hajar Dewantara taught values of independence, character, and love for the nation.\n\nBecause of his great contribution to education, Indonesians honour him every year on National Education Day, celebrated on May 2. Ki Hajar Dewantara is remembered as a wise, humble, and inspiring educator.",
+      "teks": "What is Ki Hajar Dewantara best known for?",
+      "opsi": {
+        "A": "Being a famous writer",
+        "B": "Being a national hero in war",
+        "C": "Being the Father of National Education",
+        "D": "Being a political leader"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 2,
+      "wacana": "Text for number 1-3\n\nKi Hajar Dewantara\n\nKi Hajar Dewantara was an important public figure in Indonesia and is known as the Father of National Education. He was born in Yogyakarta on May 2, 1889. He believed that education should be available to all people, not only the rich or powerful.\n\nHe founded Taman Siswa, an educational movement that gave Indonesian children the chance to learn in their own country. Through this movement, Ki Hajar Dewantara taught values of independence, character, and love for the nation.\n\nBecause of his great contribution to education, Indonesians honour him every year on National Education Day, celebrated on May 2. Ki Hajar Dewantara is remembered as a wise, humble, and inspiring educator.",
+      "teks": "What was the purpose of founding Taman Siswa?",
+      "opsi": {
+        "A": "To teach only rich children",
+        "B": "To promote foreign education",
+        "C": "To give education to all Indonesians",
+        "D": "To train political leaders"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 3,
+      "wacana": "Text for number 1-3\n\nKi Hajar Dewantara\n\nKi Hajar Dewantara was an important public figure in Indonesia and is known as the Father of National Education. He was born in Yogyakarta on May 2, 1889. He believed that education should be available to all people, not only the rich or powerful.\n\nHe founded Taman Siswa, an educational movement that gave Indonesian children the chance to learn in their own country. Through this movement, Ki Hajar Dewantara taught values of independence, character, and love for the nation.\n\nBecause of his great contribution to education, Indonesians honour him every year on National Education Day, celebrated on May 2. Ki Hajar Dewantara is remembered as a wise, humble, and inspiring educator.",
+      "teks": "Why is May 2 celebrated in Indonesia?",
+      "opsi": {
+        "A": "It is the day Taman Siswa was closed",
+        "B": "It is Ki Hajar Dewantara’s death day",
+        "C": "It is National Education Day",
+        "D": "It is Indonesia’s Independence Day"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 4,
+      "wacana": "Text for number 4-6\n\nMy School Library\n\nMy school has a big library. It is located next to the teachers’ office. The library is clean and quiet. There are many kinds of books such as storybooks, dictionaries, science books, and magazines.\n\nStudents usually go to the library during break time. They read books or do their homework there. The librarian is very friendly and always helps students find books.",
+      "teks": "Where is the library located?",
+      "opsi": {
+        "A": "Near the classroom",
+        "B": "Behind the school",
+        "C": "Next to the teachers’ office",
+        "D": "In front of the canteen"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 5,
+      "wacana": "Text for number 4-6\n\nMy School Library\n\nMy school has a big library. It is located next to the teachers’ office. The library is clean and quiet. There are many kinds of books such as storybooks, dictionaries, science books, and magazines.\n\nStudents usually go to the library during break time. They read books or do their homework there. The librarian is very friendly and always helps students find books.",
+      "teks": "Which of the following books is NOT mentioned in the text?",
+      "opsi": {
+        "A": "Storybooks",
+        "B": "Dictionaries",
+        "C": "Science books",
+        "D": "Comic books"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 6,
+      "wacana": "Text for number 4-6\n\nMy School Library\n\nMy school has a big library. It is located next to the teachers’ office. The library is clean and quiet. There are many kinds of books such as storybooks, dictionaries, science books, and magazines.\n\nStudents usually go to the library during break time. They read books or do their homework there. The librarian is very friendly and always helps students find books.",
+      "teks": "The word “friendly” in the text means ____.",
+      "opsi": {
+        "A": "Angry",
+        "B": "Helpful",
+        "C": "Lazy",
+        "D": "Quiet"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 7,
+      "wacana": "Text for number 7-10\n\nA Trip to the Zoo\n\nLast Sunday, Rina and her family went to the zoo. They arrived in the morning. The zoo was very crowded, but Rina was happy.\n\nShe saw many animals such as lions, elephants, monkeys, and birds. Her favourite animal was the elephant because it was big and smart. After that, they had lunch together and went home in the afternoon.",
+      "teks": "When did Rina go to the zoo?",
+      "opsi": {
+        "A": "Last Friday",
+        "B": "Last Saturday",
+        "C": "The day after last Saturday",
+        "D": "Yesterday"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 8,
+      "wacana": "Text for number 7-10\n\nA Trip to the Zoo\n\nLast Sunday, Rina and her family went to the zoo. They arrived in the morning. The zoo was very crowded, but Rina was happy.\n\nShe saw many animals such as lions, elephants, monkeys, and birds. Her favourite animal was the elephant because it was big and smart. After that, they had lunch together and went home in the afternoon.",
+      "teks": "Who went to the zoo with Rina?",
+      "opsi": {
+        "A": "Her friends",
+        "B": "Her teachers",
+        "C": "Her classmates",
+        "D": "Her relatives"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 9,
+      "wacana": "Text for number 7-10\n\nA Trip to the Zoo\n\nLast Sunday, Rina and her family went to the zoo. They arrived in the morning. The zoo was very crowded, but Rina was happy.\n\nShe saw many animals such as lions, elephants, monkeys, and birds. Her favourite animal was the elephant because it was big and smart. After that, they had lunch together and went home in the afternoon.",
+      "teks": "How was the zoo that day?",
+      "opsi": {
+        "A": "Quiet",
+        "B": "Empty",
+        "C": "Clean",
+        "D": "Crowded"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 10,
+      "wacana": "Text for number 7-10\n\nA Trip to the Zoo\n\nLast Sunday, Rina and her family went to the zoo. They arrived in the morning. The zoo was very crowded, but Rina was happy.\n\nShe saw many animals such as lions, elephants, monkeys, and birds. Her favourite animal was the elephant because it was big and smart. After that, they had lunch together and went home in the afternoon.",
+      "teks": "Why did Rina like the elephant?",
+      "opsi": {
+        "A": "It was small",
+        "B": "It was funny",
+        "C": "It was huge and clever",
+        "D": "It was dangerous"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 11,
+      "wacana": "Text for number 11–13\n\nReading Habits\n\nMany students believe reading is boring because it requires concentration and patience. However, students who develop a regular reading habit tend to have better vocabulary and stronger critical thinking skills. Over time, reading also improves their ability to understand complex ideas in different subjects.",
+      "teks": "What is the writer’s main argument in the text?",
+      "opsi": {
+        "A": "Reading should be forced at school",
+        "B": "Reading is only useful for language subjects",
+        "C": "Reading habits help students academically",
+        "D": "Reading requires no special skill"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 12,
+      "wacana": "Text for number 11–13\n\nReading Habits\n\nMany students believe reading is boring because it requires concentration and patience. However, students who develop a regular reading habit tend to have better vocabulary and stronger critical thinking skills. Over time, reading also improves their ability to understand complex ideas in different subjects.",
+      "teks": "The word “tend” in the text is closest in meaning to ____.",
+      "opsi": {
+        "A": "Refuse",
+        "B": "Usually",
+        "C": "Suddenly",
+        "D": "Rarely"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 13,
+      "wacana": "Text for number 11–13\n\nReading Habits\n\nMany students believe reading is boring because it requires concentration and patience. However, students who develop a regular reading habit tend to have better vocabulary and stronger critical thinking skills. Over time, reading also improves their ability to understand complex ideas in different subjects.",
+      "teks": "From the text, we can infer that students who avoid reading may ____.",
+      "opsi": {
+        "A": "Have stronger patience",
+        "B": "Understand complex ideas easily",
+        "C": "Face difficulties in learning",
+        "D": "Enjoy all school subjects"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 14,
+      "wacana": "Text for number 14–16\n\nPlastic Waste\n\nPlastic waste has become a serious environmental problem. Although plastic is cheap and practical, it takes hundreds of years to decompose. If people continue using plastic carelessly, oceans and land will suffer long-term damage.",
+      "teks": "What makes plastic dangerous for the environment?",
+      "opsi": {
+        "A": "It is colourful",
+        "B": "It is lightweight",
+        "C": "It decomposes very slowly",
+        "D": "It is expensive"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 15,
+      "wacana": "Text for number 14–16\n\nPlastic Waste\n\nPlastic waste has become a serious environmental problem. Although plastic is cheap and practical, it takes hundreds of years to decompose. If people continue using plastic carelessly, oceans and land will suffer long-term damage.",
+      "teks": "The word “although” shows a relationship of ____.",
+      "opsi": {
+        "A": "Cause and effect",
+        "B": "Comparison",
+        "C": "Addition",
+        "D": "Contrast"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 16,
+      "wacana": "Text for number 14–16\n\nPlastic Waste\n\nPlastic waste has become a serious environmental problem. Although plastic is cheap and practical, it takes hundreds of years to decompose. If people continue using plastic carelessly, oceans and land will suffer long-term damage.",
+      "teks": "What can be concluded from the text?",
+      "opsi": {
+        "A": "Plastic should be used more often",
+        "B": "Plastic waste has short-term effects",
+        "C": "People must reduce plastic use",
+        "D": "Plastic is harmless to nature"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 17,
+      "wacana": "Text for number 17–19\n\nOnline Information\n\nThe internet provides unlimited information, but not all sources are reliable. Some websites spread false information to influence readers. Therefore, students must evaluate sources carefully before believing or sharing information online.",
+      "teks": "What is the main idea of the text?",
+      "opsi": {
+        "A": "The internet is dangerous",
+        "B": "Students should avoid the internet",
+        "C": "Not all online information is trustworthy",
+        "D": "Websites must be banned"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 18,
+      "wacana": "Text for number 17–19\n\nOnline Information\n\nThe internet provides unlimited information, but not all sources are reliable. Some websites spread false information to influence readers. Therefore, students must evaluate sources carefully before believing or sharing information online.",
+      "teks": "The word “reliable” is closest in meaning to ____.",
+      "opsi": {
+        "A": "Trustworthy",
+        "B": "Famous",
+        "C": "Popular",
+        "D": "Modern"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 19,
+      "wacana": "Text for number 17–19\n\nOnline Information\n\nThe internet provides unlimited information, but not all sources are reliable. Some websites spread false information to influence readers. Therefore, students must evaluate sources carefully before believing or sharing information online.",
+      "teks": "Why should students evaluate online sources?",
+      "opsi": {
+        "A": "To make information longer",
+        "B": "To avoid false information",
+        "C": "To increase internet speed",
+        "D": "To share news faster"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 20,
+      "wacana": "Text for number 20–22\n\nFailure and Success\n\nMany successful people experienced failure before reaching their goals. Instead of giving up, they learned from their mistakes and improved their strategies. Failure, therefore, can be a valuable teacher rather than a final defeat.",
+      "teks": "What is the writer’s attitude toward failure?",
+      "opsi": {
+        "A": "Failure should be avoided at all costs",
+        "B": "Failure is a sign of weakness",
+        "C": "Failure can teach valuable lessons",
+        "D": "Failure always leads to success"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 21,
+      "wacana": "Text for number 20–22\n\nFailure and Success\n\nMany successful people experienced failure before reaching their goals. Instead of giving up, they learned from their mistakes and improved their strategies. Failure, therefore, can be a valuable teacher rather than a final defeat.",
+      "teks": "The phrase “giving up” is closest in meaning to ____.",
+      "opsi": {
+        "A": "Continuing effort",
+        "B": "Losing interest",
+        "C": "Making plans",
+        "D": "Achieving goals"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 22,
+      "wacana": "Text for number 20–22\n\nFailure and Success\n\nMany successful people experienced failure before reaching their goals. Instead of giving up, they learned from their mistakes and improved their strategies. Failure, therefore, can be a valuable teacher rather than a final defeat.",
+      "teks": "Which statement best reflects the message of the text?",
+      "opsi": {
+        "A": "Success comes without effort",
+        "B": "Failure has no benefit",
+        "C": "Learning from failure leads to improvement",
+        "D": "Only talented people succeed"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 23,
+      "wacana": "Text for number 23–25\n\nTime Management\n\nStudents often complain about lack of time, yet many waste hours on social media. Effective time management requires setting priorities and controlling distractions. Those who manage time well usually achieve better academic results.",
+      "teks": "What problem is highlighted in the text?",
+      "opsi": {
+        "A": "Too much homework",
+        "B": "Lack of teachers",
+        "C": "Poor time management",
+        "D": "Difficult subjects"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 24,
+      "wacana": "Text for number 23–25\n\nTime Management\n\nStudents often complain about lack of time, yet many waste hours on social media. Effective time management requires setting priorities and controlling distractions. Those who manage time well usually achieve better academic results.",
+      "teks": "The word “distractions” refers to things that ____.",
+      "opsi": {
+        "A": "Help students focus",
+        "B": "Improve concentration",
+        "C": "Reduce attention",
+        "D": "Increase motivation"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 25,
+      "wacana": "Text for number 23–25\n\nTime Management\n\nStudents often complain about lack of time, yet many waste hours on social media. Effective time management requires setting priorities and controlling distractions. Those who manage time well usually achieve better academic results.",
+      "teks": "From the text, we can infer that students who manage time poorly are likely to ____.",
+      "opsi": {
+        "A": "Get higher scores",
+        "B": "Be more disciplined",
+        "C": "Struggle academically",
+        "D": "Have more free time"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 26,
+      "wacana": "Text for number 26–29\n\nSchool Science Olympiad Announcement\nThe school will hold a Science Olympiad next month to select students for the regional competition. All Grade 8 students are encouraged to participate and improve their academic skills. Participants must register through their class teachers and prepare independently. Late registration will not be accepted under any circumstances.\n\nThe table below shows the schedule of the event:\n[tabel]Activity|Date|Time\nRegistration|March 1–5|08.00–13.00\nWritten Test|March 10|08.00–10.00\nAnnouncement Result|March 12|09.00[/tabel]",
+      "teks": "What is the main purpose of the announcement?",
+      "opsi": {
+        "A": "To cancel a competition",
+        "B": "To inform students about a Science Olympiad",
+        "C": "To announce exam scores",
+        "D": "To invite teachers to a meeting"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 27,
+      "wacana": "Text for number 26–29\n\nSchool Science Olympiad Announcement\nThe school will hold a Science Olympiad next month to select students for the regional competition. All Grade 8 students are encouraged to participate and improve their academic skills. Participants must register through their class teachers and prepare independently. Late registration will not be accepted under any circumstances.\n\nThe table below shows the schedule of the event:\n[tabel]Activity|Date|Time\nRegistration|March 1–5|08.00–13.00\nWritten Test|March 10|08.00–10.00\nAnnouncement Result|March 12|09.00[/tabel]",
+      "teks": "Who are allowed to join the Olympiad?",
+      "opsi": {
+        "A": "All students",
+        "B": "Only Grade 9 students",
+        "C": "Only Grade 8 students",
+        "D": "Only class leaders"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 28,
+      "wacana": "Text for number 26–29\n\nSchool Science Olympiad Announcement\nThe school will hold a Science Olympiad next month to select students for the regional competition. All Grade 8 students are encouraged to participate and improve their academic skills. Participants must register through their class teachers and prepare independently. Late registration will not be accepted under any circumstances.\n\nThe table below shows the schedule of the event:\n[tabel]Activity|Date|Time\nRegistration|March 1–5|08.00–13.00\nWritten Test|March 10|08.00–10.00\nAnnouncement Result|March 12|09.00[/tabel]",
+      "teks": "When will the written test be held?",
+      "opsi": {
+        "A": "March 5",
+        "B": "March 10",
+        "C": "March 12",
+        "D": "March 1"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 29,
+      "wacana": "Text for number 26–29\n\nSchool Science Olympiad Announcement\nThe school will hold a Science Olympiad next month to select students for the regional competition. All Grade 8 students are encouraged to participate and improve their academic skills. Participants must register through their class teachers and prepare independently. Late registration will not be accepted under any circumstances.\n\nThe table below shows the schedule of the event:\n[tabel]Activity|Date|Time\nRegistration|March 1–5|08.00–13.00\nWritten Test|March 10|08.00–10.00\nAnnouncement Result|March 12|09.00[/tabel]",
+      "teks": "The phrase “under any circumstances” means ____.",
+      "opsi": {
+        "A": "In special situations only",
+        "B": "Without any exception",
+        "C": "With teacher’s permission",
+        "D": "At a flexible time"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 30,
+      "wacana": "Text for number 30-32\n\nA Conversation About Group Work\n\nRani and Dika are discussing their English project after class. Rani feels worried because some group members do not contribute equally.\n\nDika believes that communication is the key to solving the problem. He suggests talking to the group politely and dividing tasks clearly.\n\nThe table below shows the task division they planned:\n[tabel]Student|Task\nRani|Writing draft\nDika|Editing & layout\nAndi|Presentation\nSinta|Data collection[/tabel]",
+      "teks": "What problem does Rani face?",
+      "opsi": {
+        "A": "The project is too easy",
+        "B": "She dislikes group work",
+        "C": "Some members do not contribute",
+        "D": "The deadline is too long"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 31,
+      "wacana": "Text for number 30-32\n\nA Conversation About Group Work\n\nRani and Dika are discussing their English project after class. Rani feels worried because some group members do not contribute equally.\n\nDika believes that communication is the key to solving the problem. He suggests talking to the group politely and dividing tasks clearly.\n\nThe table below shows the task division they planned:\n[tabel]Student|Task\nRani|Writing draft\nDika|Editing & layout\nAndi|Presentation\nSinta|Data collection[/tabel]",
+      "teks": "What solution does Dika suggest?",
+      "opsi": {
+        "A": "Reporting to the teacher immediately",
+        "B": "Ignoring the problem",
+        "C": "Communicating and dividing tasks clearly",
+        "D": "Doing the project alone"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 32,
+      "wacana": "Text for number 30-32\n\nA Conversation About Group Work\n\nRani and Dika are discussing their English project after class. Rani feels worried because some group members do not contribute equally.\n\nDika believes that communication is the key to solving the problem. He suggests talking to the group politely and dividing tasks clearly.\n\nThe table below shows the task division they planned:\n[tabel]Student|Task\nRani|Writing draft\nDika|Editing & layout\nAndi|Presentation\nSinta|Data collection[/tabel]",
+      "teks": "Based on the table, who is responsible for collecting data?",
+      "opsi": {
+        "A": "Rani",
+        "B": "Dika",
+        "C": "Andi",
+        "D": "Sinta"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 33,
+      "wacana": "Text for number 33-35\n\nStudents’ Internet Usage\n\nInternet access helps students find learning materials quickly. Many teachers allow students to use the internet for research and assignments.\n\nHowever, excessive use for entertainment can reduce study time. Students who cannot control their screen time often experience lower academic performance.\n\nThe table below shows students’ daily internet usage:\n[tabel]Purpose|Average Time\nStudying|2 hours\nSocial Media|3 hours\nOnline Games|2 hours\nOthers|1 hour[/tabel]",
+      "teks": "What is the main idea of the text?",
+      "opsi": {
+        "A": "Internet should be banned",
+        "B": "Internet is only for entertainment",
+        "C": "Internet use must be controlled",
+        "D": "Internet always improves grades"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 34,
+      "wacana": "Text for number 33-35\n\nStudents’ Internet Usage\n\nInternet access helps students find learning materials quickly. Many teachers allow students to use the internet for research and assignments.\n\nHowever, excessive use for entertainment can reduce study time. Students who cannot control their screen time often experience lower academic performance.\n\nThe table below shows students’ daily internet usage:\n[tabel]Purpose|Average Time\nStudying|2 hours\nSocial Media|3 hours\nOnline Games|2 hours\nOthers|1 hour[/tabel]",
+      "teks": "Which activity takes the most internet time?",
+      "opsi": {
+        "A": "Studying",
+        "B": "Social media",
+        "C": "Online games",
+        "D": "Others"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 35,
+      "wacana": "Text for number 33-35\n\nStudents’ Internet Usage\n\nInternet access helps students find learning materials quickly. Many teachers allow students to use the internet for research and assignments.\n\nHowever, excessive use for entertainment can reduce study time. Students who cannot control their screen time often experience lower academic performance.\n\nThe table below shows students’ daily internet usage:\n[tabel]Purpose|Average Time\nStudying|2 hours\nSocial Media|3 hours\nOnline Games|2 hours\nOthers|1 hour[/tabel]",
+      "teks": "From the text and table, we can infer that students should ____.",
+      "opsi": {
+        "A": "Increase gaming time",
+        "B": "Avoid the internet completely",
+        "C": "Balance internet use wisely",
+        "D": "Use social media for studying"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 36,
+      "wacana": "Text for number 36–40\n\nThe Brave Fisherman\n\nLong ago, there lived a poor fisherman named Raka who depended on the sea for his living. One night, a violent storm destroyed his boat, leaving him with nothing but hope.\n\nThe next morning, Raka met an old man on the beach.\nOld man: “Do not fear the storm. Courage will guide you.”\nEncouraged by the words, Raka repaired his boat slowly and returned to the sea.\n\nDays later, his bravery paid off when he caught the biggest fish anyone had ever seen. From that day on, Raka lived a better life and helped other fishermen in his village.\n\n[tabel]Event|Result\nStorm|Boat damaged\nAdvice|Raka gained courage\nHard work|Successful fishing[/tabel]",
+      "teks": "What is the main conflict in the story?",
+      "opsi": {
+        "A": "Raka lost his village",
+        "B": "Raka’s boat was destroyed",
+        "C": "Raka argued with fishermen",
+        "D": "Raka refused to work"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 37,
+      "wacana": "Text for number 36–40\n\nThe Brave Fisherman\n\nLong ago, there lived a poor fisherman named Raka who depended on the sea for his living. One night, a violent storm destroyed his boat, leaving him with nothing but hope.\n\nThe next morning, Raka met an old man on the beach.\nOld man: “Do not fear the storm. Courage will guide you.”\nEncouraged by the words, Raka repaired his boat slowly and returned to the sea.\n\nDays later, his bravery paid off when he caught the biggest fish anyone had ever seen. From that day on, Raka lived a better life and helped other fishermen in his village.\n\n[tabel]Event|Result\nStorm|Boat damaged\nAdvice|Raka gained courage\nHard work|Successful fishing[/tabel]",
+      "teks": "What can be inferred from the old man’s advice?",
+      "opsi": {
+        "A": "Raka should stop fishing",
+        "B": "Fear leads to success",
+        "C": "Courage helps overcome problems",
+        "D": "The sea is dangerous forever"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 38,
+      "wacana": "Text for number 36–40\n\nThe Brave Fisherman\n\nLong ago, there lived a poor fisherman named Raka who depended on the sea for his living. One night, a violent storm destroyed his boat, leaving him with nothing but hope.\n\nThe next morning, Raka met an old man on the beach.\nOld man: “Do not fear the storm. Courage will guide you.”\nEncouraged by the words, Raka repaired his boat slowly and returned to the sea.\n\nDays later, his bravery paid off when he caught the biggest fish anyone had ever seen. From that day on, Raka lived a better life and helped other fishermen in his village.\n\n[tabel]Event|Result\nStorm|Boat damaged\nAdvice|Raka gained courage\nHard work|Successful fishing[/tabel]",
+      "teks": "Which value is emphasized in the story?",
+      "opsi": {
+        "A": "Wealth",
+        "B": "Courage and perseverance",
+        "C": "Luck",
+        "D": "Obedience"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 39,
+      "wacana": "Text for number 36–40\n\nThe Brave Fisherman\n\nLong ago, there lived a poor fisherman named Raka who depended on the sea for his living. One night, a violent storm destroyed his boat, leaving him with nothing but hope.\n\nThe next morning, Raka met an old man on the beach.\nOld man: “Do not fear the storm. Courage will guide you.”\nEncouraged by the words, Raka repaired his boat slowly and returned to the sea.\n\nDays later, his bravery paid off when he caught the biggest fish anyone had ever seen. From that day on, Raka lived a better life and helped other fishermen in his village.\n\n[tabel]Event|Result\nStorm|Boat damaged\nAdvice|Raka gained courage\nHard work|Successful fishing[/tabel]",
+      "teks": "The word “paid off” in paragraph three means ____.",
+      "opsi": {
+        "A": "Was expensive",
+        "B": "Gave good results",
+        "C": "Was ignored",
+        "D": "Ended badly"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 40,
+      "wacana": "Text for number 36–40\n\nThe Brave Fisherman\n\nLong ago, there lived a poor fisherman named Raka who depended on the sea for his living. One night, a violent storm destroyed his boat, leaving him with nothing but hope.\n\nThe next morning, Raka met an old man on the beach.\nOld man: “Do not fear the storm. Courage will guide you.”\nEncouraged by the words, Raka repaired his boat slowly and returned to the sea.\n\nDays later, his bravery paid off when he caught the biggest fish anyone had ever seen. From that day on, Raka lived a better life and helped other fishermen in his village.\n\n[tabel]Event|Result\nStorm|Boat damaged\nAdvice|Raka gained courage\nHard work|Successful fishing[/tabel]",
+      "teks": "How does the table support the story?",
+      "opsi": {
+        "A": "It explains character traits",
+        "B": "It summarizes the sequence of events",
+        "C": "It compares fishermen",
+        "D": "It describes fishing tools"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 41,
+      "wacana": "Text for number 41-45\n\nThe Borobudur Temple\n\nBorobudur Temple is one of the greatest Buddhist monuments in the world. It is located in Central Java and attracts visitors from many countries.\n\nThe temple consists of several levels decorated with detailed stone reliefs.\nTourist: “The carvings are amazing!”\nGuide: “Each relief tells a story about life and belief.”\n\nBorobudur is not only a tourist destination but also a cultural heritage site that reflects Indonesia’s rich history.",
+      "teks": "What is the main purpose of the text?",
+      "opsi": {
+        "A": "To entertain readers",
+        "B": "To describe a historical place",
+        "C": "To criticize tourism",
+        "D": "To explain a process"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 42,
+      "wacana": "Text for number 41-45\n\nThe Borobudur Temple\n\nBorobudur Temple is one of the greatest Buddhist monuments in the world. It is located in Central Java and attracts visitors from many countries.\n\nThe temple consists of several levels decorated with detailed stone reliefs.\nTourist: “The carvings are amazing!”\nGuide: “Each relief tells a story about life and belief.”\n\nBorobudur is not only a tourist destination but also a cultural heritage site that reflects Indonesia’s rich history.",
+      "teks": "What makes Borobudur special according to the text?",
+      "opsi": {
+        "A": "Its modern design",
+        "B": "Its height",
+        "C": "Its detailed stone reliefs",
+        "D": "Its location near the beach"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 43,
+      "wacana": "Text for number 41-45\n\nThe Borobudur Temple\n\nBorobudur Temple is one of the greatest Buddhist monuments in the world. It is located in Central Java and attracts visitors from many countries.\n\nThe temple consists of several levels decorated with detailed stone reliefs.\nTourist: “The carvings are amazing!”\nGuide: “Each relief tells a story about life and belief.”\n\nBorobudur is not only a tourist destination but also a cultural heritage site that reflects Indonesia’s rich history.",
+      "teks": "What does the dialogue emphasize?",
+      "opsi": {
+        "A": "The price of tickets",
+        "B": "The age of the temple",
+        "C": "The meaning of the carvings",
+        "D": "The number of visitors"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 44,
+      "wacana": "Text for number 41-45\n\nThe Borobudur Temple\n\nBorobudur Temple is one of the greatest Buddhist monuments in the world. It is located in Central Java and attracts visitors from many countries.\n\nThe temple consists of several levels decorated with detailed stone reliefs.\nTourist: “The carvings are amazing!”\nGuide: “Each relief tells a story about life and belief.”\n\nBorobudur is not only a tourist destination but also a cultural heritage site that reflects Indonesia’s rich history.",
+      "teks": "The word “attracts” is closest in meaning to ____.",
+      "opsi": {
+        "A": "Refuses",
+        "B": "Draws",
+        "C": "Pushes",
+        "D": "Warns"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 45,
+      "wacana": "Text for number 41-45\n\nThe Borobudur Temple\n\nBorobudur Temple is one of the greatest Buddhist monuments in the world. It is located in Central Java and attracts visitors from many countries.\n\nThe temple consists of several levels decorated with detailed stone reliefs.\nTourist: “The carvings are amazing!”\nGuide: “Each relief tells a story about life and belief.”\n\nBorobudur is not only a tourist destination but also a cultural heritage site that reflects Indonesia’s rich history.",
+      "teks": "From the table, Borobudur functions as ____.",
+      "opsi": {
+        "A": "A marketplace",
+        "B": "A government office",
+        "C": "A place of worship and tourism",
+        "D": "A residential area"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 46,
+      "wacana": "Text for number 46-50\n\nMy Educational Trip\n\nLast semester, my classmates and I visited a science center in Jakarta. We were excited because it was our first educational trip outside the city.\n\nDuring the visit, we watched a science show.\nTeacher: “Observe carefully and take notes.”\nStudent: “This experiment is fascinating!”\nThe instructors explained scientific concepts clearly.\n\nAt the end of the trip, we discussed what we had learned. The experience helped us understand science better and increased our curiosity.\n\n[tabel]Activity|Benefit\nScience show|Better understanding\nDiscussion|Increased curiosity\nObservation|Improved knowledge[/tabel]",
+      "teks": "What is the purpose of the text?",
+      "opsi": {
+        "A": "To describe a place",
+        "B": "To tell past experiences",
+        "C": "To give instructions",
+        "D": "To persuade readers"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 47,
+      "wacana": "Text for number 46-50\n\nMy Educational Trip\n\nLast semester, my classmates and I visited a science center in Jakarta. We were excited because it was our first educational trip outside the city.\n\nDuring the visit, we watched a science show.\nTeacher: “Observe carefully and take notes.”\nStudent: “This experiment is fascinating!”\nThe instructors explained scientific concepts clearly.\n\nAt the end of the trip, we discussed what we had learned. The experience helped us understand science better and increased our curiosity.\n\n[tabel]Activity|Benefit\nScience show|Better understanding\nDiscussion|Increased curiosity\nObservation|Improved knowledge[/tabel]",
+      "teks": "Where did the writer go?",
+      "opsi": {
+        "A": "A museum",
+        "B": "A laboratory",
+        "C": "A science centre",
+        "D": "A library"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 48,
+      "wacana": "Text for number 46-50\n\nMy Educational Trip\n\nLast semester, my classmates and I visited a science center in Jakarta. We were excited because it was our first educational trip outside the city.\n\nDuring the visit, we watched a science show.\nTeacher: “Observe carefully and take notes.”\nStudent: “This experiment is fascinating!”\nThe instructors explained scientific concepts clearly.\n\nAt the end of the trip, we discussed what we had learned. The experience helped us understand science better and increased our curiosity.\n\n[tabel]Activity|Benefit\nScience show|Better understanding\nDiscussion|Increased curiosity\nObservation|Improved knowledge[/tabel]",
+      "teks": "What role does the dialogue play in the text?",
+      "opsi": {
+        "A": "Showing conflict",
+        "B": "Explaining rules",
+        "C": "Giving examples of learning interaction",
+        "D": "Creating humour"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 49,
+      "wacana": "Text for number 46-50\n\nMy Educational Trip\n\nLast semester, my classmates and I visited a science center in Jakarta. We were excited because it was our first educational trip outside the city.\n\nDuring the visit, we watched a science show.\nTeacher: “Observe carefully and take notes.”\nStudent: “This experiment is fascinating!”\nThe instructors explained scientific concepts clearly.\n\nAt the end of the trip, we discussed what we had learned. The experience helped us understand science better and increased our curiosity.\n\n[tabel]Activity|Benefit\nScience show|Better understanding\nDiscussion|Increased curiosity\nObservation|Improved knowledge[/tabel]",
+      "teks": "What benefit did the students gain from the trip?",
+      "opsi": {
+        "A": "Entertainment only",
+        "B": "Better science understanding",
+        "C": "Higher grades immediately",
+        "D": "Free equipment"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 50,
+      "wacana": "Text for number 46-50\n\nMy Educational Trip\n\nLast semester, my classmates and I visited a science center in Jakarta. We were excited because it was our first educational trip outside the city.\n\nDuring the visit, we watched a science show.\nTeacher: “Observe carefully and take notes.”\nStudent: “This experiment is fascinating!”\nThe instructors explained scientific concepts clearly.\n\nAt the end of the trip, we discussed what we had learned. The experience helped us understand science better and increased our curiosity.\n\n[tabel]Activity|Benefit\nScience show|Better understanding\nDiscussion|Increased curiosity\nObservation|Improved knowledge[/tabel]",
+      "teks": "What conclusion can be drawn from the table?",
+      "opsi": {
+        "A": "Trips waste time",
+        "B": "Learning only happens in classrooms",
+        "C": "Educational trips support learning",
+        "D": "Discussion is unnecessary"
+      },
+      "kunci": "C"
+    }
+  ]
+}

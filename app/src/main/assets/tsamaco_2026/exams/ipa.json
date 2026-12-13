@@ -1,0 +1,477 @@
+{
+  "ujian": {
+    "id": "tsamaco-ipa",
+    "judul": "TSAMACO V 2026 - IPA",
+    "mapelId": "ipa",
+    "folder": "TSAMACO 2026",
+    "durasi": 120,
+    "aktif": true,
+    "acakSoal": false,
+    "acakOpsi": false,
+    "skema": "poin",
+    "poinBenar": 3,
+    "poinSalah": -1,
+    "poinKosong": 0,
+    "kunciTerverifikasi": false,
+    "catatanKunci": "PDF soal TSAMACO V 2026 KKMTs 02 Jepara tidak memuat kunci jawaban resmi. Kunci yang terpasang merupakan kunci sementara hasil pembahasan internal. Mohon Pembuat Soal/Pengawas memverifikasi ulang sebelum penilaian resmi, khususnya nomor 3, 11, 30, 32, 36, dan 38.",
+    "sumberPdf": "9- IPA.pdf"
+  },
+  "gambar": {
+    "ipa_q1": "asset:tsamaco_2026/img/ipa_q1.jpg",
+    "ipa_q7": "asset:tsamaco_2026/img/ipa_q7.jpg",
+    "ipa_q13": "asset:tsamaco_2026/img/ipa_q13.jpg",
+    "ipa_q29": "asset:tsamaco_2026/img/ipa_q29.jpg",
+    "ipa_q37": "asset:tsamaco_2026/img/ipa_q37.jpg"
+  },
+  "kunciPerluDicek": [3, 11, 30, 32, 36, 38],
+  "catatanSoal": {
+    "3": "Secara perhitungan fisika: ρA = 100/20 = 5 g/cm³, ρB = 150/50 = 3 g/cm³, ρC = 200/40 = 5 g/cm³. Ketiganya > 1 g/cm³ sehingga semuanya tenggelam dalam air. Tidak ada opsi yang benar sepenuhnya; kunci sementara dipilih C.",
+    "11": "Enzim utama lambung adalah pepsin (serta lipase lambung dalam jumlah kecil). Opsi A (1 dan 2) dipilih sebagai kunci sementara; amilase dan tripsin bekerja di mulut/usus halus.",
+    "30": "Pernyataan (1), (2), dan (3) sama-sama benar secara fisika, namun tidak tersedia opsi (1, 2, dan 3). Kunci sementara dipilih A (1 dan 2).",
+    "32": "Perhitungan biaya: lampu 4×20W×10j = 0,8 kWh; kulkas 150W×24j = 3,6 kWh; TV 100W×5j = 0,5 kWh; total 4,9 kWh/hari × 30 hari = 147 kWh × Rp1.500 = Rp220.500. Nilai tersebut tidak ada pada opsi A–D; kunci sementara dipilih A (Rp207.900).",
+    "36": "Pernyataan (1) (Merkurius punya eksosfer sangat tipis, umumnya dianggap tidak beratmosfer di tingkat MTs), (2), dan (4) sesuai konsep, tetapi tidak tersedia opsi 1, 2, dan 4. Kunci sementara dipilih C (2 dan 4).",
+    "38": "Konservasi insitu ditunjukkan nomor (1) dan (5), sedangkan nomor (4) lebih merupakan pengolahan limbah. Tidak tersedia opsi 1 dan 5 saja; kunci sementara dipilih B (1, 4, dan 5)."
+  },
+  "soal": [
+    {
+      "no": 1,
+      "teks": "Perhatikan gambar berikut!\n[gambar:ipa_q1]\nPerhatikan gambar ekosistem sawah berikut! Terdapat padi, belalang, katak, ular, dan elang. Padi mendapatkan energi dari matahari, belalang memakan padi, katak memakan belalang, ular memakan katak, dan elang memakan ular.\nJika populasi katak berkurang drastis karena penyakit, dampak jangka pendek yang paling mungkin terjadi pada ekosistem tersebut adalah....",
+      "opsi": {
+        "A": "Populasi belalang menurun dan populasi ular meningkat",
+        "B": "Populasi belalang meningkat dan populasi ular menurun",
+        "C": "Populasi padi menurun dan populasi elang meningkat",
+        "D": "Populasi padi meningkat dan populasi elang tidak terpengaruh"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 2,
+      "teks": "Suhu tubuh manusia normal adalah sekitar 37°C. Jika diukur dengan termometer skala Fahrenheit, suhu tersebut akan menunjukkan sekitar....",
+      "opsi": {
+        "A": "98,6 °F",
+        "B": "100,4 °F",
+        "C": "212 °F",
+        "D": "32 °F"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 3,
+      "teks": "Tabel berikut menunjukkan massa dan volume tiga jenis benda:\n[tabel]No.|Benda|Massa (g)|Volume (cm³)\n1|Benda A|100|20\n2|Benda B|150|50\n3|Benda C|200|40[/tabel]\nJika ketiga benda dimasukkan ke dalam bejana berisi air (massa jenis 1 g/cm³), manakah pernyataan yang benar adalah....",
+      "opsi": {
+        "A": "Benda A dan C akan melayang, Benda B mengapung",
+        "B": "Benda A akan tenggelam, Benda B dan C melayang",
+        "C": "Benda A dan C akan tenggelam, Benda B melayang",
+        "D": "Benda A mengapung, Benda B tenggelam, Benda C melayang"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 4,
+      "teks": "Perhatikan peristiwa perubahan wujud berikut!\n(1) Es batu di dalam gelas lama-lama mencair\n(2) Air di dalam panci mendidih menjadi uap\n(3) Embun pagi di daun\n(4) Kapur barus di lemari semakin kecil\nPerubahan wujud yang membutuhkan kalor ditunjukkan oleh nomor....",
+      "opsi": {
+        "A": "(1), (2), dan (3)",
+        "B": "(1) dan (2)",
+        "C": "(2) dan (4)",
+        "D": "(1), (2), dan (4)"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 5,
+      "teks": "Sebuah eksperimen meneliti pengaruh intensitas cahaya terhadap pertumbuhan kecambah kacang hijau. Variabel kontrol yang harus dijaga sama adalah....",
+      "opsi": {
+        "A": "Jenis tanah, suhu, dan jumlah air",
+        "B": "Warna cahaya, kelembaban, dan jenis biji",
+        "C": "Intensitas cahaya, suhu, dan tinggi tanaman",
+        "D": "Volume pot, jenis cahaya, dan frekuensi penyiraman"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 6,
+      "teks": "Dalam klasifikasi makhluk hidup, tingkat takson yang lebih rendah dari Familia dan lebih tinggi dari Species adalah....",
+      "opsi": {
+        "A": "Ordo",
+        "B": "Classis",
+        "C": "Genus",
+        "D": "Divisio"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 7,
+      "teks": "Perhatikan grafik berikut:\n[gambar:ipa_q7]\nGrafik menunjukkan hubungan antara pertambahan panjang pegas dengan gaya yang diberikan (Hukum Hooke). Jika grafik berbentuk garis lurus melalui titik (0,0) dan (10 N, 5 cm), pertambahan panjang ketika diberi gaya 16 N adalah....",
+      "opsi": {
+        "A": "6 cm",
+        "B": "8 cm",
+        "C": "10 cm",
+        "D": "12 cm"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 8,
+      "teks": "Perhatikan ciri-ciri makhluk hidup berikut!\n1. Bersel banyak\n2. Tidak dapat berfotosintesis\n3. Memperoleh makanan dengan menyerap zat organik dari lingkungan\n4. Dinding sel dari kitin\nMakhluk hidup dengan ciri-ciri tersebut termasuk dalam kingdom....",
+      "opsi": {
+        "A": "Plantae",
+        "B": "Animalia",
+        "C": "Fungi",
+        "D": "Protista"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 9,
+      "teks": "Sistem peredaran darah manusia yang membawa darah kaya oksigen dari jantung ke seluruh tubuh adalah....",
+      "opsi": {
+        "A": "Sistem peredaran darah pulmonal",
+        "B": "Sistem peredaran darah sistemik",
+        "C": "Sistem peredaran darah vena",
+        "D": "Sistem peredaran darah koroner"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 10,
+      "teks": "Sebuah percobaan tentang fotosintesis menggunakan tanaman air Hydrilla. Gelembung udara yang dihasilkan diukur volumenya pada jarak yang berbeda dari sumber cahaya. Hasilnya: jarak 10 cm = 25 mL/menit, jarak 20 cm = 15 mL/menit, jarak 30 cm = 8 mL/menit. Kesimpulan dari percobaan tersebut dan faktor apa yang dipengaruhi adalah....",
+      "opsi": {
+        "A": "Intensitas cahaya mempengaruhi laju fotosintesis, diukur dari volume oksigen",
+        "B": "Warna cahaya mempengaruhi laju fotosintesis, diukur dari volume karbon dioksida",
+        "C": "Suhu air mempengaruhi laju fotosintesis, diukur dari volume oksigen",
+        "D": "pH air mempengaruhi laju fotosintesis, diukur dari volume karbon dioksida"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 11,
+      "teks": "Perhatikan pernyataan tentang sistem pencernaan!\n(1) Enzim pepsin mengubah protein menjadi pepton\n(2) Enzim lipase memecah lemak menjadi asam lemak dan gliserol\n(3) Enzim amilase memecah amilum menjadi maltose\n(4) Enzim tripsin mengubah pepton menjadi asam amino\nProses yang terjadi di lambung ditunjukkan oleh nomor....",
+      "opsi": {
+        "A": "(1) dan (2)",
+        "B": "(1) dan (3)",
+        "C": "(2) dan (4)",
+        "D": "(3) dan (4)"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 12,
+      "teks": "Sebuah balok kayu dengan massa jenis 0,8 g/cm³ mengapung di atas minyak dengan massa jenis 0,9 g/cm³. Jika volume balok 500 cm³, volume bagian balok yang tercelup dalam minyak adalah....",
+      "opsi": {
+        "A": "400 cm³",
+        "B": "444,4 cm³",
+        "C": "450 cm³",
+        "D": "500 cm³"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 13,
+      "teks": "Perhatikan gambar berikut:\n[gambar:ipa_q13]\nGambar menunjukkan tulang manusia dengan sendi engsel dan sendi peluru. Pasangan tepat antara jenis sendi dan contohnya pada tubuh manusia adalah...",
+      "opsi": {
+        "A": "Sendi engsel: antara tulang paha dengan tulang pinggul",
+        "B": "Sendi peluru: antara tulang lengan atas dengan tulang Belikat",
+        "C": "Sendi pelana: antara tulang hasta dengan tulang pengumpil",
+        "D": "Sendi putar: antara tulang paha dengan tulang kering"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 14,
+      "teks": "Tekanan hidrostatis yang dialami ikan pada kedalaman tertentu di akuarium bergantung pada....",
+      "opsi": {
+        "A": "Massa jenis air, volume ikan, dan percepatan gravitasi",
+        "B": "Massa jenis air, kedalaman ikan, dan percepatan gravitasi",
+        "C": "Massa ikan, luas permukaan akuarium, dan kedalaman",
+        "D": "Volume air, bentuk akuarium, dan massa ikan"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 15,
+      "teks": "Perhatikan beberapa perubahan zat berikut!\n1. Besi berkarat\n2. Kayu terbakar\n3. Es mencair\n4. Gula larut dalam air\n5. Susu menjadi asam\nYang termasuk perubahan kimia adalah....",
+      "opsi": {
+        "A": "1, 2, dan 5",
+        "B": "1, 3, dan 4",
+        "C": "2, 3, dan 5",
+        "D": "3, 4, dan 5"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 16,
+      "teks": "Data percobaan uji makanan:\n[tabel]No.|Bahan Makanan|Reagen yang Digunakan|Perlakuan|Hasil Pengamatan\n1|A|Benedict|Dipanaskan|Warna merah bata\n2|B|Benedict|Dipanaskan|Tetap berwarna biru\n3|C|Lugol|Diteteskan|Warna biru kehitaman\n4|D|Lugol|Diteteskan|Tetap berwarna coklat[/tabel]\nKesimpulan yang tepat dari tersebut adalah....",
+      "opsi": {
+        "A": "A mengandung glukosa, C mengandung amilum",
+        "B": "A mengandung amilum, C mengandung glukosa",
+        "C": "B mengandung glukosa, D mengandung amilum",
+        "D": "B mengandung amilum, D mengandung glukosa"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 17,
+      "teks": "Sebuah benda diletakkan 15 cm di depan lensa cembung dengan jarak fokus 10 cm. Sifat bayangan yang terbentuk adalah....",
+      "opsi": {
+        "A": "Nyata, terbalik, diperbesar",
+        "B": "Nyata, terbalik, diperkecil",
+        "C": "Maya, tegak, diperbesar",
+        "D": "Maya, tegak, diperkecil"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 18,
+      "teks": "Sistem ekskresi pada manusia melibatkan beberapa organ. Zat sisa yang dikeluarkan oleh paru-paru adalah....",
+      "opsi": {
+        "A": "Urea dan uap air",
+        "B": "Karbon dioksida dan uap air",
+        "C": "Garam mineral dan ammonia",
+        "D": "Asam urat dan bilirubin"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 19,
+      "teks": "Seorang siswa mengamati preparat jaringan di bawah mikroskop. Jaringan tersebut memiliki ciri: sel berbentuk silindris, inti sel berada di dasar, terdapat di organ usus. Jaringan yang diamati dan fungsinya adalah....",
+      "opsi": {
+        "A": "Jaringan otot polos - gerakan involunter organ dalam",
+        "B": "Jaringan epitel silindris - sekresi dan absorpsi",
+        "C": "Jaringan ikat longgar - pengikat dan pengisi",
+        "D": "Jaringan saraf - menghantarkan impuls"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 20,
+      "teks": "Jika frekuensi suatu gelombang adalah 50 Hz dan panjang gelombangnya 2 meter, maka cepat rambat gelombang tersebut adalah....",
+      "opsi": {
+        "A": "25 m/s",
+        "B": "50 m/s",
+        "C": "100 m/s",
+        "D": "200 m/s"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 21,
+      "teks": "Perhatikan pernyataan tentang getaran dan gelombang!\n[1] Gelombang bunyi merupakan gelombang longitudinal\n[2] Gelombang cahaya merupakan gelombang mekanik\n[3] Gelombang air laut merupakan gelombang transversal\n[4] Gelombang pada tali yang digetarkan merupakan gelombang elektromagnetik.\nPernyataan yang benar adalah....",
+      "opsi": {
+        "A": "(1) dan (3)",
+        "B": "(1) dan (4)",
+        "C": "(2) dan (3)",
+        "D": "(2) dan (4)"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 22,
+      "teks": "Perhatikan tabel berikut!\n[tabel]No.|Jenis Pupuk|Minggu ke-1 (cm)|Minggu ke-2 (cm)|Minggu ke-3 (cm)|Minggu ke-4 (cm)\n1|Tanpa pupuk|5|8|10|12\n2|Pupuk Organik|6|10|14|18\n3|Pupuk NPK|7|12|18|24\n4|Pupuk Kompos|6|11|15|20[/tabel]\nTabel menunjukkan hasil pengukuran pertumbuhan tanaman dengan pemberian pupuk yang berbeda. Variabel terikat (dependent variable) dalam penelitian tersebut adalah....",
+      "opsi": {
+        "A": "Jenis pupuk",
+        "B": "Jenis tanaman",
+        "C": "Tinggi tanaman",
+        "D": "Frekuensi penyiraman"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 23,
+      "teks": "Bagian telinga yang berfungsi mengubah getaran suara menjadi impuls listrik untuk dikirim ke otak adalah....",
+      "opsi": {
+        "A": "Koklea",
+        "B": "Tulang pendengaran (osikel)",
+        "C": "Membran timpani",
+        "D": "Saluran eustachius"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 24,
+      "teks": "Sebuah benda bermuatan listrik negatif didekatkan ke elektroskop netral yang daunnya tertutup (masih rapat). Jika elektroskop tersebut dihubungkan dengan tanah sebentar, kemudian benda bermuatan dijauhkan, maka keadaan elektroskop menjadi....",
+      "opsi": {
+        "A": "Bermuatan positif, daunnya terbuka",
+        "B": "Bermuatan negatif, daunnya terbuka",
+        "C": "Netral, daunnya tertutup",
+        "D": "Netral, daunnya terbuka"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 25,
+      "teks": "Dalam suatu ekosistem perairan, terjadi peningkatan suhu air akibat limbah panas dari pabrik. Diketahui bahwa kadar oksigen terlarut (DO) berbanding terbalik dengan suhu air. Dampak yang mungkin terjadi pada organisme di ekosistem tersebut adalah....",
+      "opsi": {
+        "A": "Ikan-ikan akan tumbuh lebih besar karena metabolisme meningkat",
+        "B": "Populasi bakteri pengurai menurun drastic",
+        "C": "Populasi ikan sensitif seperti trout akan menurun",
+        "D": "Keanekaragaman plankton fitoplankton meningkat"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 26,
+      "teks": "Pada proses pembentukan bayangan pada mata, jika seseorang menderita rabun dekat (hipermetropi), maka bayangan jatuh....",
+      "opsi": {
+        "A": "Di depan retina, dibantu lensa cekung",
+        "B": "Di depan retina, dibantu lensa cembung",
+        "C": "Di belakang retina, dibantu lensa cekung",
+        "D": "Di belakang retina, dibantu lensa cembung"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 27,
+      "teks": "Reaksi kimia yang menghasilkan gas dan ditandai dengan terbentuknya gelembung adalah....",
+      "opsi": {
+        "A": "Logam magnesium + asam klorida",
+        "B": "Natrium hidroksida + asam klorida",
+        "C": "Kalsium oksida + air",
+        "D": "Besi + belerang (dipanaskan)"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 28,
+      "teks": "Sebuah keluarga memiliki golongan darah: Ayah (A), Ibu (B), Anak 1 (O), Anak 2 (AB). Apakah mungkin keluarga ini memiliki anak dengan golongan darah seperti itu berdasarkan hukum Mendel? Mengapa?",
+      "opsi": {
+        "A": "Mungkin, karena kedua orang tua heterozigot (IAi dan IBi)",
+        "B": "Tidak mungkin, karena anak AB tidak bisa lahir dari orang tua A dan B",
+        "C": "Tidak mungkin, karena anak O tidak bisa lahir dari orang tua A dan B",
+        "D": "Mungkin, hanya jika salah satu orang tua bukan orang tua kandung"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 29,
+      "teks": "Perhatikan gambar berikut:\n[gambar:ipa_q29]\nGambar menunjukkan siklus hidup tumbuhan lumut (metagenesis) dengan fase gametofit dan sporofit. Pernyataan yang benar tentang generasi dominan dan cara reproduksinya adalah....",
+      "opsi": {
+        "A": "Generasi dominan adalah gametofit, bereproduksi secara generatif dengan membentuk gamet",
+        "B": "Generasi dominan adalah sporofit, bereproduksi secara vegetatif dengan spora",
+        "C": "Generasi dominan adalah sporofit, bereproduksi secara generatif dengan membentuk gamet",
+        "D": "Generasi dominan adalah gametofit, bereproduksi secara vegetatif dengan spora"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 30,
+      "teks": "Perhatikan beberapa pernyataan tentang listrik statis!\n1. Muatan sejenis tolak-menolak\n2. Benda netral mempunyai jumlah proton dan elektron yang sama\n3. Elektron dapat berpindah dari benda bermuatan negatif ke benda netral\n4. Muatan listrik dapat diciptakan atau dimusnahkan\nPernyataan yang benar adalah....",
+      "opsi": {
+        "A": "1 dan 2",
+        "B": "1 dan 3",
+        "C": "2 dan 4",
+        "D": "3 dan 4"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 31,
+      "teks": "Data percobaan penyilangan tanaman ercis:\n[tabel]Tahap Persilangan|Induk/Generasi|Genotipe|Fenotipe|Keterangan\nParental (P)|Induk 1|BBKK|Biji bulat kuning|Sifat dominan\nParental (P)|Induk 2|bbkk|Biji keriput hijau|Sifat resesif\nGenerasi F1|F1|BbKk|Biji bulat kuning|Seluruh keturunan seragam\nGenerasi F2|F1 × F1|BbKk × BbKk|Bulat kuning|± 9 bagian\n|||Bulat hijau|± 3 bagian\n|||Keriput kuning|± 3 bagian\n|||Keriput hijau|± 1 bagian\n|||Perbandingan fenotipe|9 : 3 : 3 : 1[/tabel]\nKeterangan sifat:\n• B = biji bulat (dominan), b = biji keriput (resesif)\n• K = warna kuning (dominan), k = warna hijau (resesif)\nPrinsip hereditas apakah yang ditunjukkan oleh percobaan Mendel tersebut?",
+      "opsi": {
+        "A": "Hukum Segregasi (pemisahan alel)",
+        "B": "Hukum Asortasi (pengelompokan bebas)",
+        "C": "Dominansi penuh",
+        "D": "Kodominansi"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 32,
+      "teks": "Sebuah rumah menggunakan peralatan listrik: 4 lampu 20W/220V menyala 10 jam/hari, 1 kulkas 150W/220V menyala 24 jam/hari, 1 TV 100W/220V menyala 5 jam/hari. Jika tarif listrik Rp 1.500/kWh, biaya listrik untuk 30 hari adalah....",
+      "opsi": {
+        "A": "Rp 207.900",
+        "B": "Rp 248.400",
+        "C": "Rp 288.000",
+        "D": "Rp 324.000"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 33,
+      "teks": "Perhatikan proses yang terjadi pada sistem reproduksi wanita!\n(1) Ovulasi\n(2) Menstruasi\n(3) Pembentukan korpus luteum\n(4) Penebalan endometrium\nUrutan yang benar pada siklus menstruasi setelah menstruasi adalah....",
+      "opsi": {
+        "A": "(4) - (1) - (3) - (2)",
+        "B": "(1) - (4) - (3) - (2)",
+        "C": "(4) - (3) - (1) - (2)",
+        "D": "(3) - (1) - (4) - (2)"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 34,
+      "teks": "Sebuah percobaan membuat rangkaian listrik dengan sumber tegangan 12 V. Terdapat dua lampu identik disusun paralel, masing-masing memiliki hambatan 6 Ohm. Kemudian, sebuah lampu identik ketiga ditambahkan secara paralel juga. Yang terjadi pada kecerahan lampu-lampu tersebut adalah....",
+      "opsi": {
+        "A": "Semua lampu sama terangnya, lebih terang dari sebelum penambahan",
+        "B": "Semua lampu sama terangnya, lebih redup dari sebelum penambahan",
+        "C": "Semua lampu sama terangnya, kecerahan tidak berubah",
+        "D": "Lampu pertama lebih terang, lampu tambahan lebih redup"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 35,
+      "teks": "Bioteknologi konvensional memanfaatkan mikroorganisme untuk menghasilkan produk. Pasangan yang tidak tepat antara produk dan mikroorganismenya adalah....",
+      "opsi": {
+        "A": "Tempe - Rhizopus oligosporus",
+        "B": "Yoghurt - Lactobacillus bulgaricus",
+        "C": "Keju - Saccharomyces cerevisiae",
+        "D": "Nata de coco - Acetobacter xylinum"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 36,
+      "teks": "Perhatikan pernyataan tentang tata surya!\n1. Merkurius tidak memiliki atmosfer\n2. Venus memiliki suhu permukaan tertinggi karena efek rumah kaca\n3. Jupiter merupakan planet terbesar dan memiliki cincin paling terang\n4. Asteroid terletak antara orbit Mars dan Jupiter\nPernyataan yang benar adalah....",
+      "opsi": {
+        "A": "1 dan 2",
+        "B": "1 dan 3",
+        "C": "2 dan 4",
+        "D": "3 dan 4"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 37,
+      "teks": "Grafik menunjukkan hubungan antara kuat arus (I) dan beda potensial (V) untuk dua jenis kawat, A dan B. Kawat A lebih curam daripada B.\n[gambar:ipa_q37]\nKesimpulan yang dapat diambil berdasarkan Hukum Ohm adalah...",
+      "opsi": {
+        "A": "Kawat A memiliki hambatan lebih besar daripada kawat B",
+        "B": "Kawat B memiliki hambatan lebih besar daripada kawat A",
+        "C": "Kedua kawat memiliki hambatan sama",
+        "D": "Tidak dapat ditentukan karena tidak diketahui panjang dan luas penampangnya"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 38,
+      "teks": "Perhatikan beberapa upaya pelestarian lingkungan!\n1. Reboisasi di lahan kritis\n2. Penangkaran hewan langka secara ex-situ\n3. Penggunaan kantong plastik sekali pakai\n4. Pembuangan limbah industri ke sungai setelah diolah\n5. Pembuatan cagar alam dan taman nasional\nUpaya yang termasuk konservasi insitu ditunjukkan oleh nomor....",
+      "opsi": {
+        "A": "1, 2, dan 5",
+        "B": "1, 4, dan 5",
+        "C": "2, 3, dan 4",
+        "D": "3, 4, dan 5"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 39,
+      "teks": "Sebuah transformator step-down memiliki efisiensi 80%. Jika tegangan primer 220 V, tegangan sekunder 44 V, dan arus sekunder 4 A, maka arus primernya adalah....",
+      "opsi": {
+        "A": "0,64 A",
+        "B": "0,80 A",
+        "C": "1,00 A",
+        "D": "1,25 A"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 40,
+      "teks": "Sebuah daerah mengalami wabah penyakit menular. Untuk mencegah penyebaran, dilakukan beberapa tindakan: isolasi penderita, vaksinasi massal, dan penyemprotan desinfektan. Tindakan tersebut secara berurutan yang termasuk upaya pencegahan adalah....",
+      "opsi": {
+        "A": "Kuarentina, vaksinasi, dan sterilisasi",
+        "B": "Isolasi, imunisasi pasif, dan desinfeksi",
+        "C": "Karantina, imunisasi aktif, dan sterilisasi",
+        "D": "Isolasi, imunisasi aktif, dan desinfeksi"
+      },
+      "kunci": "D"
+    }
+  ]
+}

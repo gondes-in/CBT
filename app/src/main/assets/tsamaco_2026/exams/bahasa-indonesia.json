@@ -1,0 +1,606 @@
+{
+  "versi": 1,
+  "label": "TSAMACO 2026",
+  "sumber": "Soal TSAMACO V 2026 Bahasa Indonesia (KKMTs 02 Jepara), disalin dari PDF.",
+  "catatanKunci": "Kunci DISUSUN SEMENTARA dari pengetahuan umum, BUKAN kunci resmi KKMTs. Dokumen soal tidak memuat kunci. Wajib dicocokkan dengan kunci resmi sebelum dipakai di lomba.",
+  "kunciPerluDicek": {
+    "rendah": [38, 39],
+    "sedang": [24, 25, 42]
+  },
+  "catatanSoal": {
+    "24": "Pada dokumen asli, opsi B dicetak tebal; pastikan bukan tanda kunci yang tidak sengaja.",
+    "25": "Pada dokumen asli, opsi C dicetak tebal; pastikan bukan tanda kunci yang tidak sengaja.",
+    "38": "Pada dokumen asli, soal nomor 38 dan 39 memiliki pertanyaan dan pilihan jawaban yang identik.",
+    "39": "Pada dokumen asli, soal nomor 38 dan 39 memiliki pertanyaan dan pilihan jawaban yang identik."
+  },
+  "ujian": {
+    "id": "tsamaco-bahasa-indonesia",
+    "mapelId": "bahasa-indonesia",
+    "mapel": "Bahasa Indonesia",
+    "bidang": "sains",
+    "sumber": "tsamaco",
+    "folder": "TSAMACO 2026",
+    "judul": "TSAMACO V 2026 - Bahasa Indonesia",
+    "durasi": 120,
+    "skema": "poin",
+    "poin": {
+      "benar": 3,
+      "salah": -1,
+      "kosong": 0
+    },
+    "acakSoal": true,
+    "acakOpsi": true,
+    "antiCurang": true,
+    "batas": 3,
+    "tampilNilai": true,
+    "aktif": true,
+    "kunciTerverifikasi": false,
+    "petunjuk": [
+      "Berdoalah sebelum mengerjakan.",
+      "Soal terdiri dari 50 soal pilihan ganda. Waktu mengerjakan 120 menit.",
+      "Dilarang berdiskusi dengan siapa pun. Dilarang membuka aplikasi, tab, atau jendela lain selama ujian; setiap pelanggaran tercatat dan dapat membuat jawaban terkirim otomatis.",
+      "Pilih satu jawaban yang paling benar. Jawaban benar bernilai 3 poin, jawaban salah -1 poin, dan soal yang tidak dijawab 0 poin.",
+      "Jika ada hal yang kurang jelas atau perlu ditanyakan, langsung bertanya kepada pengawas lomba."
+    ]
+  },
+  "soal": [
+    {
+      "no": 1,
+      "teks": "Bacalah teks berikut!\nKabut tipis menggantung di atas sungai kecil. Permukaan air berkilau terkena Cahaya pagi, sementara rerumputan di tepi sungai basah oleh embun.\n\nCitraan yang paling dominan pada teks tersebut adalah ....",
+      "opsi": {
+        "A": "peraba",
+        "B": "pendengaran",
+        "C": "penglihatan",
+        "D": "penciuman"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 2,
+      "teks": "Dalam cerita fantasi, unsur yang membedakan dengan cerita realistis adalah ....",
+      "opsi": {
+        "A": "alur maju",
+        "B": "tokoh utama manusia",
+        "C": "latar tempat tertentu",
+        "D": "keberadaan peristiwa yang melampaui hukum alam"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 3,
+      "teks": "Bacalah kutipan berikut!\nBarang siapa menjaga lisan,\nHidupnya terpelihara dari kebinasaan.\n\nPesan utama gurindam tersebut adalah ....",
+      "opsi": {
+        "A": "pentingnya keindahan bahasa",
+        "B": "keharusan berbicara lantang",
+        "C": "manfaat menjaga perkataan",
+        "D": "larangan berdebat dengan orang lain"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 4,
+      "teks": "Kalimat berikut yang paling tepat digunakan sebagai langkah dalam teks prosedur adalah ....",
+      "opsi": {
+        "A": "Makanan ini terasa sangat lezat.",
+        "B": "Setelah itu, panaskan minyak secukupnya.",
+        "C": "Kue tersebut dibuat dengan penuh kesabaran.",
+        "D": "Memasak merupakan kegiatan menyenangkan."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 5,
+      "teks": "Bacalah dengan saksama teks berita berikut!\n\nJembatan Sungai Kencana Roboh Akibat Banjir Deras\nJembatan Sungai Kencana di Desa Mekarsari, Kecamatan Sukajaya, roboh pada Selasa malam (10/2) setelah diterjang banjir deras akibat hujan lebat yang mengguyur wilayah tersebut selama lebih dari lima jam.\nPeristiwa robohnya jembatan menyebabkan akses utama warga menuju pusat kecamatan terputus. Aparat desa bersama warga setempat segera memasang pembatas di sekitar lokasi untuk menghindari kecelakaan. Hingga Rabu pagi, belum ada laporan korban jiwa dalam kejadian tersebut.\nPemerintah daerah berencana membangun jembatan darurat sambil menunggu perbaikan permanen yang dijadwalkan dalam waktu dekat.\n\nPeristiwa utama dalam teks berita tersebut terdapat pada bagian ....",
+      "opsi": {
+        "A": "judul dan teras berita",
+        "B": "tubuh berita terakhir",
+        "C": "penutup berita",
+        "D": "latar belakang peristiwa"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 6,
+      "teks": "Kegiatan literasi ini bermanfaat, namun perlu penambahan koleksi buku yang lebih variatif.\nKalimat tersebut termasuk tanggapan berupa ....",
+      "opsi": {
+        "A": "pujian",
+        "B": "sanggahan",
+        "C": "kritik konstruktif",
+        "D": "persetujuan mutlak"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 7,
+      "teks": "Bacalah dengan cermat surat resmi berikut!\n\nSMP Negeri 1 Sukamaju\nJalan Pendidikan No. 10 Sukamaju\n\nNomor    : 045/OSIS/III/2026\nLampiran : -\nPerihal  : Permohonan Izin Kegiatan\n\nKepada\nYth. Kepala SMP Negeri 1 Sukamaju\ndi Tempat\n\nDengan hormat,\nSehubungan dengan akan dilaksanakannya kegiatan Lomba Literasi Siswa, kami selaku pengurus OSIS SMP Negeri 1 Sukamaju bermaksud mengajukan permohonan izin penggunaan aula sekolah pada hari Senin, 16 Maret 2026.\nDemikian surat permohonan ini kami sampaikan. Atas perhatian dan izin Bapak, kami ucapkan terima kasih.\n\nHormat kami,\nKetua OSIS\n(ttd)\n\nPenggunaan bahasa baku dalam surat resmi bertujuan untuk ....",
+      "opsi": {
+        "A": "menunjukkan kedekatan penulis",
+        "B": "menimbulkan kesan santai",
+        "C": "menjaga kesantunan dan kejelasan",
+        "D": "menarik perhatian pembaca muda"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 8,
+      "teks": "Ungkapan buah tangan bermakna ...",
+      "opsi": {
+        "A": "hasil kerja keras",
+        "B": "oleh-oleh",
+        "C": "hadiah besar",
+        "D": "tanda kasih sayang"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 9,
+      "teks": "Bacalah dengan cermat teks prosedur berikut!\nCara Membuat Teh Manis Hangat\na. Siapkan satu gelas, satu kantong teh, gula secukupnya, dan air panas.\nb. Masukkan kantong teh ke dalam gelas.\nc. Tuangkan air panas ke dalam gelas hingga penuh.\nd. Kemudian, tambahkan gula sesuai selera.\ne. Aduk hingga gula larut dan teh siap disajikan.\n\nKata penghubung yang menunjukkan urutan dalam teks prosedur tersebut adalah ....",
+      "opsi": {
+        "A": "sebab",
+        "B": "walaupun",
+        "C": "kemudian",
+        "D": "tetapi"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 10,
+      "teks": "Bacalah dengan saksama kalimat berikut!\nKepala desa menyatakan bahwa pembangunan jembatan akan dimulai bulan depan.\n\nKalimat tersebut tergolong ....",
+      "opsi": {
+        "A": "kutipan langsung",
+        "B": "opini penulis",
+        "C": "kutipan tidak langsung",
+        "D": "fakta umum"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 11,
+      "wacana": "Bacalah dengan saksama teks laporan hasil observasi berikut! (Untuk soal nomor 11 dan 12)\n\nPohon Mangga\nPohon mangga merupakan salah satu jenis tanaman buah yang banyak tumbuh di wilayah beriklim tropis. Tanaman ini berasal dari Asia Selatan dan banyak dibudidayakan oleh masyarakat karena buahnya yang manis dan bernilai ekonomi tinggi.\nPohon mangga memiliki batang berkayu keras dan bercabang banyak. Daunnya berbentuk lonjong dengan ujung runcing serta berwarna hijau tua. Buah mangga memiliki bentuk dan ukuran yang bervariasi, dengan kulit berwarna hijau, kuning, atau kemerahan saat matang.\nBerdasarkan hasil observasi, pohon mangga merupakan tanaman yang mudah tumbuh di lingkungan tropis dan memiliki manfaat besar bagi kehidupan manusia.",
+      "teks": "Berdasarkan teks tersebut, bagian yang berisi gambaran umum objek disebut ....",
+      "opsi": {
+        "A": "deskripsi bagian",
+        "B": "simpulan",
+        "C": "definisi umum",
+        "D": "interpretasi"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 12,
+      "wacana": "Bacalah dengan saksama teks laporan hasil observasi berikut! (Untuk soal nomor 11 dan 12)\n\nPohon Mangga\nPohon mangga merupakan salah satu jenis tanaman buah yang banyak tumbuh di wilayah beriklim tropis. Tanaman ini berasal dari Asia Selatan dan banyak dibudidayakan oleh masyarakat karena buahnya yang manis dan bernilai ekonomi tinggi.\nPohon mangga memiliki batang berkayu keras dan bercabang banyak. Daunnya berbentuk lonjong dengan ujung runcing serta berwarna hijau tua. Buah mangga memiliki bentuk dan ukuran yang bervariasi, dengan kulit berwarna hijau, kuning, atau kemerahan saat matang.\nBerdasarkan hasil observasi, pohon mangga merupakan tanaman yang mudah tumbuh di lingkungan tropis dan memiliki manfaat besar bagi kehidupan manusia.",
+      "teks": "Berdasarkan teks tersebut, pernyataan yang paling tepat untuk simpulan teks laporan hasil observasi adalah ....",
+      "opsi": {
+        "A": "mengulang seluruh isi laporan",
+        "B": "merangkum temuan utama secara objektif",
+        "C": "menambahkan opini pribadi penulis",
+        "D": "memuat ajakan persuasif"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 13,
+      "teks": "Bacalah dengan cermat kalimat iklan berikut!\nAyo gunakan Air Minum Sehatku! Air murni yang segar dan terjamin kebersihannya untuk menjaga kesehatan keluarga Anda setiap hari.\n\nBerdasarkan teks tersebut, kalimat iklan dinilai efektif apabila ....",
+      "opsi": {
+        "A": "menggunakan bahasa ilmiah",
+        "B": "panjang dan rinci",
+        "C": "bersifat persuasif dan jelas",
+        "D": "memuat banyak istilah asing"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 14,
+      "teks": "\"Hijaukan Bumi, Selamatkan Masa Depan\" termasuk jenis ....",
+      "opsi": {
+        "A": "pengumuman",
+        "B": "slogan",
+        "C": "poster informatif",
+        "D": "judul artikel"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 15,
+      "teks": "Bacalah dengan saksama penggalan artikel ilmiah populer berikut!\nBanyak orang menganggap kurang tidur hanya menyebabkan tubuh terasa lelah. Padahal, menurut berbagai penelitian kesehatan, kurang tidur juga dapat menurunkan daya ingat dan konsentrasi. Saat kita tidur, otak bekerja mengolah informasi yang diperoleh sepanjang hari. Oleh karena itu, membiasakan tidur cukup setiap malam merupakan langkah sederhana namun penting untuk menjaga kesehatan otak.\n\nTujuan utama artikel ilmiah populer adalah ....",
+      "opsi": {
+        "A": "menghibur pembaca",
+        "B": "menyampaikan gagasan ilmiah dengan bahasa ringan",
+        "C": "melaporkan data eksperimen secara rinci",
+        "D": "memengaruhi emosi pembaca"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 16,
+      "teks": "Bacalah dengan saksama artikel berikut!\n\nPentingnya Budaya Membaca di Kalangan Pelajar\nPendahuluan\nBudaya membaca di kalangan pelajar saat ini masih tergolong rendah. Perkembangan teknologi dan maraknya penggunaan gawai sering kali membuat pelajar lebih tertarik pada hiburan digital dibandingkan membaca buku.\nIsi Pembahasan\nMenurut penulis, rendahnya minat baca pelajar harus segera diatasi melalui kerja sama antara sekolah, keluarga, dan masyarakat. Sekolah perlu menyediakan sudut baca yang menarik dan memperbanyak kegiatan literasi. Selain itu, orang tua juga berperan penting dengan memberi teladan gemar membaca di rumah. Jika kebiasaan membaca ditanamkan sejak dini, pelajar akan memiliki kemampuan berpikir kritis dan wawasan yang lebih luas.\nPenutup\nDengan dukungan berbagai pihak, budaya membaca di kalangan pelajar dapat ditingkatkan. Upaya ini diharapkan mampu membentuk generasi yang cerdas dan berkarakter.\n\nBagian artikel tersebut yang berisi pendapat penulis terhadap isu disebut ....",
+      "opsi": {
+        "A": "pendahuluan",
+        "B": "isi pembahasan",
+        "C": "penutup",
+        "D": "latar belakang"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 17,
+      "teks": "Ciri utama puisi modern dibanding puisi lama adalah ....",
+      "opsi": {
+        "A": "terikat rima dan bait",
+        "B": "menggunakan bahasa kiasan",
+        "C": "bebas dari aturan bentuk",
+        "D": "selalu bernada protes"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 18,
+      "teks": "Penafsiran makna puisi paling tepat dilakukan dengan ....",
+      "opsi": {
+        "A": "menghitung jumlah kata",
+        "B": "memahami citraan dan diksi",
+        "C": "menghafalkan isi puisi",
+        "D": "membandingkan panjang baris"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 19,
+      "teks": "Bacalah dengan saksama penggalan drama berikut!\nRaka : Aku sudah bekerja keras menyusun rencana ini agar desa kita bisa berkembang.\nBima : Jangan bermimpi terlalu tinggi, Raka. Rencana itu hanya akan merugikan kita semua.\nRaka : Mengapa kamu selalu menentang setiap usulku?\nBima : Karena aku tidak ingin perubahan itu terjadi. Lebih baik semuanya tetap seperti sekarang.\n\nBerdasarkan penggan drama tersebut, tokoh antagonis dalam drama berfungsi untuk ....",
+      "opsi": {
+        "A": "memperindah dialog",
+        "B": "memunculkan konflik",
+        "C": "menutup cerita",
+        "D": "menyampaikan latar"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 20,
+      "teks": "Dialog dikatakan efektif dalam drama apabila ....",
+      "opsi": {
+        "A": "panjang dan detail",
+        "B": "sesuai karakter dan alur",
+        "C": "menggunakan bahasa daerah",
+        "D": "disertai narasi Panjang"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 21,
+      "wacana": "Bacalah dengan cermat resensi berikut! (Untuk soal nomor 21 dan 22)\n\nJudul Buku : Sahabat di Ujung Senja\nPenulis : Andi Pratama\nPenerbit : Cakrawala Media\nTahun Terbit : 2024\nJumlah Halaman : 198 halaman\n\nSinopsis\nNovel Sahabat di Ujung Senja menceritakan persahabatan dua remaja yang diuji oleh perbedaan latar belakang dan pilihan hidup. Cerita disajikan dengan alur maju dan menggambarkan dinamika emosi tokoh utama secara mendalam.\n\nEvaluasi\nBuku ini memiliki kelebihan pada penggambaran karakter yang kuat dan penggunaan bahasa yang ringan sehingga mudah dipahami pembaca remaja. Namun, alur cerita pada beberapa bagian terasa lambat dan konflik utama baru muncul di pertengahan cerita, sehingga dapat mengurangi ketegangan pembaca.\n\nPenutup\nSecara keseluruhan, novel ini layak dibaca oleh remaja karena menyampaikan pesan moral tentang arti persahabatan dan kejujuran.",
+      "teks": "Berdasarkan resensi tersebut, bagian yang memuat kelebihan dan kekurangan buku adalah bagian ....",
+      "opsi": {
+        "A": "identitas",
+        "B": "sinopsis",
+        "C": "evaluasi",
+        "D": "penutup"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 22,
+      "wacana": "Bacalah dengan cermat resensi berikut! (Untuk soal nomor 21 dan 22)\n\nJudul Buku : Sahabat di Ujung Senja\nPenulis : Andi Pratama\nPenerbit : Cakrawala Media\nTahun Terbit : 2024\nJumlah Halaman : 198 halaman\n\nSinopsis\nNovel Sahabat di Ujung Senja menceritakan persahabatan dua remaja yang diuji oleh perbedaan latar belakang dan pilihan hidup. Cerita disajikan dengan alur maju dan menggambarkan dinamika emosi tokoh utama secara mendalam.\n\nEvaluasi\nBuku ini memiliki kelebihan pada penggambaran karakter yang kuat dan penggunaan bahasa yang ringan sehingga mudah dipahami pembaca remaja. Namun, alur cerita pada beberapa bagian terasa lambat dan konflik utama baru muncul di pertengahan cerita, sehingga dapat mengurangi ketegangan pembaca.\n\nPenutup\nSecara keseluruhan, novel ini layak dibaca oleh remaja karena menyampaikan pesan moral tentang arti persahabatan dan kejujuran.",
+      "teks": "Tujuan utama penilaian dalam resensi adalah ....",
+      "opsi": {
+        "A": "menjatuhkan karya",
+        "B": "menunjukkan selera penulis",
+        "C": "memberi pertimbangan kepada pembaca",
+        "D": "meringkas isi cerita"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 23,
+      "teks": "Ciri poster yang baik adalah ....",
+      "opsi": {
+        "A": "penuh teks",
+        "B": "warna gelap dan monoton",
+        "C": "pesan singkat dan menarik",
+        "D": "menggunakan paragraf panjang"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 24,
+      "teks": "Bacalah dengan cermat teks iklan berikut!\n\nAyo Pilih Sabun Sehat!\nGunakan Sabun Sehat setiap hari untuk menjaga kebersihan dan melindungi kulit Anda dari kuman. Nikmati kesegaran alami yang aman digunakan oleh seluruh anggota keluarga.\n\nKalimat \"Gunakan Sabun Sehat setiap hari\" pada teks iklan tersebut menunjukkan penggunaan kalimat imperatif yang bertujuan untuk ....",
+      "opsi": {
+        "A": "menjelaskan produk",
+        "B": "memerintah secara halus",
+        "C": "menyampaikan laporan",
+        "D": "menambah informasi teknis"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 25,
+      "teks": "Bacalah dengan saksama artikel berikut!\n\nTransportasi Umum sebagai Solusi Polusi Udara\nPolusi udara di kota-kota besar semakin mengkhawatirkan dan berdampak buruk bagi kesehatan masyarakat. Salah satu penyebab utama meningkatnya polusi adalah jumlah kendaraan pribadi yang terus bertambah setiap tahun.\nPenggunaan transportasi umum dinilai lebih ramah lingkungan karena mampu mengurangi jumlah kendaraan di jalan raya. Selain itu, transportasi umum yang tertata dengan baik dapat menghemat energi dan menekan emisi gas buang. Oleh karena itu, masyarakat perlu didorong untuk beralih dari kendaraan pribadi ke transportasi umum demi lingkungan yang lebih sehat.\n\nBerdasarkan artikel tersebut, simpulan tersirat yang dapat diambil adalah ....",
+      "opsi": {
+        "A": "kendaraan pribadi harus dilarang total",
+        "B": "polusi hanya berasal dari pabrik",
+        "C": "perubahan perilaku masyarakat diperlukan",
+        "D": "transportasi umum selalu nyaman"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 26,
+      "teks": "Pemilihan kata dalam puisi bertujuan utama untuk ....",
+      "opsi": {
+        "A": "mempersulit makna",
+        "B": "memperindah rima",
+        "C": "memperkuat efek makna",
+        "D": "menambah jumlah bait"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 27,
+      "teks": "Bacalah dengan saksama penggalan drama berikut!\nAyah : Ayah ingin kamu melanjutkan sekolah ke SMA. Pendidikan akan menentukan masa depanmu.\nRian : Aku paham, Yah. Tapi aku ingin segera bekerja agar bisa membantu ekonomi keluarga.\nAyah : Membantu keluarga memang penting, tetapi masa depanmu juga tanggung jawab kami.\nRian : Aku terjebak di antara kewajiban pada keluarga dan keinginanku mengejar cita-cita.\n\nBerdasarkan penggalan drama tersebut, fungsi konflik antara tokoh Ayah dan Rian adalah untuk ....",
+      "opsi": {
+        "A": "memperpanjang cerita",
+        "B": "memperjelas tema",
+        "C": "mengisi latar",
+        "D": "memperindah dialog"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 28,
+      "teks": "Iklan layanan masyarakat berbeda dari iklan niaga karena ....",
+      "opsi": {
+        "A": "tidak menggunakan gambar",
+        "B": "tidak memiliki slogan",
+        "C": "bertujuan kepentingan umum",
+        "D": "selalu ditayangkan gratis"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 29,
+      "teks": "Bacalah dengan saksama artikel berikut!\n\nManfaat Membaca Buku bagi Pelajar\nMembaca buku memiliki peran penting dalam meningkatkan kemampuan berpikir pelajar. Berdasarkan hasil survei Kementerian Pendidikan, pelajar yang memiliki kebiasaan membaca cenderung memiliki kosakata lebih luas dan kemampuan memahami pelajaran dengan lebih baik.\nSelain itu, membaca buku juga membantu pelajar mengembangkan daya pikir kritis karena terbiasa menganalisis informasi. Oleh sebab itu, kebiasaan membaca perlu terus ditanamkan sejak dini melalui dukungan sekolah dan keluarga.\n\nBerdasarkan artikel tersebut, ciri utama artikel yang baik adalah ....",
+      "opsi": {
+        "A": "opini tanpa data",
+        "B": "bahasa emosional",
+        "C": "argumen logis dan didukung fakta",
+        "D": "kalimat sangat panjang"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 30,
+      "teks": "Bacalah dengan cermat poster berikut!\n\nMATIKAN LAMPU SAAT SIANG HARI!\nManfaatkan cahaya matahari untuk menerangi ruangan.\nHemat energi hari ini demi masa depan bumi.\n\nPoster hemat energi tersebut menampilkan ajakan \"Matikan lampu saat siang hari\".\nPesan utama poster tersebut adalah ....",
+      "opsi": {
+        "A": "lampu mahal",
+        "B": "siang hari berbahaya",
+        "C": "bijak menggunakan energi",
+        "D": "siang hari lebih terang"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 31,
+      "teks": "Makna tersirat dalam puisi biasanya diperoleh melalui ....",
+      "opsi": {
+        "A": "arti leksikal kata",
+        "B": "pemahaman simbol dan kiasan",
+        "C": "jumlah baris",
+        "D": "rima akhir"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 32,
+      "teks": "Bagian drama yang memuat penyelesaian konflik disebut ....",
+      "opsi": {
+        "A": "orientasi",
+        "B": "komplikasi",
+        "C": "klimaks",
+        "D": "resolusi"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 33,
+      "teks": "Iklan yang baik harus menghindari ....",
+      "opsi": {
+        "A": "bahasa persuasif",
+        "B": "klaim berlebihan tanpa bukti",
+        "C": "slogan singkat",
+        "D": "visual menarik"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 34,
+      "teks": "Artikel tentang literasi digital dan hoaks menekankan peran pendidikan.\nKesimpulan yang paling logis adalah ....",
+      "opsi": {
+        "A": "hoaks tidak berbahaya",
+        "B": "teknologi harus dihindari",
+        "C": "literasi digital perlu ditingkatkan",
+        "D": "media sosial harus ditutup"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 35,
+      "teks": "Bacalah dengan saksama resensi berikut!\n\nJudul Buku : Langkah di Bawah Hujan\nPenulis : Rendra Mahesa\nPenerbit : Lentera Sastra\nTahun Terbit : 2023\nJumlah Halaman : 210 halaman\n\nNovel Langkah di Bawah Hujan mengisahkan perjalanan batin seorang remaja yang berusaha menemukan jati diri melalui berbagai peristiwa sederhana dalam kehidupannya. Cerita disampaikan dengan alur maju dan berfokus pada perkembangan tokoh utama.\nAlur cerita dalam novel ini terasa lambat karena penulis banyak menampilkan pergulatan batin tokoh melalui deskripsi yang mendalam. Meskipun demikian, karakter tokoh digambarkan dengan kuat dan konsisten, sehingga pembaca dapat memahami emosi dan motivasi tokoh dengan baik. Novel ini lebih cocok bagi pembaca yang menyukai cerita reflektif dan pengembangan karakter.\nSecara keseluruhan, novel ini menawarkan pengalaman membaca yang mendalam meskipun tidak menonjolkan konflik yang cepat.\n\nBerdasarkan resensi tersebut, penilaian \"alur lambat namun karakter kuat\" menunjukkan bahwa ....",
+      "opsi": {
+        "A": "penulis tidak memahami cerita",
+        "B": "buku layak dibaca pembaca tertentu",
+        "C": "buku buruk secara keseluruhan",
+        "D": "cerita tanpa konflik"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 36,
+      "wacana": "Bacalah dengan cermat laporan percobaan berikut! (Untuk soal nomor 36 dan 37)\n\nPercobaan Membuat Larutan Garam\nAlat dan Bahan:\n• Gelas kimia 2 buah\n• Sendok takar\n• Air 100 mL\n• Garam dapur 5 gram\n\nLangkah Kerja:\n1. Masukkan air 100 mL ke dalam gelas kimia.\n2. Tambahkan garam 5 gram ke dalam air.\n3. Aduk hingga garam larut seluruhnya.\n\nTujuan Percobaan:\nPercobaan ini bertujuan untuk mengetahui bagaimana proses larutnya garam dalam air dan memahami konsep larutan.\n\nSimpulan:\nGaram larut sepenuhnya dalam air setelah diaduk, membentuk larutan garam jenuh.",
+      "teks": "Bagian laporan percobaan yang menjelaskan tujuan kegiatan adalah ....",
+      "opsi": {
+        "A": "Alat dan bahan",
+        "B": "Langkah kerja",
+        "C": "Tujuan",
+        "D": "Simpulan"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 37,
+      "wacana": "Bacalah dengan cermat laporan percobaan berikut! (Untuk soal nomor 36 dan 37)\n\nPercobaan Membuat Larutan Garam\nAlat dan Bahan:\n• Gelas kimia 2 buah\n• Sendok takar\n• Air 100 mL\n• Garam dapur 5 gram\n\nLangkah Kerja:\n1. Masukkan air 100 mL ke dalam gelas kimia.\n2. Tambahkan garam 5 gram ke dalam air.\n3. Aduk hingga garam larut seluruhnya.\n\nTujuan Percobaan:\nPercobaan ini bertujuan untuk mengetahui bagaimana proses larutnya garam dalam air dan memahami konsep larutan.\n\nSimpulan:\nGaram larut sepenuhnya dalam air setelah diaduk, membentuk larutan garam jenuh.",
+      "teks": "Berdasarkan laporan percobaan tersebut, simpulan harus disusun berdasarkan ....",
+      "opsi": {
+        "A": "pendapat peneliti",
+        "B": "dugaan awal",
+        "C": "data hasil percobaan",
+        "D": "latar belakang teori"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 38,
+      "wacana": "Bacalah dengan saksama teks pidato berikut! (Untuk soal nomor 38 dan 39)\n\nSelamat pagi teman-teman semua! Tahukah kalian, menabung sejak dini bisa membantu kita menghadapi kebutuhan mendesak di masa depan? Dengan menabung secara rutin, kita tidak hanya belajar mengatur keuangan, tetapi juga membiasakan diri untuk lebih bertanggung jawab. Oleh karena itu, saya mengajak teman-teman semua mulai menyisihkan sebagian uang saku setiap minggu untuk ditabung. Mari kita biasakan menabung agar masa depan kita lebih aman dan terencana!",
+      "teks": "Pidato persuasif bertujuan untuk ....",
+      "opsi": {
+        "A": "Menghibur pendengar",
+        "B": "Menyampaikan laporan",
+        "C": "Mengajak dan memengaruhi",
+        "D": "Menjelaskan prosedur"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 39,
+      "wacana": "Bacalah dengan saksama teks pidato berikut! (Untuk soal nomor 38 dan 39)\n\nSelamat pagi teman-teman semua! Tahukah kalian, menabung sejak dini bisa membantu kita menghadapi kebutuhan mendesak di masa depan? Dengan menabung secara rutin, kita tidak hanya belajar mengatur keuangan, tetapi juga membiasakan diri untuk lebih bertanggung jawab. Oleh karena itu, saya mengajak teman-teman semua mulai menyisihkan sebagian uang saku setiap minggu untuk ditabung. Mari kita biasakan menabung agar masa depan kita lebih aman dan terencana!",
+      "teks": "Pidato persuasif bertujuan untuk ....",
+      "opsi": {
+        "A": "menghibur pendengar",
+        "B": "menyampaikan laporan",
+        "C": "mengajak dan memengaruhi",
+        "D": "menjelaskan prosedur"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 40,
+      "teks": "Bahasa yang tepat dalam pidato resmi adalah ....",
+      "opsi": {
+        "A": "santai dan akrab",
+        "B": "baku dan komunikatif",
+        "C": "kiasan berlebihan",
+        "D": "bersifat dialog"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 41,
+      "teks": "Bacalah dengan saksama penggalan cerita pendek berikut!\n\nRina menatap keluar jendela, hujan deras menetes di kaca. Hatinya terasa gelisah karena besok adalah ujian penting yang menentukan kelulusan. Ia ingin belajar, tetapi rasa takut akan kegagalan terus menghantuinya. Sambil memegangi buku catatan, Rina berusaha menenangkan diri dan mencari cara agar bisa menghadapi ujian dengan percaya diri.\n\nUnsur cerpen yang paling berperan membangun konflik batin dalam cerpen tersebut adalah ....",
+      "opsi": {
+        "A": "Latar tempat",
+        "B": "Tema",
+        "C": "Tokoh dan penokohan",
+        "D": "Sudut pandang"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 42,
+      "teks": "Bacalah dengan saksama cerpen berikut!\n\nRina menatap hujan yang turun deras di luar. Ia menutup jendela rapat-rapat, seolah menolak dunia luar. Suasana yang sepi membuatnya ingin tetap berada di kamar, menikmati kehangatan sambil membaca buku favoritnya.\n\nMakna simbolik kalimat \"Ia menutup jendela rapat-rapat, seolah menolak dunia luar\" adalah ....",
+      "opsi": {
+        "A": "Takut udara dingin",
+        "B": "Menolak perubahan",
+        "C": "Ingin menjaga ketenangan dan nyaman di dalam kamar",
+        "D": "Menjaga rumah"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 43,
+      "teks": "Dina tetap tersenyum meski gagal berulang kali.\nSifat tokoh tersebut adalah ....",
+      "opsi": {
+        "A": "keras kepala",
+        "B": "putus asa",
+        "C": "optimis",
+        "D": "cuek"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 44,
+      "teks": "Bacalah dengan cermat teks pidato berikut!\n\nSelamat pagi teman-teman! Kita semua tentu ingin sekolah kita selalu bersih dan nyaman. Namun, terkadang masih banyak sampah berserakan di halaman dan kelas. Oleh karena itu, mari kita mulai membiasakan membuang sampah pada tempatnya, menjaga kebersihan ruang kelas, dan ikut serta dalam kegiatan gotong royong yang rutin diadakan. Dengan begitu, lingkungan sekolah kita akan menjadi tempat yang lebih sehat dan menyenangkan untuk belajar.\n\nBagian pidato yang berisi ajakan terletak pada ....",
+      "opsi": {
+        "A": "Selamat pagi teman-teman",
+        "B": "Namun, terkadang masih banyak sampah berserakan di halaman dan kelas",
+        "C": "Oleh karena itu, mari kita mulai membiasakan membuang sampah pada tempatnya, menjaga kebersihan ruang kelas, dan ikut serta dalam kegiatan gotong royong yang rutin diadakan",
+        "D": "Dengan begitu, lingkungan sekolah kita akan menjadi tempat yang lebih sehat dan menyenangkan untuk belajar"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 45,
+      "teks": "Pidato efektif ditandai oleh ....",
+      "opsi": {
+        "A": "durasi lama",
+        "B": "bahasa emosional",
+        "C": "tujuan jelas dan logis",
+        "D": "banyak istilah asing"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 46,
+      "teks": "Bacalah dengan saksama penggalan cerpen berikut!\n\nFajar menatap hujan yang jatuh pelan di atap rumahnya. Ia merasa sepi, karena teman-temannya semua sedang berada di kota lain. Namun, Fajar memutuskan untuk tetap berjalan di bawah payung, menikmati aroma tanah basah yang menenangkan. Hujan itu mengajarkannya bahwa kesendirian kadang membawa ketenangan dan kesempatan untuk merenung.\n\nBerdasarkan teks di atas, tema cerita adalah ....",
+      "opsi": {
+        "A": "Aktivitas berjalan di hujan",
+        "B": "Kesendirian dan ketenangan yang didapat dari merenung",
+        "C": "Fajar sebagai tokoh utama",
+        "D": "Kota kecil saat hujan"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 47,
+      "teks": "Bacalah dengan cermat laporan percobaan berikut!\n\nPercobaan Larutan Garam\nAlat dan Bahan:\n• Gelas kimia 2 buah\n• Air 100 mL\n• Garam 5 gram\n• Sendok takar\n\nLangkah Kerja:\n1. Masukkan air 100 mL ke dalam gelas kimia.\n2. Tambahkan garam 5 gram ke dalam air.\n3. Aduk hingga garam larut seluruhnya.\n\nHasil Percobaan:\nSetelah diaduk, garam larut sepenuhnya dalam air, membentuk larutan bening.\n\nKesimpulan:\nGaram larut dalam air karena sifatnya yang mudah larut, sehingga percobaan berhasil.\n\nBerdasarkan teks di atas, kalimat perintahnya adalah ....",
+      "opsi": {
+        "A": "Tambahkan garam 5 gram ke dalam air",
+        "B": "Kata ganti orang pertama, seperti “Saya menambahkan garam ke dalam air",
+        "C": "Kalimat pasif dan objektif, seperti “Setelah diaduk, garam larut sepenuhnya dalam air",
+        "D": "Majas personifikasi, seperti “Air tersenyum melihat garam larut”"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 48,
+      "teks": "Alur mundur ditandai dengan ....",
+      "opsi": {
+        "A": "peristiwa masa depan",
+        "B": "kisah masa lalu yang dominan",
+        "C": "konflik tanpa penyelesaian",
+        "D": "cerita tanpa tokoh"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 49,
+      "teks": "Menjaga kebersihan sekolah menekankan tanggung jawab bersama.\nSimpulan tersirat dari penggalan pidato tersebut adalah ....",
+      "opsi": {
+        "A": "sekolah kotor",
+        "B": "petugas kebersihan bertanggung jawab penuh",
+        "C": "seluruh warga sekolah harus terlibat",
+        "D": "kebersihan tidak penting"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 50,
+      "teks": "Penggunaan sudut pandang orang pertama bertujuan untuk ....",
+      "opsi": {
+        "A": "memperluas cerita",
+        "B": "menambah objektivitas",
+        "C": "mendekatkan pembaca pada tokoh",
+        "D": "mempercepat alur"
+      },
+      "kunci": "C"
+    }
+  ]
+}

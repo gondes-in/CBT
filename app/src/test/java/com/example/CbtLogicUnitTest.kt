@@ -524,6 +524,18 @@ class CbtLogicUnitTest {
                 board = "cutf_cvm",
             )
         )
+        assertTrue(
+            com.example.ui.screens.isEmulatorBuild(
+                fingerprint = "generic/redroid_x86_64/redroid_x86_64:14/test/1:userdebug/test-keys",
+                model = "redroid",
+                manufacturer = "unknown",
+                brand = "generic",
+                device = "redroid_x86_64",
+                product = "redroid_x86_64",
+                hardware = "virtio",
+                board = "unknown",
+            )
+        )
         assertFalse(
             com.example.ui.screens.isEmulatorBuild(
                 fingerprint = "samsung/a54xnsxx/a54x:14/UP1A.231005.007/A546EXXU5BWL2:user/release-keys",

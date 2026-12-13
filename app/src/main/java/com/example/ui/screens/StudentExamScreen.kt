@@ -1643,26 +1643,65 @@ internal fun isEmulatorBuild(
     return fp.startsWith("generic") ||
         fp.startsWith("unknown") ||
         fp.contains("emulator") ||
+        fp.contains("sdk_gphone") ||
+        fp.contains("sdk_phone") ||
+        fp.contains("emu64") ||
+        fp.contains("cuttlefish") ||
+        fp.contains("vbox") ||
+        fp.contains("redroid") ||
+        fp.contains("waydroid") ||
         md.contains("google_sdk") ||
         md.contains("emulator") ||
         md.contains("android sdk built for") ||
         md.contains("cuttlefish") ||
+        md.contains("sdk_gphone") ||
+        md.contains("sdk_phone") ||
+        md.contains("bluestacks") ||
+        md.contains("droid4x") ||
+        md.contains("redroid") ||
+        md.contains("waydroid") ||
         mf.contains("genymotion") ||
+        mf.contains("bluestacks") ||
+        mf.contains("bignox") ||
+        mf.contains("microvirt") ||
+        mf == "unknown" ||
         (br.startsWith("generic") && dv.startsWith("generic")) ||
         pr.contains("sdk_gphone") ||
+        pr.contains("sdk_phone") ||
         pr.contains("google_sdk") ||
         pr.contains("emulator") ||
         pr.contains("simulator") ||
-        pr.contains("vbox86p") ||
+        pr.contains("vbox") ||
         pr.contains("cf_") ||
         pr.contains("aosp_cf_") ||
+        pr.contains("cuttlefish") ||
+        pr.contains("emu64") ||
+        pr.contains("redroid") ||
+        pr.contains("waydroid") ||
         dv.contains("vsoc") ||
+        dv.contains("emu64") ||
+        dv.contains("vbox") ||
+        dv.contains("emulator") ||
+        dv.contains("redroid") ||
+        dv.contains("waydroid") ||
         hw.contains("goldfish") ||
         hw.contains("ranchu") ||
         hw.contains("cutf_cvm") ||
+        hw.contains("vbox") ||
+        hw.contains("virtio") ||
+        hw.contains("nox") ||
+        hw.contains("ttvm") ||
+        hw.contains("redroid") ||
+        hw.contains("waydroid") ||
         bd.contains("goldfish") ||
         bd.contains("ranchu") ||
-        bd.contains("cuttlefish")
+        bd.contains("cuttlefish") ||
+        bd.contains("vbox") ||
+        bd.contains("virtio") ||
+        bd.contains("emu") ||
+        bd.contains("redroid") ||
+        bd.contains("waydroid") ||
+        bd == "unknown"
 }
 
 internal fun isRunningOnEmulator(): Boolean = isEmulatorBuild(

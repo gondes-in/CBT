@@ -1,0 +1,630 @@
+{
+  "versi": 1,
+  "label": "TSAMACO 2026",
+  "sumber": "Soal TSAMACO V 2026 PKn (KKMTs 02 Jepara), disalin dari PDF.",
+  "catatanKunci": "Kunci DISUSUN SEMENTARA dari pengetahuan umum, BUKAN kunci resmi KKMTs. Dokumen soal tidak memuat kunci. Wajib dicocokkan dengan kunci resmi sebelum dipakai di lomba.",
+  "kunciPerluDicek": {
+    "rendah": [],
+    "sedang": []
+  },
+  "catatanSoal": {
+    "4": "Pada dokumen asli, soal nomor 4 diletakkan di bawah bacaan 'Jembatan Menuju Kesepakatan (Proses Perumusan)' namun membahas norma/perundungan di sekolah."
+  },
+  "ujian": {
+    "id": "tsamaco-pkn",
+    "mapelId": "pkn",
+    "mapel": "PKn / PPKn",
+    "bidang": "sains",
+    "sumber": "tsamaco",
+    "folder": "TSAMACO 2026",
+    "judul": "TSAMACO V 2026 - PKn",
+    "durasi": 120,
+    "skema": "poin",
+    "poin": {
+      "benar": 3,
+      "salah": -1,
+      "kosong": 0
+    },
+    "acakSoal": true,
+    "acakOpsi": true,
+    "antiCurang": true,
+    "batas": 3,
+    "tampilNilai": true,
+    "aktif": true,
+    "kunciTerverifikasi": false,
+    "petunjuk": [
+      "Berdoalah sebelum mengerjakan.",
+      "Soal terdiri dari 50 soal pilihan ganda. Waktu mengerjakan 120 menit.",
+      "Dilarang berdiskusi dengan siapa pun. Dilarang membuka aplikasi, tab, atau jendela lain selama ujian; setiap pelanggaran tercatat dan dapat membuat jawaban terkirim otomatis.",
+      "Pilih satu jawaban yang paling benar. Jawaban benar bernilai 3 poin, jawaban salah -1 poin, dan soal yang tidak dijawab 0 poin.",
+      "Jika ada hal yang kurang jelas atau perlu ditanyakan, langsung bertanya kepada pengawas lomba."
+    ]
+  },
+  "soal": [
+    {
+      "no": 1,
+      "wacana": "Bacaan untuk menjawab soal nomor 1!\n\nPancasila sebagai Meja Statis dan Bintang Penuntun\nLatar sejarah kelahiran Pancasila tidak bisa dilepaskan dari kondisi kritis menjelang akhir pendudukan Jepang. Pada tahun 1945, posisi Jepang dalam Perang Pasifik makin terdesak. Sebagai upaya mempertahankan pengaruhnya di Indonesia, Jepang menjanjikan kemerdekaan dan membentuk BPUPKI (Badan Penyelidik Usaha-usaha Persiapan Kemerdekaan Indonesia).\nDalam sidang pertamanya (29 Mei – 1 Juni 1945), para pendiri bangsa tidak hanya sekadar merumuskan teks, tetapi menggali identitas bangsa. Ir. Soekarno dalam pidatonya tanggal 1 Juni 1945 menyebut dasar negara sebagai Philosophische Grondslag (fundamen filsafat). Ia menegaskan bahwa dasar negara haruslah kuat dan statis agar mampu menopang berdirinya negara, namun juga harus berfungsi sebagai Leitstar (Bintang Penuntun) yang dinamis, memberikan arah bagi bangsa Indonesia dalam mengarungi zaman yang terus berubah.\nPerdebatan dalam sidang tersebut mencerminkan pergulatan pemikiran antara golongan kebangsaan dan golongan religius. Namun, kesadaran akan nasib bersama sebagai bangsa yang terjajah mendorong mereka untuk mencari titik temu (Kalimatun Sawa), yang akhirnya melahirkan kesepakatan luhur demi persatuan nasional.",
+      "teks": "Berdasarkan bacaan di atas, mengapa Ir. Soekarno mengistilahkan dasar negara sebagai Philosophische Grondslag atau fundamen filsafat ...",
+      "opsi": {
+        "A": "Karena dasar negara merupakan peraturan hukum teknis yang mengatur jalannya birokrasi pemerintahan sehari-hari.",
+        "B": "Karena dasar negara harus digali dari nilai-nilai terdalam, jiwa, dan hasrat bangsa Indonesia yang merdeka untuk selamanya.",
+        "C": "Karena dasar negara adalah syarat formal yang diminta oleh pemerintah Jepang agar Indonesia segera diberi kemerdekaan.",
+        "D": "Karena dasar negara berfungsi sebagai alat untuk meniru sistem ideologi yang telah sukses diterapkan di negara-negara maju."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 2,
+      "wacana": "Bacaan untuk menjawab soal nomor 2 – 4\n\nJembatan Menuju Kesepakatan (Proses Perumusan)\nSetelah sidang pertama BPUPKI berakhir pada 1 Juni 1945, dasar negara Indonesia belum mencapai kesepakatan final secara yuridis. Terdapat perbedaan tajam antara golongan Kebangsaan (Nasionalis) dan golongan Islam mengenai bentuk hubungan antara agama dan negara. Untuk menjembatani hal ini, dibentuklah sebuah panitia kecil beranggotakan sembilan orang yang dikenal sebagai Panitia Sembilan.\nPanitia Sembilan bekerja di masa reses (istirahat) sidang BPUPKI. Anggota panitia ini merupakan representasi yang adil dari kedua kelompok yang berselisih. Dari hasil diskusi mendalam, pada tanggal 22 Juni 1945, mereka berhasil menyusun sebuah dokumen sejarah yang disebut Piagam Jakarta (Jakarta Charter).\nDi dalam Piagam Jakarta, rumusan Pancasila untuk pertama kalinya disusun secara sistematis dalam sebuah naskah resmi. Poin yang paling krusial adalah sila pertama yang berbunyi: \"Ketuhanan dengan kewajiban menjalankan syariat Islam bagi pemeluk-pemeluknya\". Rumusan ini merupakan \"titik temu\" atau kompromi politik agar Indonesia tetap bersatu sebagai negara merdeka, tanpa harus terpecah karena perbedaan pandangan ideologis.",
+      "teks": "Jika dilihat dari alur sejarahnya, mengapa naskah Piagam Jakarta sangat penting bagi proses penetapan Pancasila pada 18 Agustus 1945 ...",
+      "opsi": {
+        "A": "Karena Piagam Jakarta adalah dokumen yang langsung disahkan menjadi UUD tanpa perubahan sedikit pun.",
+        "B": "Karena tanpa Piagam Jakarta, para tokoh bangsa tidak memiliki bahan rujukan atau draf awal untuk menyusun Pembukaan UUD 1945.",
+        "C": "Karena Piagam Jakarta merupakan satu-satunya dokumen yang diakui oleh pihak Sekutu dan Belanda.",
+        "D": "Karena Piagam Jakarta merupakan bukti bahwa Indonesia adalah negara sekuler murni."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 3,
+      "wacana": "Bacaan untuk menjawab soal nomor 2 – 4\n\nJembatan Menuju Kesepakatan (Proses Perumusan)\nSetelah sidang pertama BPUPKI berakhir pada 1 Juni 1945, dasar negara Indonesia belum mencapai kesepakatan final secara yuridis. Terdapat perbedaan tajam antara golongan Kebangsaan (Nasionalis) dan golongan Islam mengenai bentuk hubungan antara agama dan negara. Untuk menjembatani hal ini, dibentuklah sebuah panitia kecil beranggotakan sembilan orang yang dikenal sebagai Panitia Sembilan.\nPanitia Sembilan bekerja di masa reses (istirahat) sidang BPUPKI. Anggota panitia ini merupakan representasi yang adil dari kedua kelompok yang berselisih. Dari hasil diskusi mendalam, pada tanggal 22 Juni 1945, mereka berhasil menyusun sebuah dokumen sejarah yang disebut Piagam Jakarta (Jakarta Charter).\nDi dalam Piagam Jakarta, rumusan Pancasila untuk pertama kalinya disusun secara sistematis dalam sebuah naskah resmi. Poin yang paling krusial adalah sila pertama yang berbunyi: \"Ketuhanan dengan kewajiban menjalankan syariat Islam bagi pemeluk-pemeluknya\". Rumusan ini merupakan \"titik temu\" atau kompromi politik agar Indonesia tetap bersatu sebagai negara merdeka, tanpa harus terpecah karena perbedaan pandangan ideologis.",
+      "teks": "Apa dampak sosiopolitik yang paling mungkin terjadi seandainya para tokoh Islam pada saat itu bersikap kaku dan menolak penghapusan \"tujuh kata\" dalam sila pertama?",
+      "opsi": {
+        "A": "Terjadi pemilihan umum ulang untuk menentukan dasar negara yang baru melalui pemungutan suara rakyat.",
+        "B": "Belanda akan membatalkan serangan militer karena melihat Indonesia sebagai negara yang kuat agamanya.",
+        "C": "Terancamnya integrasi nasional karena potensi pemisahan diri wilayah Indonesia Timur yang akan melemahkan kedaulatan NKRI.",
+        "D": "Jepang akan kembali mengambil alih kekuasaan karena Indonesia dianggap gagal menyusun konstitusi."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 4,
+      "teks": "Di sebuah sekolah, sering terjadi kasus perundungan (bullying) secara verbal di media sosial antar siswa. Sekolah telah memiliki aturan tertulis (norma hukum sekolah) tentang larangan bullying, namun kasus tetap terjadi. Langkah paling efektif berdasarkan konsep norma untuk mengatasi hal ini adalah ....",
+      "opsi": {
+        "A": "Menambah durasi jam pelajaran agar siswa tidak sempat bermain media sosial.",
+        "B": "Memberikan sanksi fisik yang berat agar siswa merasa takut secara permanen.",
+        "C": "Melaporkan seluruh siswa yang terlibat ke pihak kepolisian agar mendapatkan hukuman penjara.",
+        "D": "Memperkuat norma kesusilaan dan hati nurani siswa melalui pendidikan karakter agar muncul rasa bersalah dari dalam diri."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 5,
+      "wacana": "Bacaan untuk menjawab soal nomor 5\n\nDilema di Trotoar Kota\nPemerintah kota baru saja merevitalisasi trotoar di jalan protokol agar lebih luas, indah, dan ramah bagi pejalan kaki, termasuk penyandang disabilitas (tata ruang ini diatur dalam norma hukum daerah). Setiap pejalan kaki kini memiliki hak untuk berjalan dengan aman tanpa terganggu oleh kendaraan bermotor.\nNamun, dalam praktiknya, muncul persoalan baru. Beberapa pedagang kaki lima (PKL) mulai menggunakan sebagian area trotoar untuk berjualan. Mereka berargumen bahwa sebagai warga negara, mereka memiliki hak untuk mencari nafkah demi kelangsungan hidup. Di sisi lain, para pengendara motor sering kali naik ke trotoar saat terjadi kemacetan dengan alasan hak untuk sampai di tujuan tepat waktu.\nPara pejalan kaki merasa kewajiban warga negara lainnya untuk mematuhi aturan jalan tidak dijalankan. Sementara itu, petugas ketertiban kota terjepit di antara kewajiban menegakkan aturan (norma hukum) dan rasa kemanusiaan (norma kesusilaan) saat harus menertibkan pedagang kecil yang sedang mencari makan. Peristiwa ini menunjukkan bahwa penggunaan hak yang tanpa batas dan pengabaian kewajiban terhadap norma dapat menciptakan kekacauan di ruang publik.",
+      "teks": "Berdasarkan bacaan di atas, tindakan pengendara motor yang menggunakan trotoar untuk menghindari kemacetan merupakan bentuk pelanggaran norma karena ....",
+      "opsi": {
+        "A": "Pengendara memiliki hak mutlak untuk sampai tepat waktu melebihi hak pejalan kaki.",
+        "B": "Hak mencari jalan pintas adalah bagian dari kebebasan warga negara yang dijamin oleh konstitusi.",
+        "C": "Norma hukum daerah bersifat opsional dan boleh dilanggar dalam keadaan darurat seperti kemacetan.",
+        "D": "Pengendara mengutamakan hak pribadinya namun mengabaikan kewajiban hukum untuk menghormati hak pejalan kaki yang telah diatur oleh norma."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 6,
+      "wacana": "Bacaan untuk menjawab soal nomor 6\n\nUUD NRI 1945 sebagai Konstitusi yang Hidup\nUndang-Undang Dasar Negara Republik Indonesia Tahun 1945 merupakan hukum dasar tertulis yang menjadi landasan penyelenggaraan negara. Seiring dengan tuntutan reformasi tahun 1998, bangsa Indonesia menyadari bahwa naskah asli UUD 1945 mengandung beberapa kelemahan, seperti kekuasaan presiden yang terlalu dominan (executive heavy) dan adanya pasal-pasal yang multitafsir.\nUntuk memperbaiki sistem demokrasi, dilakukanlah amandemen (perubahan) secara bertahap sebanyak empat kali antara tahun 1999 hingga 2002. Dalam prosesnya, MPR menetapkan lima kesepakatan dasar agar arah perubahan tidak melenceng dari jati diri bangsa, yaitu:\n1. Tidak mengubah Pembukaan UUD NRI 1945.\n2. Tetap mempertahankan NKRI.\n3. Mempertegas sistem pemerintahan presidensial.\n4. Penjelasan UUD 1945 yang memuat hal-hal normatif dimasukkan ke dalam pasal-pasal.\n5. Melakukan perubahan dengan cara addendum (menyisipkan perubahan tanpa menghapus naskah asli).\nAmandemen ini bertujuan untuk menyempurnakan aturan dasar mengenai tatanan negara, kedaulatan rakyat, HAM, serta pembagian kekuasaan agar tercipta sistem checks and balances (saling mengawasi).",
+      "teks": "MPR sepakat untuk tidak mengubah Pembukaan UUD NRI 1945 dalam proses amandemen. Alasan fundamental yang mendasari keputusan ini jika dikaitkan dengan kedudukan Pancasila adalah ...",
+      "opsi": {
+        "A": "Pembukaan UUD 1945 memuat tujuan negara dan dasar negara (Pancasila) yang merupakan inti dari berdirinya NKRI.",
+        "B": "Mengubah Pembukaan akan membutuhkan waktu yang sangat lama dan biaya yang mahal.",
+        "C": "Naskah Pembukaan UUD 1945 dibuat oleh Jepang sehingga tidak boleh sembarangan diubah.",
+        "D": "Pembukaan UUD 1945 adalah bagian yang paling pendek sehingga dianggap tidak perlu diperbaiki."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 7,
+      "wacana": "Bacaan untuk menjawab soal nomor 7 - 11\n\n\"Indonesia: Mozaik Bangsa di Negara Kepulauan\"\nIndonesia adalah negara kepulauan terbesar di dunia yang secara yuridis ditegaskan dalam Pasal 25A UUD NRI 1945 sebagai sebuah negara kepulauan yang berciri Nusantara. Luas wilayahnya yang membentang dari Sabang sampai Merauke tidak hanya dipisahkan oleh lautan, tetapi justru disatukan oleh laut sebagai penghubung antar-pulau.\nSebagai Negara Kesatuan, Indonesia menganut prinsip desentralisasi (otonomi daerah). Hal ini dilakukan untuk memastikan bahwa setiap daerah dapat berkembang sesuai dengan karakteristik daerahnya, mulai dari kekayaan alam di wilayah pesisir hingga tradisi agraris di pegunungan. Keberagaman ini merupakan mozaik yang membentuk Persatuan dan Kesatuan bangsa.\nNamun, tantangan dalam mempertahankan persatuan muncul ketika muncul egosentrisme daerah (mengutamakan kepentingan daerah sendiri) atau konflik identitas. Mempertahankan NKRI bukan berarti menyeragamkan perbedaan, melainkan menyelaraskan keragaman tersebut sebagai kekuatan nasional demi mencapai cita-cita bersama.",
+      "teks": "Berdasarkan bacaan di atas, rumusan \"Negara Kepulauan yang berciri Nusantara\" dalam UUD NRI 1945 memberikan pemahaman baru tentang wilayah Indonesia, yaitu bahwa laut bagi bangsa Indonesia berfungsi sebagai....",
+      "opsi": {
+        "A": "Pembatas alami yang memisahkan kedaulatan antar-pulau agar tidak terjadi konflik.",
+        "B": "Wilayah bebas yang boleh dikelola oleh negara asing demi kemajuan ekonomi nasional.",
+        "C": "Satu-satunya sumber mata pencaharian yang wajib dikuasai oleh pemerintah pusat secara mutlak.",
+        "D": "Unsur utama pemersatu daratan yang mengintegrasikan ribuan pulau menjadi satu kesatuan wilayah."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 8,
+      "wacana": "Bacaan untuk menjawab soal nomor 7 - 11\n\n\"Indonesia: Mozaik Bangsa di Negara Kepulauan\"\nIndonesia adalah negara kepulauan terbesar di dunia yang secara yuridis ditegaskan dalam Pasal 25A UUD NRI 1945 sebagai sebuah negara kepulauan yang berciri Nusantara. Luas wilayahnya yang membentang dari Sabang sampai Merauke tidak hanya dipisahkan oleh lautan, tetapi justru disatukan oleh laut sebagai penghubung antar-pulau.\nSebagai Negara Kesatuan, Indonesia menganut prinsip desentralisasi (otonomi daerah). Hal ini dilakukan untuk memastikan bahwa setiap daerah dapat berkembang sesuai dengan karakteristik daerahnya, mulai dari kekayaan alam di wilayah pesisir hingga tradisi agraris di pegunungan. Keberagaman ini merupakan mozaik yang membentuk Persatuan dan Kesatuan bangsa.\nNamun, tantangan dalam mempertahankan persatuan muncul ketika muncul egosentrisme daerah (mengutamakan kepentingan daerah sendiri) atau konflik identitas. Mempertahankan NKRI bukan berarti menyeragamkan perbedaan, melainkan menyelaraskan keragaman tersebut sebagai kekuatan nasional demi mencapai cita-cita bersama.",
+      "teks": "Sesuai bacaan, Indonesia memilih bentuk Negara Kesatuan dengan sistem otonomi daerah. Jika dikaitkan dengan tujuan negara, mengapa sistem negara kesatuan dianggap lebih tepat bagi Indonesia daripada sistem negara bagian (federal) ....",
+      "opsi": {
+        "A": "Untuk memastikan standar pelayanan publik yang sama di seluruh wilayah namun tetap menghargai aspirasi lokal.",
+        "B": "Untuk mempermudah pemerintah dalam menyeragamkan seluruh karakteristik daerah agar menjadi satu jenis saja.",
+        "C": "Agar pemerintah pusat memiliki kekuasaan penuh untuk menghapus budaya daerah yang tidak populer.",
+        "D": "Agar setiap daerah kaya dapat memisahkan diri jika pemerintah pusat dianggap tidak adil."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 9,
+      "wacana": "Bacaan untuk menjawab soal nomor 7 - 11\n\n\"Indonesia: Mozaik Bangsa di Negara Kepulauan\"\nIndonesia adalah negara kepulauan terbesar di dunia yang secara yuridis ditegaskan dalam Pasal 25A UUD NRI 1945 sebagai sebuah negara kepulauan yang berciri Nusantara. Luas wilayahnya yang membentang dari Sabang sampai Merauke tidak hanya dipisahkan oleh lautan, tetapi justru disatukan oleh laut sebagai penghubung antar-pulau.\nSebagai Negara Kesatuan, Indonesia menganut prinsip desentralisasi (otonomi daerah). Hal ini dilakukan untuk memastikan bahwa setiap daerah dapat berkembang sesuai dengan karakteristik daerahnya, mulai dari kekayaan alam di wilayah pesisir hingga tradisi agraris di pegunungan. Keberagaman ini merupakan mozaik yang membentuk Persatuan dan Kesatuan bangsa.\nNamun, tantangan dalam mempertahankan persatuan muncul ketika muncul egosentrisme daerah (mengutamakan kepentingan daerah sendiri) atau konflik identitas. Mempertahankan NKRI bukan berarti menyeragamkan perbedaan, melainkan menyelaraskan keragaman tersebut sebagai kekuatan nasional demi mencapai cita-cita bersama.",
+      "teks": "Bacaan menyebutkan bahwa persatuan bangsa ibarat sebuah \"mozaik\". Makna filosofis yang paling tepat dari perumpamaan mozaik dalam konteks persatuan dan kesatuan bangsa Indonesia adalah ....",
+      "opsi": {
+        "A": "Keindahan dan kekuatan bangsa justru lahir dari kepingan-kepingan perbedaan yang disusun rapi dalam satu bingkai NKRI.",
+        "B": "Mozaik adalah simbol bahwa persatuan bangsa bersifat rapuh dan mudah pecah jika ditekan oleh pihak luar.",
+        "C": "Persatuan hanya bisa terjadi jika semua perbedaan warna dan bentuk dihilangkan menjadi satu warna saja.",
+        "D": "Setiap kepingan perbedaan harus berdiri sendiri-sendiri agar tidak merusak kepingan yang lain."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 10,
+      "wacana": "Bacaan untuk menjawab soal nomor 7 - 11\n\n\"Indonesia: Mozaik Bangsa di Negara Kepulauan\"\nIndonesia adalah negara kepulauan terbesar di dunia yang secara yuridis ditegaskan dalam Pasal 25A UUD NRI 1945 sebagai sebuah negara kepulauan yang berciri Nusantara. Luas wilayahnya yang membentang dari Sabang sampai Merauke tidak hanya dipisahkan oleh lautan, tetapi justru disatukan oleh laut sebagai penghubung antar-pulau.\nSebagai Negara Kesatuan, Indonesia menganut prinsip desentralisasi (otonomi daerah). Hal ini dilakukan untuk memastikan bahwa setiap daerah dapat berkembang sesuai dengan karakteristik daerahnya, mulai dari kekayaan alam di wilayah pesisir hingga tradisi agraris di pegunungan. Keberagaman ini merupakan mozaik yang membentuk Persatuan dan Kesatuan bangsa.\nNamun, tantangan dalam mempertahankan persatuan muncul ketika muncul egosentrisme daerah (mengutamakan kepentingan daerah sendiri) atau konflik identitas. Mempertahankan NKRI bukan berarti menyeragamkan perbedaan, melainkan menyelaraskan keragaman tersebut sebagai kekuatan nasional demi mencapai cita-cita bersama.",
+      "teks": "Karakteristik daerah (seperti pegunungan atau pesisir) sering kali menciptakan kebutuhan ekonomi yang berbeda. Cara terbaik untuk menyinergikan karakteristik daerah yang berbeda-beda tersebut dalam bingkai NKRI adalah ....",
+      "opsi": {
+        "A": "Membiarkan setiap daerah berkompetisi secara bebas untuk membuktikan daerah mana yang paling unggul.",
+        "B": "Mewajibkan daerah yang kurang produktif untuk mengikuti karakteristik daerah yang paling kaya.",
+        "C": "Membangun kerjasama antar-daerah yang saling melengkapi (simbiosis mutualisme) untuk memperkuat ketahanan ekonomi nasional.",
+        "D": "Menutup jalur perdagangan antar-daerah agar karakteristik asli setiap daerah tetap murni dan tidak tercampur."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 11,
+      "wacana": "Bacaan untuk menjawab soal nomor 7 - 11\n\n\"Indonesia: Mozaik Bangsa di Negara Kepulauan\"\nIndonesia adalah negara kepulauan terbesar di dunia yang secara yuridis ditegaskan dalam Pasal 25A UUD NRI 1945 sebagai sebuah negara kepulauan yang berciri Nusantara. Luas wilayahnya yang membentang dari Sabang sampai Merauke tidak hanya dipisahkan oleh lautan, tetapi justru disatukan oleh laut sebagai penghubung antar-pulau.\nSebagai Negara Kesatuan, Indonesia menganut prinsip desentralisasi (otonomi daerah). Hal ini dilakukan untuk memastikan bahwa setiap daerah dapat berkembang sesuai dengan karakteristik daerahnya, mulai dari kekayaan alam di wilayah pesisir hingga tradisi agraris di pegunungan. Keberagaman ini merupakan mozaik yang membentuk Persatuan dan Kesatuan bangsa.\nNamun, tantangan dalam mempertahankan persatuan muncul ketika muncul egosentrisme daerah (mengutamakan kepentingan daerah sendiri) atau konflik identitas. Mempertahankan NKRI bukan berarti menyeragamkan perbedaan, melainkan menyelaraskan keragaman tersebut sebagai kekuatan nasional demi mencapai cita-cita bersama.",
+      "teks": "Berdasarkan tantangan yang disebutkan dalam bacaan, tindakan nyata apa yang paling efektif dilakukan oleh seorang siswa kelas 7 untuk mempertahankan persatuan di tengah maraknya konflik identitas di media sosial ....",
+      "opsi": {
+        "A": "Membela daerahnya sendiri dengan cara merendahkan karakteristik daerah lain agar terlihat lebih hebat.",
+        "B": "Menghindari segala jenis berita tentang daerah lain agar tidak terpengaruh oleh perbedaan yang ada.",
+        "C": "Mengembangkan literasi digital dan aktif menyebarkan konten positif tentang keindahan keberagaman budaya di Indonesia.",
+        "D": "Melaporkan seluruh akun yang memiliki pendapat berbeda dengan pendapat pribadi kita kepada pihak berwajib."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 12,
+      "wacana": "Bacaan untuk menjawab soal nomor 12 - 13\n\nIndonesia, Simfoni Indah di Tengah Perbedaan\nIndonesia adalah laboratorium keberagaman terbesar di dunia. Dengan lebih dari 1.300 suku bangsa dan ratusan bahasa daerah, bangsa ini berdiri kokoh di atas fondasi Bhinneka Tunggal Ika. Keberagaman ini bukanlah hasil rekayasa, melainkan anugerah geografis sebagai negara kepulauan yang terletak di persimpangan jalan dunia.\nNamun, keberagaman ibarat pisau bermata dua. Di satu sisi, ia menjadi kekayaan bangsa yang tak ternilai, namun di sisi lain, ia menyimpan potensi konflik jika masyarakatnya terjebak dalam sikap etnosentrisme (menganggap budaya sendiri paling baik) atau primordialisme (ikatan kelompok yang berlebihan). Semboyan Bhinneka Tunggal Ika yang tertulis pada lambang Garuda Pancasila berfungsi sebagai pengikat agar perbedaan tidak menjadi pemecah, melainkan penyatu.\nMenjaga keberagaman bukan berarti menghilangkan identitas suku atau agama masing-masing, melainkan membangun kesadaran bahwa di atas kepentingan kelompok, terdapat kepentingan nasional yang jauh lebih besar. Persatuan Indonesia bukan tentang keseragaman, melainkan tentang harmoni dalam perbedaan.",
+      "teks": "Berdasarkan stimulus di atas, Indonesia memiliki tingkat keberagaman suku dan budaya yang sangat tinggi. Jika dikaitkan dengan kondisi geografis Indonesia sebagai negara kepulauan, manakah faktor utama yang paling logis menyebabkan munculnya ratusan suku bangsa yang berbeda tersebut ....",
+      "opsi": {
+        "A": "Adanya intervensi dari negara-negara penjajah yang sengaja membagi-bagi penduduk Indonesia ke dalam kelompok kecil agar mudah diatur.",
+        "B": "Kondisi pulau-pulau yang terpisah oleh laut menyebabkan isolasi geografis, sehingga setiap kelompok masyarakat mengembangkan adat, bahasa, dan kebiasaannya sendiri secara mandiri.",
+        "C": "Keputusan kolektif para pendiri bangsa pada masa lalu untuk menciptakan banyak identitas agar Indonesia terlihat unik di mata internasional.",
+        "D": "Adanya perbedaan akses teknologi antar pulau yang menyebabkan penduduk di pulau terpencil menolak untuk berkomunikasi dengan pulau lainnya."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 13,
+      "wacana": "Bacaan untuk menjawab soal nomor 12 - 13\n\nIndonesia, Simfoni Indah di Tengah Perbedaan\nIndonesia adalah laboratorium keberagaman terbesar di dunia. Dengan lebih dari 1.300 suku bangsa dan ratusan bahasa daerah, bangsa ini berdiri kokoh di atas fondasi Bhinneka Tunggal Ika. Keberagaman ini bukanlah hasil rekayasa, melainkan anugerah geografis sebagai negara kepulauan yang terletak di persimpangan jalan dunia.\nNamun, keberagaman ibarat pisau bermata dua. Di satu sisi, ia menjadi kekayaan bangsa yang tak ternilai, namun di sisi lain, ia menyimpan potensi konflik jika masyarakatnya terjebak dalam sikap etnosentrisme (menganggap budaya sendiri paling baik) atau primordialisme (ikatan kelompok yang berlebihan). Semboyan Bhinneka Tunggal Ika yang tertulis pada lambang Garuda Pancasila berfungsi sebagai pengikat agar perbedaan tidak menjadi pemecah, melainkan penyatu.\nMenjaga keberagaman bukan berarti menghilangkan identitas suku atau agama masing-masing, melainkan membangun kesadaran bahwa di atas kepentingan kelompok, terdapat kepentingan nasional yang jauh lebih besar. Persatuan Indonesia bukan tentang keseragaman, melainkan tentang harmoni dalam perbedaan.",
+      "teks": "Semboyan \"Bhinneka Tunggal Ika\" diletakkan pada pita yang dicengkeram kuat oleh kaki Burung Garuda. Jika dikaitkan dengan upaya mempertahankan kesatuan di tengah risiko konflik sosial (seperti etnosentrisme), manakah analisis yang paling tepat mengenai makna \"mencengkeram kuat\" tersebut ....",
+      "opsi": {
+        "A": "Menunjukkan bahwa negara memiliki kekuatan militer yang sangat besar untuk memaksa setiap warga negara menanggalkan identitas kesukuannya.",
+        "B": "Simbol bahwa keberagaman adalah beban yang berat bagi bangsa Indonesia sehingga harus dipegang erat agar tidak jatuh dan hancur.",
+        "C": "Menandakan komitmen dan tekad yang kuat dari seluruh elemen bangsa untuk tetap memegang teguh persatuan di atas segala perbedaan yang ada.",
+        "D": "Sebagai peringatan bahwa perbedaan hanya boleh ada di tingkat bawah (rakyat), sementara pemerintah di tingkat pusat harus selalu seragam dan satu suara."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 14,
+      "wacana": "Bacaan untuk menjawab soal nomor 14 - 17\n\n\"Kampung Adat yang Berbisik dalam Modernitas\"\nDesa Wisata Sukamaju dikenal memiliki lingkungan alam yang asri dengan sungai yang jernih dan hutan larangan yang terjaga. Masyarakatnya sangat memegang teguh kearifan lokal, seperti tradisi \"Mapag Sri\" (syukuran panen) dan seni pertunjukan angklung. Selain itu, desa ini memiliki kuliner khas berupa \"Nasi Liwet Rempah\" yang bahan-bahannya diambil langsung dari kebun warga.\nNamun, seiring banyaknya wisatawan yang datang, muncul tumpukan sampah plastik di pinggir sungai. Beberapa remaja desa juga mulai lebih sering mendengarkan musik modern daripada berlatih angklung. Wisatawan pun lebih banyak mencari makanan cepat saji (franchise) yang mulai masuk ke area desa daripada mencoba Nasi Liwet khas daerah tersebut. Pemerintah daerah kini berusaha mengajak generasi muda untuk kembali mencintai dan mempromosikan potensi lokal mereka agar tidak hilang ditelan zaman.",
+      "teks": "Berdasarkan stimulus, keberadaan \"Hutan Larangan\" di Desa Sukamaju bukan sekadar area pepohonan, melainkan bentuk pengenalan lingkungan yang mendalam oleh warga lokal. Analisislah fungsi utama dari adanya aturan hutan larangan tersebut bagi kelangsungan hidup warga ....",
+      "opsi": {
+        "A": "Sebagai tempat wisata premium yang hanya boleh dimasuki oleh wisatawan yang membayar mahal.",
+        "B": "Untuk menjaga ketersediaan sumber air dan keseimbangan ekosistem yang menopang pertanian warga desa.",
+        "C": "Sebagai lahan cadangan yang akan dijual saat desa membutuhkan biaya untuk pembangunan infrastruktur.",
+        "D": "Untuk membatasi gerak warga agar tidak bisa memanfaatkan hasil alam secara bebas."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 15,
+      "wacana": "Bacaan untuk menjawab soal nomor 14 - 17\n\n\"Kampung Adat yang Berbisik dalam Modernitas\"\nDesa Wisata Sukamaju dikenal memiliki lingkungan alam yang asri dengan sungai yang jernih dan hutan larangan yang terjaga. Masyarakatnya sangat memegang teguh kearifan lokal, seperti tradisi \"Mapag Sri\" (syukuran panen) dan seni pertunjukan angklung. Selain itu, desa ini memiliki kuliner khas berupa \"Nasi Liwet Rempah\" yang bahan-bahannya diambil langsung dari kebun warga.\nNamun, seiring banyaknya wisatawan yang datang, muncul tumpukan sampah plastik di pinggir sungai. Beberapa remaja desa juga mulai lebih sering mendengarkan musik modern daripada berlatih angklung. Wisatawan pun lebih banyak mencari makanan cepat saji (franchise) yang mulai masuk ke area desa daripada mencoba Nasi Liwet khas daerah tersebut. Pemerintah daerah kini berusaha mengajak generasi muda untuk kembali mencintai dan mempromosikan potensi lokal mereka agar tidak hilang ditelan zaman.",
+      "teks": "Perubahan perilaku remaja desa yang lebih memilih musik modern dibandingkan angklung dapat mengancam keberadaan budaya lokal. Tindakan yang paling tepat dan kreatif bagi remaja setempat untuk tetap menghargai budaya lokal di era modern adalah ....",
+      "opsi": {
+        "A": "Melarang total masuknya musik modern dan gadget ke dalam lingkungan desa agar angklung tetap lestari.",
+        "B": "Menjual alat musik angklung ke museum agar tetap aman dan tidak rusak dimakan usia.",
+        "C": "Mengkolaborasikan musik modern dengan nada angklung dalam konten kreatif di media sosial agar menarik minat generasi muda.",
+        "D": "Hanya memainkan angklung saat ada kunjungan pejabat pemerintah sebagai bentuk formalitas saja."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 16,
+      "wacana": "Bacaan untuk menjawab soal nomor 14 - 17\n\n\"Kampung Adat yang Berbisik dalam Modernitas\"\nDesa Wisata Sukamaju dikenal memiliki lingkungan alam yang asri dengan sungai yang jernih dan hutan larangan yang terjaga. Masyarakatnya sangat memegang teguh kearifan lokal, seperti tradisi \"Mapag Sri\" (syukuran panen) dan seni pertunjukan angklung. Selain itu, desa ini memiliki kuliner khas berupa \"Nasi Liwet Rempah\" yang bahan-bahannya diambil langsung dari kebun warga.\nNamun, seiring banyaknya wisatawan yang datang, muncul tumpukan sampah plastik di pinggir sungai. Beberapa remaja desa juga mulai lebih sering mendengarkan musik modern daripada berlatih angklung. Wisatawan pun lebih banyak mencari makanan cepat saji (franchise) yang mulai masuk ke area desa daripada mencoba Nasi Liwet khas daerah tersebut. Pemerintah daerah kini berusaha mengajak generasi muda untuk kembali mencintai dan mempromosikan potensi lokal mereka agar tidak hilang ditelan zaman.",
+      "teks": "Wisatawan cenderung memilih makanan cepat saji dibandingkan \"Nasi Liwet Rempah\". Manakah argumen yang paling kuat untuk meyakinkan wisatawan agar menghargai dan memilih makanan lokal tersebut ....",
+      "opsi": {
+        "A": "Makanan lokal harganya jauh lebih murah sehingga wisatawan bisa menghemat biaya perjalanan.",
+        "B": "Makanan lokal menggunakan bahan organik segar dari lingkungan sekitar dan merupakan wujud apresiasi terhadap identitas serta ekonomi petani desa.",
+        "C": "Makanan cepat saji dari luar daerah dianggap ilegal dan dilarang dikonsumsi di area desa wisata.",
+        "D": "Nasi liwet memiliki rasa yang sama persis dengan makanan cepat saji sehingga tidak ada bedanya."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 17,
+      "wacana": "Bacaan untuk menjawab soal nomor 14 - 17\n\n\"Kampung Adat yang Berbisik dalam Modernitas\"\nDesa Wisata Sukamaju dikenal memiliki lingkungan alam yang asri dengan sungai yang jernih dan hutan larangan yang terjaga. Masyarakatnya sangat memegang teguh kearifan lokal, seperti tradisi \"Mapag Sri\" (syukuran panen) dan seni pertunjukan angklung. Selain itu, desa ini memiliki kuliner khas berupa \"Nasi Liwet Rempah\" yang bahan-bahannya diambil langsung dari kebun warga.\nNamun, seiring banyaknya wisatawan yang datang, muncul tumpukan sampah plastik di pinggir sungai. Beberapa remaja desa juga mulai lebih sering mendengarkan musik modern daripada berlatih angklung. Wisatawan pun lebih banyak mencari makanan cepat saji (franchise) yang mulai masuk ke area desa daripada mencoba Nasi Liwet khas daerah tersebut. Pemerintah daerah kini berusaha mengajak generasi muda untuk kembali mencintai dan mempromosikan potensi lokal mereka agar tidak hilang ditelan zaman.",
+      "teks": "Munculnya masalah sampah plastik di sungai Desa Sukamaju menunjukkan penurunan apresiasi terhadap lingkungan. Sebagai siswa yang tinggal di daerah tersebut, sintesis langkah yang paling efektif untuk memecahkan masalah lingkungan sekaligus mempromosikan budaya adalah ....",
+      "opsi": {
+        "A": "Membuat gerakan \"Sabtu Bersih\" sambil mengenakan atribut budaya lokal agar wisatawan merasa malu jika membuang sampah.",
+        "B": "Menutup desa dari wisatawan agar lingkungan kembali bersih tanpa ada gangguan orang luar.",
+        "C": "Membiarkan sampah menumpuk agar pemerintah pusat segera turun tangan memberikan bantuan dana.",
+        "D": "Membuang sampah plastik ke dalam hutan larangan agar tidak terlihat oleh wisatawan yang datang."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 18,
+      "wacana": "Bacaan untuk menjawab soal nomor 18 - 20\n\n\"Revitalisasi Taman Baca Masyarakat (TBM) Pelangi\"\nDi sebuah lingkungan RT, terdapat sebuah Taman Baca Masyarakat (TBM) yang kondisinya sudah rusak dan terbengkalai. Menyadari pentingnya literasi, Pak RT mengajak warga untuk memperbaikinya. Namun, muncul beberapa tantangan: sebagian warga merasa terlalu sibuk dengan pekerjaan kantor, sementara kelompok remaja lebih suka bermain game online di rumah masing-masing daripada membantu kerja bakti fisik.\nMelihat hal tersebut, Pak RT mengubah strategi. Ia tidak hanya meminta bantuan tenaga fisik, tetapi membuka kesempatan bagi warga untuk menyumbang buku bekas, dana, hingga keahlian desain bagi para remaja untuk menghias dinding TBM. Akhirnya, warga yang sibuk tetap berkontribusi lewat dana, para ibu menyediakan konsumsi, dan para remaja sangat antusias menggambar mural di TBM tersebut. Dalam waktu singkat, TBM kembali rapi dan menjadi tempat berkumpul yang menyenangkan bagi seluruh warga.",
+      "teks": "Berdasarkan stimulus di atas, kunci keberhasilan Pak RT dalam menumbuhkan kembali semangat gotong royong di tengah masyarakat yang heterogen (beraneka ragam kesibukan) adalah ....",
+      "opsi": {
+        "A": "Mengganti seluruh tenaga warga dengan tenaga tukang profesional agar warga tidak perlu merasa repot.",
+        "B": "Memberikan sanksi denda yang berat bagi warga yang tidak hadir saat kerja bakti fisik agar semua merasa takut.",
+        "C": "Memaksa kelompok remaja untuk meninggalkan hobinya dan fokus pada pekerjaan kasar sebagai bentuk hukuman.",
+        "D": "Memahami potensi dan keterbatasan setiap warga sehingga setiap orang dapat berkontribusi sesuai dengan kemampuan dan keahliannya masing-masing."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 19,
+      "wacana": "Bacaan untuk menjawab soal nomor 18 - 20\n\n\"Revitalisasi Taman Baca Masyarakat (TBM) Pelangi\"\nDi sebuah lingkungan RT, terdapat sebuah Taman Baca Masyarakat (TBM) yang kondisinya sudah rusak dan terbengkalai. Menyadari pentingnya literasi, Pak RT mengajak warga untuk memperbaikinya. Namun, muncul beberapa tantangan: sebagian warga merasa terlalu sibuk dengan pekerjaan kantor, sementara kelompok remaja lebih suka bermain game online di rumah masing-masing daripada membantu kerja bakti fisik.\nMelihat hal tersebut, Pak RT mengubah strategi. Ia tidak hanya meminta bantuan tenaga fisik, tetapi membuka kesempatan bagi warga untuk menyumbang buku bekas, dana, hingga keahlian desain bagi para remaja untuk menghias dinding TBM. Akhirnya, warga yang sibuk tetap berkontribusi lewat dana, para ibu menyediakan konsumsi, dan para remaja sangat antusias menggambar mural di TBM tersebut. Dalam waktu singkat, TBM kembali rapi dan menjadi tempat berkumpul yang menyenangkan bagi seluruh warga.",
+      "teks": "Keberhasilan warga dalam memperbaiki TBM Pelangi menunjukkan nilai penting gotong royong yang melampaui sekadar selesainya pekerjaan. Manakah analisis yang paling tepat mengenai nilai tersebut ....",
+      "opsi": {
+        "A": "Gotong royong memperkuat ikatan solidaritas sosial dan menumbuhkan rasa memiliki (sense of belonging) warga terhadap fasilitas umum yang ada.",
+        "B": "Gotong royong terbukti mampu meminimalkan pengeluaran kas RT karena semua tenaga kerja didapatkan secara gratis.",
+        "C": "Gotong royong menjadi sarana bagi warga yang kaya untuk memamerkan jumlah sumbangannya kepada warga yang kurang mampu.",
+        "D": "Gotong royong memastikan bahwa pemerintah pusat tidak perlu lagi memberikan bantuan pembangunan ke desa tersebut."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 20,
+      "wacana": "Bacaan untuk menjawab soal nomor 18 - 20\n\n\"Revitalisasi Taman Baca Masyarakat (TBM) Pelangi\"\nDi sebuah lingkungan RT, terdapat sebuah Taman Baca Masyarakat (TBM) yang kondisinya sudah rusak dan terbengkalai. Menyadari pentingnya literasi, Pak RT mengajak warga untuk memperbaikinya. Namun, muncul beberapa tantangan: sebagian warga merasa terlalu sibuk dengan pekerjaan kantor, sementara kelompok remaja lebih suka bermain game online di rumah masing-masing daripada membantu kerja bakti fisik.\nMelihat hal tersebut, Pak RT mengubah strategi. Ia tidak hanya meminta bantuan tenaga fisik, tetapi membuka kesempatan bagi warga untuk menyumbang buku bekas, dana, hingga keahlian desain bagi para remaja untuk menghias dinding TBM. Akhirnya, warga yang sibuk tetap berkontribusi lewat dana, para ibu menyediakan konsumsi, dan para remaja sangat antusias menggambar mural di TBM tersebut. Dalam waktu singkat, TBM kembali rapi dan menjadi tempat berkumpul yang menyenangkan bagi seluruh warga.",
+      "teks": "Jika kamu adalah salah satu remaja di lingkungan tersebut yang memiliki keahlian dalam bidang teknologi informasi, bentuk penerapan kerja sama kreatif apa yang paling tepat untuk mendukung keberlanjutan TBM Pelangi setelah bangunannya selesai diperbaiki ....",
+      "opsi": {
+        "A": "Menjual buku-buku yang ada di TBM secara online agar mendapatkan keuntungan pribadi.",
+        "B": "Membuat aturan yang melarang warga lain masuk ke TBM jika tidak bisa mengoperasikan komputer.",
+        "C": "Membiarkan TBM tersebut dan kembali fokus bermain game online karena tugas menghias dinding sudah selesai.",
+        "D": "Membuat sistem pendataan buku digital atau mempromosikan kegiatan TBM melalui media sosial agar jangkauan manfaatnya lebih luas."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 21,
+      "wacana": "Bacaan untuk menjawab soal nomor 21\n\nDalam sidang BPUPKI dan PPKI, para tokoh pendiri bangsa menyepakati bahwa Pancasila adalah Philosophische Grondslag (dasar filsafat) dan Weltanschauung (pandangan dunia). Sebagai dasar filsafat, Pancasila bersifat tetap dan menjadi landasan bagi penyusunan UUD NRI Tahun 1945 serta seluruh peraturan perundang-undangan di bawahnya.",
+      "teks": "Apabila terdapat sebuah Undang-Undang yang baru disahkan oleh DPR, namun isinya terbukti bertentangan dengan nilai-nilai Pancasila, berdasarkan kedudukan Pancasila sebagai Sumber dari Segala Sumber Hukum, maka konsekuensi hukum yang paling tepat adalah ....",
+      "opsi": {
+        "A": "Undang-Undang tersebut harus dibatalkan atau direvisi karena tidak memiliki landasan legalitas yang sah di atas dasar negara.",
+        "B": "Undang-Undang tersebut tetap berlaku sampai ada pemilihan umum berikutnya.",
+        "C": "Nilai Pancasila yang harus menyesuaikan diri dengan isi Undang-Undang yang baru tersebut agar tidak kaku.",
+        "D": "DPR harus dibubarkan karena telah gagal memahami keinginan rakyat yang tercermin dalam Pancasila."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 22,
+      "teks": "Pancasila sebagai Dasar Negara sering diibaratkan sebagai fondasi sebuah bangunan, sedangkan Pancasila sebagai Pandangan Hidup (Way of Life) diibaratkan sebagai kompas atau petunjuk arah bagi warga negara dalam bersikap sehari-hari.\nBerdasarkan bacaan tersebut, seorang pejabat negara tertangkap melakukan tindakan korupsi yang merugikan keuangan negara. Jika dianalisis secara mendalam, pejabat tersebut telah melakukan pelanggaran ganda terhadap kedudukan Pancasila, yaitu ....",
+      "opsi": {
+        "A": "Melanggar tata tertib kantor dan melanggar janji kepada keluarga.",
+        "B": "Melanggar dasar negara karena merusak sistem keadilan yang dibangun hukum, serta melanggar pandangan hidup karena kehilangan moralitas jujur dalam perilakunya.",
+        "C": "Hanya melanggar hukum pidana saja, sedangkan hubungannya dengan Pancasila tidak ada kaitannya karena itu masalah pribadi.",
+        "D": "Melanggar hak asasi manusia untuk menjadi kaya namun menaati Pancasila sebagai formalitas jabatan."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 23,
+      "teks": "Di era digital, muncul fenomena \"Polarisasi\" di media sosial di mana masyarakat terbelah menjadi kelompok-kelompok yang saling membenci karena perbedaan pilihan politik. Berdasarkan pemahamanmu tentang fungsi Pancasila, tindakan mana yang paling mencerminkan kesadaran akan pentingnya Pancasila dalam menghadapi situasi tersebut ....",
+      "opsi": {
+        "A": "Berhenti menggunakan media sosial sama sekali agar tidak terpapar perbedaan pendapat.",
+        "B": "Menggunakan media sosial untuk menyerang kelompok yang memiliki pandangan berbeda demi membela ideologi sendiri.",
+        "C": "Meminta pemerintah untuk mematikan jaringan internet nasional agar perdebatan antar warga negara berhenti secara paksa.",
+        "D": "Mengedepankan nilai musyawarah dan menyaring informasi berlandaskan etika kemanusiaan agar media sosial menjadi ruang persatuan, bukan perpecahan."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 24,
+      "wacana": "Bacaan untuk menjawab soal nomor 24 - 29\n\n\"Konstitusi sebagai Kemudi Negara\"\nUndang-Undang Dasar Negara Republik Indonesia Tahun 1945 (UUD NRI 1945) adalah hukum dasar tertulis yang menduduki posisi tertinggi dalam hierarki hukum di Indonesia. Pembukaan UUD NRI 1945 mengandung pokok-pokok pikiran yang merupakan pancaran dari nilai-nilai Pancasila. Pokok pikiran ini mencakup persatuan, keadilan sosial, kedaulatan rakyat, dan ketuhanan.\nSebagai hukum dasar, UUD NRI 1945 menjadi acuan bagi seluruh Peraturan Perundang-undangan di bawahnya. Artinya, tidak boleh ada satu pun pasal dalam Undang-Undang, Peraturan Pemerintah, hingga Peraturan Daerah yang bertentangan dengan semangat UUD NRI 1945. Namun, kesaktian konstitusi tidak hanya terletak pada teksnya yang tertulis, melainkan pada sejauh mana warga negara dan penyelenggara negara mau melaksanakan dan mempertahankan nilai-nilainya dalam kehidupan berbangsa agar tujuan negara yaitu melindungi segenap bangsa dan memajukan kesejahteraan umum dapat tercapai.",
+      "teks": "Pembukaan UUD NRI 1945 terdiri dari empat alinea yang memiliki makna mendalam. Jika dikaitkan dengan kedudukannya sebagai Staatsfundamentalnorm (Pokok Kaidah Fundamental Negara), mengapa bagian Pembukaan tidak dapat diubah oleh siapa pun, termasuk MPR hasil pemilu ....",
+      "opsi": {
+        "A": "Karena mengubah Pembukaan sama saja dengan membubarkan negara Proklamasi 17 Agustus 1945, sebab di dalamnya terkandung dasar negara dan tujuan negara.",
+        "B": "Karena teks Pembukaan menggunakan bahasa Indonesia lama yang sulit untuk diterjemahkan ke dalam bahasa modern.",
+        "C": "Karena MPR hanya memiliki kewenangan untuk mengubah bagian penjelasan, bukan bagian Pembukaan atau Batang Tubuh.",
+        "D": "Karena Pembukaan UUD NRI 1945 merupakan pemberian dari pemerintah Jepang yang harus dihormati sebagai dokumen sejarah."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 25,
+      "wacana": "Bacaan untuk menjawab soal nomor 24 - 29\n\n\"Konstitusi sebagai Kemudi Negara\"\nUndang-Undang Dasar Negara Republik Indonesia Tahun 1945 (UUD NRI 1945) adalah hukum dasar tertulis yang menduduki posisi tertinggi dalam hierarki hukum di Indonesia. Pembukaan UUD NRI 1945 mengandung pokok-pokok pikiran yang merupakan pancaran dari nilai-nilai Pancasila. Pokok pikiran ini mencakup persatuan, keadilan sosial, kedaulatan rakyat, dan ketuhanan.\nSebagai hukum dasar, UUD NRI 1945 menjadi acuan bagi seluruh Peraturan Perundang-undangan di bawahnya. Artinya, tidak boleh ada satu pun pasal dalam Undang-Undang, Peraturan Pemerintah, hingga Peraturan Daerah yang bertentangan dengan semangat UUD NRI 1945. Namun, kesaktian konstitusi tidak hanya terletak pada teksnya yang tertulis, melainkan pada sejauh mana warga negara dan penyelenggara negara mau melaksanakan dan mempertahankan nilai-nilainya dalam kehidupan berbangsa agar tujuan negara yaitu melindungi segenap bangsa dan memajukan kesejahteraan umum dapat tercapai.",
+      "teks": "Dalam sistem hukum nasional, terdapat prinsip Lex Superior Derogat Legi Inferiori (hukum yang lebih tinggi mengesampingkan hukum yang lebih rendah). Berdasarkan prinsip ini, apabila pemerintah daerah mengeluarkan Peraturan Daerah (Perda) yang melarang kebebasan beragama, tindakan hukum yang paling tepat sesuai hierarki hukum adalah ....",
+      "opsi": {
+        "A": "Perda tersebut tetap berlaku karena setiap daerah memiliki otonomi khusus untuk mengatur wilayahnya sendiri.",
+        "B": "Masyarakat diminta untuk mengabaikan UUD NRI 1945 dan mengikuti Perda agar suasana daerah tetap kondusif.",
+        "C": "Pemerintah pusat harus segera mengubah UUD NRI 1945 agar selaras dengan tuntutan Perda di daerah tersebut.",
+        "D": "Perda tersebut harus dibatalkan melalui judicial review karena bertentangan dengan Pasal 29 UUD NRI 1945 yang kedudukannya lebih tinggi."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 26,
+      "wacana": "Bacaan untuk menjawab soal nomor 24 - 29\n\n\"Konstitusi sebagai Kemudi Negara\"\nUndang-Undang Dasar Negara Republik Indonesia Tahun 1945 (UUD NRI 1945) adalah hukum dasar tertulis yang menduduki posisi tertinggi dalam hierarki hukum di Indonesia. Pembukaan UUD NRI 1945 mengandung pokok-pokok pikiran yang merupakan pancaran dari nilai-nilai Pancasila. Pokok pikiran ini mencakup persatuan, keadilan sosial, kedaulatan rakyat, dan ketuhanan.\nSebagai hukum dasar, UUD NRI 1945 menjadi acuan bagi seluruh Peraturan Perundang-undangan di bawahnya. Artinya, tidak boleh ada satu pun pasal dalam Undang-Undang, Peraturan Pemerintah, hingga Peraturan Daerah yang bertentangan dengan semangat UUD NRI 1945. Namun, kesaktian konstitusi tidak hanya terletak pada teksnya yang tertulis, melainkan pada sejauh mana warga negara dan penyelenggara negara mau melaksanakan dan mempertahankan nilai-nilainya dalam kehidupan berbangsa agar tujuan negara yaitu melindungi segenap bangsa dan memajukan kesejahteraan umum dapat tercapai.",
+      "teks": "Mempertahankan UUD NRI 1945 di era globalisasi bukan hanya tugas militer, melainkan seluruh warga negara. Sebagai siswa kelas 8, manakah bentuk tindakan nyata yang paling tepat dalam mempertahankan konstitusi di lingkungan sekolah ....",
+      "opsi": {
+        "A": "Menghafal seluruh pasal dalam UUD NRI 1945 agar mendapatkan nilai tertinggi saat ujian pendidikan pancasila.",
+        "B": "Mengusulkan amandemen UUD NRI 1945 kepada kepala sekolah jika ada aturan sekolah yang dirasa tidak adil.",
+        "C": "Mempraktikkan budaya demokrasi dalam pemilihan ketua OSIS dan menghargai hak asasi teman tanpa membedakan latar belakang.",
+        "D": "Melarang teman-teman untuk mempelajari kebudayaan asing karena dianggap dapat melemahkan semangat nasionalisme."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 27,
+      "wacana": "Bacaan untuk menjawab soal nomor 24 - 29\n\n\"Konstitusi sebagai Kemudi Negara\"\nUndang-Undang Dasar Negara Republik Indonesia Tahun 1945 (UUD NRI 1945) adalah hukum dasar tertulis yang menduduki posisi tertinggi dalam hierarki hukum di Indonesia. Pembukaan UUD NRI 1945 mengandung pokok-pokok pikiran yang merupakan pancaran dari nilai-nilai Pancasila. Pokok pikiran ini mencakup persatuan, keadilan sosial, kedaulatan rakyat, dan ketuhanan.\nSebagai hukum dasar, UUD NRI 1945 menjadi acuan bagi seluruh Peraturan Perundang-undangan di bawahnya. Artinya, tidak boleh ada satu pun pasal dalam Undang-Undang, Peraturan Pemerintah, hingga Peraturan Daerah yang bertentangan dengan semangat UUD NRI 1945. Namun, kesaktian konstitusi tidak hanya terletak pada teksnya yang tertulis, melainkan pada sejauh mana warga negara dan penyelenggara negara mau melaksanakan dan mempertahankan nilai-nilainya dalam kehidupan berbangsa agar tujuan negara yaitu melindungi segenap bangsa dan memajukan kesejahteraan umum dapat tercapai.",
+      "teks": "Perhatikan urutan hierarki hukum di Indonesia. Apabila pemerintah daerah mengeluarkan sebuah Peraturan Daerah (Perda) yang mewajibkan pungutan biaya tambahan bagi siswa sekolah negeri, padahal dalam Undang-Undang Sistem Pendidikan Nasional disebutkan bahwa pendidikan dasar tidak dipungut biaya, maka tindakan hukum yang paling tepat adalah ....",
+      "opsi": {
+        "A": "Perda tersebut dinyatakan batal demi hukum karena bertentangan dengan Undang-Undang yang secara hierarki kedudukannya lebih tinggi.",
+        "B": "Perda tersebut tetap berlaku karena daerah memiliki otonomi untuk mencari sumber pendapatan sendiri.",
+        "C": "Masyarakat harus tetap membayar sambil menunggu Undang-Undang tersebut diubah agar menyesuaikan dengan Perda.",
+        "D": "Undang-Undang Sistem Pendidikan Nasional harus dicabut karena tidak sesuai dengan kebutuhan ekonomi daerah saat ini."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 28,
+      "wacana": "Bacaan untuk menjawab soal nomor 24 - 29\n\n\"Konstitusi sebagai Kemudi Negara\"\nUndang-Undang Dasar Negara Republik Indonesia Tahun 1945 (UUD NRI 1945) adalah hukum dasar tertulis yang menduduki posisi tertinggi dalam hierarki hukum di Indonesia. Pembukaan UUD NRI 1945 mengandung pokok-pokok pikiran yang merupakan pancaran dari nilai-nilai Pancasila. Pokok pikiran ini mencakup persatuan, keadilan sosial, kedaulatan rakyat, dan ketuhanan.\nSebagai hukum dasar, UUD NRI 1945 menjadi acuan bagi seluruh Peraturan Perundang-undangan di bawahnya. Artinya, tidak boleh ada satu pun pasal dalam Undang-Undang, Peraturan Pemerintah, hingga Peraturan Daerah yang bertentangan dengan semangat UUD NRI 1945. Namun, kesaktian konstitusi tidak hanya terletak pada teksnya yang tertulis, melainkan pada sejauh mana warga negara dan penyelenggara negara mau melaksanakan dan mempertahankan nilai-nilainya dalam kehidupan berbangsa agar tujuan negara yaitu melindungi segenap bangsa dan memajukan kesejahteraan umum dapat tercapai.",
+      "teks": "Dalam proses penyusunan Undang-Undang (UU), draf rancangan harus dibahas bersama antara DPR dan Presiden untuk mendapatkan persetujuan bersama. Mengapa proses pembahasan bersama ini sangat krusial dalam sistem demokrasi di Indonesia ....",
+      "opsi": {
+        "A": "Agar Presiden dapat memaksakan kehendaknya tanpa perlu mendengarkan pendapat dari anggota DPR.",
+        "B": "Untuk memastikan adanya prinsip checks and balances (saling mengawasi) sehingga UU yang dihasilkan tidak bersifat otoriter dan tetap berpihak pada kepentingan rakyat.",
+        "C": "Agar proses pembuatan hukum menjadi sangat lama sehingga masyarakat lupa dengan isu yang sedang dibahas.",
+        "D": "Untuk mempermudah DPR dalam mengambil alih seluruh tugas eksekutif yang dijalankan oleh Presiden."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 29,
+      "wacana": "Bacaan untuk menjawab soal nomor 24 - 29\n\n\"Konstitusi sebagai Kemudi Negara\"\nUndang-Undang Dasar Negara Republik Indonesia Tahun 1945 (UUD NRI 1945) adalah hukum dasar tertulis yang menduduki posisi tertinggi dalam hierarki hukum di Indonesia. Pembukaan UUD NRI 1945 mengandung pokok-pokok pikiran yang merupakan pancaran dari nilai-nilai Pancasila. Pokok pikiran ini mencakup persatuan, keadilan sosial, kedaulatan rakyat, dan ketuhanan.\nSebagai hukum dasar, UUD NRI 1945 menjadi acuan bagi seluruh Peraturan Perundang-undangan di bawahnya. Artinya, tidak boleh ada satu pun pasal dalam Undang-Undang, Peraturan Pemerintah, hingga Peraturan Daerah yang bertentangan dengan semangat UUD NRI 1945. Namun, kesaktian konstitusi tidak hanya terletak pada teksnya yang tertulis, melainkan pada sejauh mana warga negara dan penyelenggara negara mau melaksanakan dan mempertahankan nilai-nilainya dalam kehidupan berbangsa agar tujuan negara yaitu melindungi segenap bangsa dan memajukan kesejahteraan umum dapat tercapai.",
+      "teks": "Sebagai siswa kelas 8, salah satu wujud nyata ketaatan terhadap peraturan perundang-undangan, khususnya terkait dengan aturan lalu lintas (UU No. 22 Tahun 2009), adalah dengan tidak mengendarai motor ke sekolah karena belum memiliki SIM. Manakah argumen yang paling tepat untuk mendukung sikap tersebut ....",
+      "opsi": {
+        "A": "Tidak membawa motor hanya dilakukan jika ada razia polisi di depan gerbang sekolah agar tidak ditilang.",
+        "B": "Membawa motor diperbolehkan asalkan menggunakan helm dan jaket agar terlihat seperti pengendara yang dewasa.",
+        "C": "Menaati aturan tersebut merupakan bentuk kesadaran hukum untuk menjaga keselamatan diri sendiri dan orang lain, serta menghormati ketertiban umum.",
+        "D": "Menunggu sampai teman-teman yang lain juga berhenti membawa motor agar tidak merasa dikucilkan dalam pergaulan."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 30,
+      "wacana": "Bacaan untuk menjawab soal nomor 30 - 32\n\nDari Perjuangan Fisik ke Perjuangan Intelektual\nSebelum tahun 1908, bangsa Indonesia melakukan perlawanan terhadap penjajah Belanda di berbagai daerah. Namun, perlawanan tersebut selalu berhasil dipatahkan. Memasuki abad ke-20, strategi perjuangan berubah total seiring lahirnya organisasi Budi Utomo pada 20 Mei 1908.\n\nTabel 1: Perbandingan Karakteristik Perjuangan Bangsa Indonesia\n[tabel]Indikator|Masa Sebelum 1908|Masa Kebangkitan Nasional (Pasca-1908)\nSifat Perjuangan|Kedaerahan (Sporadis)|Nasional dan Terorganisir\nPemimpin|Bangsawan atau Tokoh Agama|Golongan Terpelajar (Intelektual)\nMetode|Perjuangan Fisik (Senjata)|Diplomasi dan Organisasi Modern\nPenyebab Kegagalan|Mudah diadu domba (Devide et Impera)|Sulit dipecah karena satu visi kemerdekaan[/tabel]",
+      "teks": "Berdasarkan Tabel 1, perlawanan rakyat Indonesia sebelum tahun 1908 seperti Perang Diponegoro atau Perang Paderi seringkali mengalami kegagalan meski dilakukan dengan semangat yang sangat tinggi. Analisislah mengapa faktor \"Pemimpin\" pada masa itu menjadi kelemahan utama dalam menghadapi Belanda ....",
+      "opsi": {
+        "A": "Pemimpin dari kalangan bangsawan tidak memiliki strategi perang yang mumpuni dibandingkan tentara Belanda.",
+        "B": "Perjuangan sangat bergantung pada sosok pemimpin kharismatik; jika pemimpin tersebut ditangkap atau diasingkan, maka perlawanan rakyat akan langsung berhenti/padam.",
+        "C": "Pemimpin pada masa itu lebih memilih melakukan diplomasi rahasia sehingga rakyat merasa dikhianati.",
+        "D": "Belanda memiliki jumlah pasukan yang jauh lebih banyak daripada pasukan yang dipimpin oleh para bangsawan lokal."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 31,
+      "wacana": "Bacaan untuk menjawab soal nomor 30 - 32\n\nDari Perjuangan Fisik ke Perjuangan Intelektual\nSebelum tahun 1908, bangsa Indonesia melakukan perlawanan terhadap penjajah Belanda di berbagai daerah. Namun, perlawanan tersebut selalu berhasil dipatahkan. Memasuki abad ke-20, strategi perjuangan berubah total seiring lahirnya organisasi Budi Utomo pada 20 Mei 1908.\n\nTabel 1: Perbandingan Karakteristik Perjuangan Bangsa Indonesia\n[tabel]Indikator|Masa Sebelum 1908|Masa Kebangkitan Nasional (Pasca-1908)\nSifat Perjuangan|Kedaerahan (Sporadis)|Nasional dan Terorganisir\nPemimpin|Bangsawan atau Tokoh Agama|Golongan Terpelajar (Intelektual)\nMetode|Perjuangan Fisik (Senjata)|Diplomasi dan Organisasi Modern\nPenyebab Kegagalan|Mudah diadu domba (Devide et Impera)|Sulit dipecah karena satu visi kemerdekaan[/tabel]",
+      "teks": "Dr. Sutomo dan para mahasiswa STOVIA mendirikan Budi Utomo sebagai organisasi perintis. Jika kita mengevaluasi pergeseran metode dari \"Perjuangan Fisik\" menjadi \"Organisasi Modern\", manakah argumen yang paling kuat mengenai efektivitas organisasi dalam mencapai kemerdekaan ....",
+      "opsi": {
+        "A": "Organisasi modern memungkinkan perjuangan dilakukan tanpa pengorbanan nyawa sama sekali.",
+        "B": "Organisasi modern lebih disukai oleh pemerintah Belanda sehingga tokoh-tokohnya diberikan jabatan penting.",
+        "C": "Dengan organisasi, rakyat Indonesia dapat dengan mudah meminjam senjata modern dari negara lain untuk melawan Belanda.",
+        "D": "Melalui organisasi, ide tentang \"Indonesia Merdeka\" dapat disebarkan secara sistematis melintasi batas-batas suku dan wilayah guna membangun persatuan nasional."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 32,
+      "wacana": "Bacaan untuk menjawab soal nomor 30 - 32\n\nDari Perjuangan Fisik ke Perjuangan Intelektual\nSebelum tahun 1908, bangsa Indonesia melakukan perlawanan terhadap penjajah Belanda di berbagai daerah. Namun, perlawanan tersebut selalu berhasil dipatahkan. Memasuki abad ke-20, strategi perjuangan berubah total seiring lahirnya organisasi Budi Utomo pada 20 Mei 1908.\n\nTabel 1: Perbandingan Karakteristik Perjuangan Bangsa Indonesia\n[tabel]Indikator|Masa Sebelum 1908|Masa Kebangkitan Nasional (Pasca-1908)\nSifat Perjuangan|Kedaerahan (Sporadis)|Nasional dan Terorganisir\nPemimpin|Bangsawan atau Tokoh Agama|Golongan Terpelajar (Intelektual)\nMetode|Perjuangan Fisik (Senjata)|Diplomasi dan Organisasi Modern\nPenyebab Kegagalan|Mudah diadu domba (Devide et Impera)|Sulit dipecah karena satu visi kemerdekaan[/tabel]",
+      "teks": "Seorang peneliti mencatat bahwa sebelum 1908, rata-rata durasi perlawanan lokal terhadap Belanda hanya bertahan 5-10 tahun sebelum berhasil diredam. Namun, setelah munculnya kesadaran nasional pasca-1908, pergerakan kemerdekaan tidak pernah berhenti dan terus membesar hingga 1945. Berdasarkan data tersebut, wujud nyata nilai Kebangkitan Nasional yang harus dipraktikkan siswa saat ini untuk menjaga \"Persatuan\" di tengah keberagaman adalah ....",
+      "opsi": {
+        "A": "Menutup diri dari pengaruh budaya asing agar identitas kedaerahan tetap terjaga seperti masa sebelum 1908.",
+        "B": "Membentuk kelompok-kelompok belajar berdasarkan kesamaan daerah asal agar komunikasi lebih akrab.",
+        "C": "Mengutamakan dialog dan kolaborasi antar-siswa yang berbeda latar belakang untuk menyelesaikan masalah sekolah, sebagai cerminan semangat organisasi nasional.",
+        "D": "Berkompetisi secara ekstrem antar-kelas untuk menunjukkan siapa yang paling kuat di sekolah."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 33,
+      "wacana": "Bacaan untuk menjawab soal nomor 33 - 35\n\n\"Satu Tanah Air, Satu Bangsa, Satu Bahasa\"\nKongres Pemuda II yang dilaksanakan pada 27-28 Oktober 1928 menjadi titik balik paling krusial dalam sejarah perjuangan bangsa Indonesia. Sebelum peristiwa ini, organisasi pemuda masih bersifat kedaerahan, seperti Jong Java, Jong Sumatranen Bond, dan Jong Celebes. Namun, melalui diskusi panjang, para pemuda menyadari bahwa musuh utama mereka (penjajah) hanya bisa dikalahkan jika mereka menanggalkan identitas kedaerahan dan bersatu dalam identitas nasional.\nLahirnya Sumpah Pemuda bukan sekadar ikrar formal, melainkan sebuah \"Ledakan Kesadaran\" bahwa Indonesia adalah sebuah kesatuan politik, wilayah, dan budaya. Semangat kejuangan para tokoh seperti Sugondo Djojopuspito, Muhammad Yamin, dan Wage Rudolf Supratman telah meletakkan fondasi bagi Proklamasi Kemerdekaan 1945. Di masa kini, tantangan yang dihadapi bukan lagi senjata penjajah, melainkan perpecahan digital, hoaks, dan lunturnya rasa bangga terhadap budaya sendiri.",
+      "teks": "Berdasarkan stimulus di atas, mengapa Sumpah Pemuda disebut sebagai titik balik yang paling krusial bagi perjuangan kemerdekaan Indonesia ....",
+      "opsi": {
+        "A": "Karena Sumpah Pemuda mengubah paradigma perjuangan dari yang semula bersifat kedaerahan menjadi perjuangan yang terorganisir secara nasional dan bersatu.",
+        "B": "Karena melalui Sumpah Pemuda, seluruh bahasa daerah di Indonesia dihapuskan dan diganti secara paksa dengan bahasa Indonesia.",
+        "C": "Karena sejak Sumpah Pemuda, Belanda merasa takut dan segera memberikan janji kemerdekaan kepada bangsa Indonesia.",
+        "D": "Karena jumlah pemuda yang ikut berperang secara fisik melawan Belanda meningkat drastis tepat setelah kongres berakhir."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 34,
+      "wacana": "Bacaan untuk menjawab soal nomor 33 - 35\n\n\"Satu Tanah Air, Satu Bangsa, Satu Bahasa\"\nKongres Pemuda II yang dilaksanakan pada 27-28 Oktober 1928 menjadi titik balik paling krusial dalam sejarah perjuangan bangsa Indonesia. Sebelum peristiwa ini, organisasi pemuda masih bersifat kedaerahan, seperti Jong Java, Jong Sumatranen Bond, dan Jong Celebes. Namun, melalui diskusi panjang, para pemuda menyadari bahwa musuh utama mereka (penjajah) hanya bisa dikalahkan jika mereka menanggalkan identitas kedaerahan dan bersatu dalam identitas nasional.\nLahirnya Sumpah Pemuda bukan sekadar ikrar formal, melainkan sebuah \"Ledakan Kesadaran\" bahwa Indonesia adalah sebuah kesatuan politik, wilayah, dan budaya. Semangat kejuangan para tokoh seperti Sugondo Djojopuspito, Muhammad Yamin, dan Wage Rudolf Supratman telah meletakkan fondasi bagi Proklamasi Kemerdekaan 1945. Di masa kini, tantangan yang dihadapi bukan lagi senjata penjajah, melainkan perpecahan digital, hoaks, dan lunturnya rasa bangga terhadap budaya sendiri.",
+      "teks": "Para tokoh pemuda pada tahun 1928 berasal dari latar belakang suku dan agama yang berbeda-beda, namun mereka mampu menghasilkan kesepakatan yang satu. Jika kita mengevaluasi proses terjadinya Sumpah Pemuda, nilai kejuangan apa yang paling menonjol dan harus diteladani untuk mencegah perpecahan bangsa saat ini ....",
+      "opsi": {
+        "A": "Keinginan untuk menjadi pemimpin tunggal dalam setiap organisasi pemuda di Indonesia.",
+        "B": "Keberanian untuk menyerang lawan yang memiliki pandangan berbeda dengan kekuatan fisik.",
+        "C": "Sikap ego sektoral yang mengutamakan kepentingan organisasi kedaerahan masing-masing agar tetap eksis.",
+        "D": "Semangat egaliter dan kerelaan berkorban untuk menanggalkan ego kelompok demi kepentingan yang lebih besar, yaitu kemerdekaan bangsa."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 35,
+      "wacana": "Bacaan untuk menjawab soal nomor 33 - 35\n\n\"Satu Tanah Air, Satu Bangsa, Satu Bahasa\"\nKongres Pemuda II yang dilaksanakan pada 27-28 Oktober 1928 menjadi titik balik paling krusial dalam sejarah perjuangan bangsa Indonesia. Sebelum peristiwa ini, organisasi pemuda masih bersifat kedaerahan, seperti Jong Java, Jong Sumatranen Bond, dan Jong Celebes. Namun, melalui diskusi panjang, para pemuda menyadari bahwa musuh utama mereka (penjajah) hanya bisa dikalahkan jika mereka menanggalkan identitas kedaerahan dan bersatu dalam identitas nasional.\nLahirnya Sumpah Pemuda bukan sekadar ikrar formal, melainkan sebuah \"Ledakan Kesadaran\" bahwa Indonesia adalah sebuah kesatuan politik, wilayah, dan budaya. Semangat kejuangan para tokoh seperti Sugondo Djojopuspito, Muhammad Yamin, dan Wage Rudolf Supratman telah meletakkan fondasi bagi Proklamasi Kemerdekaan 1945. Di masa kini, tantangan yang dihadapi bukan lagi senjata penjajah, melainkan perpecahan digital, hoaks, dan lunturnya rasa bangga terhadap budaya sendiri.",
+      "teks": "Tantangan pemuda saat ini adalah maraknya konten di media sosial yang sering kali memicu polarisasi (pembelahan) di masyarakat. Manakah tindakan berikut yang paling mencerminkan penerapan nilai \"Satu Bahasa, Bahasa Indonesia\" dan \"Persatuan\" dalam konteks kehidupan digital masa kini ....",
+      "opsi": {
+        "A": "Menggunakan bahasa Indonesia sebagai alat pemersatu dengan cara menyebarkan konten edukasi yang inspiratif dan mendinginkan suasana saat terjadi perselisihan digital.",
+        "B": "Menggunakan bahasa Indonesia yang kasar untuk menyerang orang-orang yang dianggap tidak nasionalis di kolom komentar.",
+        "C": "Menolak berkomunikasi dengan orang yang memiliki logat daerah karena dianggap tidak sesuai dengan semangat Sumpah Pemuda.",
+        "D": "Hanya mengikuti akun media sosial yang berasal dari daerah atau suku yang sama agar tidak terjadi konflik pendapat."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 36,
+      "teks": "Ir. Soekarno dan Moh. Hatta berkali-kali diasingkan oleh Belanda ke tempat-tempat terpencil seperti Digul, Ende, dan Bangka. Namun, semangat mereka tidak pernah padam. Jika kita menganalisis pola perjuangan mereka, apa nilai utama dari \"Komitmen Kebangsaan\" yang ditunjukkan oleh para pendiri negara tersebut ....",
+      "opsi": {
+        "A": "Keinginan untuk menjadi pemimpin negara agar bisa membalas dendam kepada penjajah.",
+        "B": "Mengutamakan kepentingan pribadi dan keluarga agar tetap selamat di tengah tekanan penjajah.",
+        "C": "Menempatkan cita-cita kemerdekaan bangsa di atas kepentingan pribadi dan kenyamanan hidup, meskipun harus mengorbankan kebebasan fisik.",
+        "D": "Kesediaan untuk bekerja sama dengan penjajah demi mendapatkan jabatan politik di masa depan."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 37,
+      "teks": "Indonesia adalah negara kepulauan yang sangat luas. Dalam konsep NKRI sebagai satu kesatuan, ditegaskan bahwa \"Gangguan terhadap satu daerah merupakan ancaman bagi seluruh bangsa\". Manakah tindakan berikut yang paling tepat menggambarkan evaluasi terhadap prinsip kesatuan pertahanan dan keamanan ....",
+      "opsi": {
+        "A": "Masyarakat di Pulau Jawa tidak perlu peduli terhadap masalah perbatasan di Natuna karena jaraknya yang sangat jauh.",
+        "B": "Setiap warga negara memiliki tanggung jawab untuk menjaga persatuan dan melaporkan potensi perpecahan, karena ketidakstabilan di satu wilayah dapat mengganggu stabilitas nasional.",
+        "C": "Membiarkan daerah yang konflik untuk menyelesaikan masalahnya sendiri tanpa campur tangan dari pemerintah pusat atau warga dari daerah lain.",
+        "D": "Hanya anggota TNI dan Polri saja yang wajib memikirkan masalah kedaulatan negara sementara warga sipil fokus pada ekonomi saja."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 38,
+      "teks": "Di era digital, sering muncul ajakan atau kampanye yang memecah belah bangsa berdasarkan suku atau agama tertentu. Sebagai siswa kelas 8, manakah langkah paling konkret yang mencerminkan perwujudan komitmen kebangsaan dalam kehidupan sehari-hari di sekolah ....",
+      "opsi": {
+        "A": "Membuat kelompok diskusi rahasia yang hanya beranggotakan teman-teman dari latar belakang yang sama agar rahasia terjaga.",
+        "B": "Menolak mengikuti upacara bendera karena menganggapnya hanya sebagai rutinitas yang membuang waktu belajar.",
+        "C": "Aktif mempromosikan prestasi teman sekolah yang berbeda suku di media sosial sebagai bentuk kebanggaan terhadap keberagaman identitas bangsa.",
+        "D": "Memilih untuk menjadi penonton saja saat terjadi konflik antar-teman agar tidak ikut terlibat dalam masalah."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 39,
+      "wacana": "Bacaan untuk menjawab soal nomor 39 - 40\n\nPada masa Orde Baru (1966–1998), Pancasila dilaksanakan dengan konsep \"Pancasila secara murni dan konsekuen\". Namun, dalam perjalanannya, Pancasila sering digunakan sebagai alat politik untuk melegitimasi kekuasaan tunggal, sehingga kritik terhadap pemerintah dianggap sebagai tindakan anti-Pancasila. Hal ini berbeda dengan masa awal kemerdekaan yang penuh dengan gejolak pemberontakan fisik yang ingin mengganti ideologi negara.",
+      "teks": "Berdasarkan stimulus di atas, perbedaan mendasar tantangan penerapan Pancasila antara masa Awal Kemerdekaan dan masa Orde Baru adalah ....",
+      "opsi": {
+        "A": "Masa awal kemerdekaan menghadapi tantangan ideologi lain, sedangkan Orde Baru menghadapi tantangan penyalahgunaan kekuasaan.",
+        "B": "Masa awal kemerdekaan fokus pada ekonomi, sedangkan Orde Baru fokus pada pemberontakan fisik.",
+        "C": "Masa awal kemerdekaan sangat stabil, sedangkan Orde Baru penuh dengan upaya penggantian dasar negara.",
+        "D": "Masa awal kemerdekaan dipengaruhi oleh pihak asing, sedangkan Orde Baru murni tanpa pengaruh politik."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 40,
+      "wacana": "Bacaan untuk menjawab soal nomor 39 - 40\n\nPada masa Orde Baru (1966–1998), Pancasila dilaksanakan dengan konsep \"Pancasila secara murni dan konsekuen\". Namun, dalam perjalanannya, Pancasila sering digunakan sebagai alat politik untuk melegitimasi kekuasaan tunggal, sehingga kritik terhadap pemerintah dianggap sebagai tindakan anti-Pancasila. Hal ini berbeda dengan masa awal kemerdekaan yang penuh dengan gejolak pemberontakan fisik yang ingin mengganti ideologi negara.",
+      "teks": "Mengapa praktik penafsiran Pancasila yang bersifat tunggal dan tertutup oleh pemerintah di masa lalu dianggap berbahaya bagi masa depan demokrasi Indonesia ....",
+      "opsi": {
+        "A": "Karena membuat rakyat menjadi terlalu pandai dalam berpolitik.",
+        "B": "Karena dapat mematikan daya kritis masyarakat dan menghilangkan hak berpendapat yang dijamin konstitusi.",
+        "C": "Karena akan mempercepat proses pembangunan ekonomi nasional secara drastis.",
+        "D": "Karena Pancasila memang seharusnya hanya ditafsirkan oleh presiden saja."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 41,
+      "wacana": "Bacaan untuk menjawab soal nomor 41\n\nPancasila sebagai ideologi terbuka memiliki tiga tingkatan nilai: Nilai Dasar (tetap), Nilai Instrumental (penjabaran dalam hukum), dan Nilai Praksis (tindakan nyata). Di era globalisasi, nilai-nilai Pancasila dituntut untuk menjawab isu-isu baru seperti perubahan iklim, keamanan siber, dan ekonomi digital.",
+      "teks": "Munculnya UU ITE (Informasi dan Transaksi Elektronik) untuk mengatur etika di dunia maya merupakan perwujudan Pancasila dalam tingkatan nilai ...",
+      "opsi": {
+        "A": "Nilai Dasar, karena merupakan inti dari ajaran Pancasila sejak dahulu.",
+        "B": "Nilai Instrumental, karena merupakan penjabaran nilai Pancasila ke dalam aturan hukum untuk menjawab tantangan zaman.",
+        "C": "Nilai Praksis, karena merupakan tindakan langsung individu di media sosial.",
+        "D": "Nilai Mutlak, karena aturan tersebut tidak boleh diubah selamanya."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 42,
+      "teks": "Pancasila sebagai ideologi terbuka harus mampu menyaring pengaruh asing. Manakah sikap yang paling mencerminkan \"Filter Pancasila\" terhadap gaya hidup konsumerisme (belanja berlebihan) yang masuk melalui media sosial ....",
+      "opsi": {
+        "A": "Membeli semua barang yang sedang tren agar dianggap keren dan modern.",
+        "B": "Menutup akun media sosial agar tidak tergiur oleh barang-barang mewah.",
+        "C": "Menerapkan pola hidup sederhana dan mengutamakan kebutuhan daripada keinginan sesuai nilai keadilan sosial.",
+        "D": "Menghujat orang-orang yang gemar berbelanja di kolom komentar sebagai bentuk teguran."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 43,
+      "teks": "Dalam pemilihan Ketua OSIS, beberapa siswa melakukan kesepakatan untuk hanya memilih calon yang berasal dari kelompok ekstrakurikuler yang sama dengan mereka tanpa melihat visi misi. Tindakan ini bertentangan dengan perwujudan nilai Pancasila di bidang politik karena ....",
+      "opsi": {
+        "A": "Menghambat proses belajar mengajar di kelas.",
+        "B": "Mengabaikan prinsip objektivitas dan kualitas demi kepentingan kelompok sempit (primordialisme).",
+        "C": "Menghemat waktu dalam proses pemungutan suara di sekolah.",
+        "D": "Mengikuti aturan demokrasi yang paling efisien di lingkungan sekolah."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 44,
+      "teks": "Bentuk perwujudan Sila ke-3 (Persatuan Indonesia) dalam bidang Pertahanan dan Keamanan di lingkungan sekolah yang paling tepat di era sekarang adalah ...",
+      "opsi": {
+        "A": "Mengadakan latihan militer bagi seluruh siswa setiap hari sebelum masuk kelas.",
+        "B": "Menjaga kerukunan antar-siswa dan menolak segala bentuk perundungan (bullying) yang dapat memecah belah teman.",
+        "C": "Melarang teman yang berbeda suku untuk masuk ke dalam organisasi kesiswaan.",
+        "D": "Meminta bantuan polisi untuk menjaga setiap sudut sekolah agar tetap aman."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 45,
+      "teks": "Alinea keempat Pembukaan UUD NRI 1945 memuat tujuan negara, salah satunya adalah \"ikut melaksanakan ketertiban dunia yang berdasarkan kemerdekaan, perdamaian abadi, dan keadilan sosial\". Manakah tindakan pemerintah Indonesia berikut yang merupakan evaluasi nyata terhadap pelaksanaan alinea tersebut ....",
+      "opsi": {
+        "A": "Membangun pangkalan militer di negara lain untuk menunjukkan kekuatan bangsa Indonesia.",
+        "B": "Menutup diri dari pergaulan internasional agar budaya asing tidak masuk ke Indonesia.",
+        "C": "Memberikan dukungan kepada salah satu pihak yang sedang berperang agar mendapatkan keuntungan ekonomi.",
+        "D": "Memberikan bantuan kemanusiaan dan mengirim pasukan perdamaian ke wilayah yang sedang dilanda konflik internasional."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 46,
+      "teks": "Pokok pikiran ketiga (Kedaulatan Rakyat) berkaitan erat dengan sistem demokrasi di Indonesia. Jika dalam sebuah daerah terjadi pengambilan keputusan yang hanya menguntungkan pihak penguasa tanpa mendengar aspirasi warga, maka hal tersebut bertentangan dengan pokok pikiran ketiga karena...",
+      "opsi": {
+        "A": "Mengabaikan prinsip bahwa kekuasaan tertinggi ada di tangan rakyat dan dilaksanakan melalui musyawarah.",
+        "B": "Mempercepat proses pembangunan daerah tanpa hambatan birokrasi yang berbelit-belit.",
+        "C": "Menunjukkan bahwa pemerintah daerah sangat tegas dalam menjalankan tugasnya.",
+        "D": "Rakyat dianggap belum mampu mengambil keputusan yang benar bagi kemajuan daerahnya."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 47,
+      "teks": "Pada masa absolutisme di Eropa, Raja Louis XIV pernah berkata, \"L'état, c'est moi\" (Negara adalah saya). Hal ini mencerminkan bahwa raja memiliki kekuasaan mutlak yang tidak dapat diganggu gugat oleh hukum manusia. Berdasarkan sejarah tersebut, perubahan dari Teori Kedaulatan Raja menuju Teori Kedaulatan Rakyat biasanya dipicu oleh ....",
+      "opsi": {
+        "A": "Keinginan raja untuk memberikan hadiah kekuasaan kepada rakyatnya.",
+        "B": "Munculnya kesadaran bahwa kekuasaan yang berpusat pada satu orang cenderung disalahgunakan (sewenang-wenang).",
+        "C": "Kesepakatan antar-negara untuk menghapuskan sistem kerajaan di seluruh dunia.",
+        "D": "Perintah dari lembaga internasional agar semua negara menerapkan demokrasi."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 48,
+      "teks": "Salah satu prinsip kedaulatan NKRI adalah adanya sistem pemerintahan presidensial. Dalam sistem ini, Presiden adalah kepala negara sekaligus kepala pemerintahan. Mengapa dalam prinsip kedaulatan Indonesia, Presiden tidak dapat membubarkan DPR ....",
+      "opsi": {
+        "A": "Karena kedudukan DPR lebih tinggi daripada kedudukan Presiden menurut UUD 1945.",
+        "B": "Karena Indonesia menganut sistem keseimbangan kekuasaan (checks and balances) di mana setiap lembaga negara memiliki kedudukan yang sejajar dan saling mengawasi.",
+        "C": "Karena biaya untuk membentuk DPR baru melalui pemilu sangat mahal bagi anggaran negara.",
+        "D": "Karena DPR merupakan lembaga yang isinya adalah perwakilan dari partai-partai pendukung Presiden."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 49,
+      "teks": "Pemilihan Umum (Pemilu) merupakan perwujudan nyata dari kedaulatan rakyat. Jika seorang pemilih menerima uang untuk memilih calon tertentu (politik uang), maka tindakan tersebut telah mencederai prinsip kedaulatan rakyat karena ....",
+      "opsi": {
+        "A": "Mengurangi jumlah uang kas negara yang digunakan untuk membiayai kampanye.",
+        "B": "Menghilangkan hak orang lain untuk ikut serta dalam memberikan suara di tempat pemungutan suara.",
+        "C": "Mengganti kedaulatan yang seharusnya berdasarkan nurani dan kualitas calon menjadi kedaulatan yang didasarkan pada kekuatan materi (suap).",
+        "D": "Mempercepat proses pemenangan salah satu calon tanpa perlu melakukan debat publik."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 50,
+      "teks": "Dalam sebuah musyawarah warga desa untuk menentukan lokasi pembangunan jembatan, terdapat perbedaan pendapat yang tajam. Sebagian warga ingin di lokasi A, sebagian di lokasi B. Berdasarkan prinsip kedaulatan rakyat yang sesuai dengan UUD 1945, langkah terbaik yang harus diambil adalah...",
+      "opsi": {
+        "A": "Mengambil keputusan berdasarkan voting suara terbanyak agar masalah cepat selesai tanpa perlu banyak bicara.",
+        "B": "Mengutamakan musyawarah untuk mencapai mufakat dengan mempertimbangkan kepentingan bersama dan data teknis, bukan sekadar adu kekuatan jumlah pendukung.",
+        "C": "Menyerahkan keputusan sepenuhnya kepada kepala desa agar warga tidak perlu bertengkar satu sama lain.",
+        "D": "Membatalkan pembangunan jembatan karena perbedaan pendapat dianggap sebagai kegagalan dalam berdemokrasi."
+      },
+      "kunci": "B"
+    }
+  ]
+}

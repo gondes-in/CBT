@@ -1,0 +1,595 @@
+{
+  "versi": 1,
+  "label": "TSAMACO 2026",
+  "sumber": "Soal TSAMACO V 2026 Fikih (KKMTs 02 Jepara), disalin dari PDF.",
+  "catatanKunci": "Kunci DISUSUN SEMENTARA dari pengetahuan umum, BUKAN kunci resmi KKMTs. Dokumen soal tidak memuat kunci. Wajib dicocokkan dengan kunci resmi sebelum dipakai di lomba.",
+  "kunciPerluDicek": {
+    "rendah": [],
+    "sedang": [4, 7, 15, 24, 37, 40, 43]
+  },
+  "catatanSoal": {
+    "4": "Pada teks asli tertulis '3 kali lebih lama' meskipun 15 menit adalah 5 kali 3 menit; opsi B tetap paling mendekati perhitungan 27/15 = 1,8 derajat/menit dan 1/3 = 0,33 derajat/menit."
+  },
+  "ujian": {
+    "id": "tsamaco-fiqih",
+    "mapelId": "fiqih",
+    "mapel": "Fiqih",
+    "bidang": "agama",
+    "sumber": "tsamaco",
+    "folder": "TSAMACO 2026",
+    "judul": "TSAMACO V 2026 - Fikih",
+    "durasi": 120,
+    "skema": "poin",
+    "poin": {
+      "benar": 3,
+      "salah": -1,
+      "kosong": 0
+    },
+    "acakSoal": true,
+    "acakOpsi": true,
+    "antiCurang": true,
+    "batas": 3,
+    "tampilNilai": true,
+    "aktif": true,
+    "kunciTerverifikasi": false,
+    "petunjuk": [
+      "Berdoalah sebelum mengerjakan.",
+      "Soal terdiri dari 50 soal pilihan ganda. Waktu mengerjakan 120 menit.",
+      "Dilarang berdiskusi dengan siapa pun. Dilarang membuka aplikasi, tab, atau jendela lain selama ujian; setiap pelanggaran tercatat dan dapat membuat jawaban terkirim otomatis.",
+      "Pilih satu jawaban yang paling benar. Jawaban benar bernilai 3 poin, jawaban salah -1 poin, dan soal yang tidak dijawab 0 poin.",
+      "Jika ada hal yang kurang jelas atau perlu ditanyakan, langsung bertanya kepada pengawas lomba."
+    ]
+  },
+  "soal": [
+    {
+      "no": 1,
+      "teks": "Dalam sebuah riwayat, Rasulullah SAW mandi wajib menggunakan air sebanyak satu Sha' hingga lima Mudd. Diketahui bahwa 1 Mudd setara dengan ± 675 ml. Jika seorang siswi ingin meneladani efisiensi penggunaan air Rasulullah dan ia mandi menggunakan gayung berkapasitas 1,2 liter, berapa jumlah maksimal gayung air yang boleh ia gunakan agar tidak melebihi takaran satu Sha'?",
+      "opsi": {
+        "A": "maksimal 2 gayung air.",
+        "B": "maksimal 3 gayung air.",
+        "C": "maksimal 4 gayung air.",
+        "D": "maksimal 5 gayung air."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 2,
+      "teks": "Seorang arsitek sedang membangun masjid di koordinat yang cukup jauh dari Ka'bah. Ia mengetahui bahwa jika arah kiblat bergeser sedikit saja dari titik koordinat asli, maka pada jarak ribuan kilometer, pergeseran itu akan mencapai ratusan meter. Berdasarkan kaidah fikih, jika seorang jamaah shalat di masjid tersebut dan baru menyadari arah kiblat bergeser 5 derajat setelah shalat selesai, bagaimanakah status shalatnya?",
+      "opsi": {
+        "A": "shalatnya batal dan wajib diulang saat itu juga karena menghadap kiblat adalah syarat sah yang mutlak secara akurasi koordinat.",
+        "B": "shalatnya tetap sah asalkan ia sudah melakukan usaha maksimal menentukan arah kiblat sebelumnya, karena kewajiban bagi yang jauh adalah menghadap ke arah (jihat), bukan ke fisik bangunan ka'bah secara presisi laser.",
+        "C": "shalatnya tidak sah dan ia berdosa karena lalai tidak menggunakan teknologi gps terbaru sebelum takbiratul ihram.",
+        "D": "shalatnya sah namun ia wajib membayar fidyah karena adanya unsur ketidaksengajaan dalam kesalahan arah."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 3,
+      "teks": "Sebuah masjid memiliki ruang utama dengan lebar 10 meter. Jika rata-rata ruang yang dibutuhkan satu orang jamaah untuk berdiri tegak dengan nyaman (termasuk jarak antar bahu) adalah 60 cm, dan jarak antar shaf (depan ke belakang) adalah 1,2 meter. Berapa jumlah maksimal makmum yang dapat tertampung jika ruangan tersebut memiliki panjang 6 meter (termasuk area imam)?",
+      "opsi": {
+        "A": "80 jamaah.",
+        "B": "75 jamaah.",
+        "C": "64 jamaah.",
+        "D": "50 jamaah."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 4,
+      "teks": "Berdasarkan hadis, shalat berjamaah lebih utama 27 derajat dibanding shalat sendirian. Jika seseorang shalat munfarid membutuhkan waktu 3 menit, sedangkan shalat berjamaah karena adanya waktu menunggu iqamah atau dzikir bersama membutuhkan waktu 15 menit. Berdasarkan nilai \"derajat keutamaan\" per menitnya, manakah kesimpulan yang paling logis secara matematis-fikih?",
+      "opsi": {
+        "A": "shalat munfarid lebih efisien secara waktu sehingga pahalanya lebih besar secara akumulatif.",
+        "B": "meskipun waktu yang digunakan 3 kali lebih lama, nilai pahala per menit pada shalat berjamaah masih jauh lebih tinggi (1,8 derajat/menit) dibanding munfarid (0,3 derajat/menit).",
+        "C": "shalat berjamaah hanya unggul jika dilakukan dalam waktu yang sama persis dengan shalat munfarid.",
+        "D": "derajat keutamaan tidak bisa dihitung secara matematis karena merupakan urusan ghaib."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 5,
+      "teks": "Terdapat dua keterangan yang tampak berbeda: Sebuah hadits menyebutkan Nabi SAW berdzikir dengan suara keras hingga terdengar ke luar masjid untuk mengajar shahabat. Sementara QS. Al-A'raf: 205 memerintahkan berdzikir dengan rendah hati dan suara yang lembut. Dalam Kitab Al-Umm, Imam Syafi'i memberikan solusi jam'u wa taufiq (kompromi dalil) terkait hal ini.\nManakah pernyataan di bawah ini yang paling akurat menggambarkan posisi hukum dzikir bersama setelah shalat menurut pandangan madzhab Imam Syafi'i?",
+      "opsi": {
+        "A": "dzikir bersama dengan suara keras hukumnya bid'ah karena bertentangan dengan al-A'raf: 205 secara mutlak.",
+        "B": "suara keras adalah kewajiban bagi imam di setiap shalat jahriyyah (maghrib, isya, shubuh) dan sunnah di shalat sirriyyah.",
+        "C": "makmum wajib mengikuti suara imam baik keras maupun pelan, karena makmum adalah pengikut imam dalam segala hal termasuk setelah salam.",
+        "D": "dzikir keras diperbolehkan hanya jika imam berniat mendidik jamaah; jika jamaah sudah paham, maka kembali ke hukum asal yaitu suara lirih (sirr)."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 6,
+      "teks": "Di sebuah rest area jalan tol yang terletak jauh dari pemukiman warga, terdapat sebuah masjid yang menyelenggarakan Shalat Jumat. Peserta jamaah terdiri dari 60 orang sopir logistik yang sedang beristirahat (musafir) dan 5 orang petugas kebersihan tetap yang tinggal di mess rest area tersebut (mukim). Berdasarkan mazhab Syafi'i, bagaimanakah status keabsahan Shalat Jumat tersebut?",
+      "opsi": {
+        "A": "shalat jumat tersebut sah karena jumlah jamaah total (65 orang) melebihi batas minimal 40 orang sesuai ketentuan syariat.",
+        "B": "shalat jumat tersebut tidak sah untuk menggantikan salat zuhur bagi para jamaah, karena jumlah penduduk tetap (mustauthin/mukim) yang menjadi syarat tegaknya jumat tidak mencapai 40 orang.",
+        "C": "shalat jumat tersebut sah hanya bagi para sopir logistik sebagai bentuk keringanan musafir, sedangkan petugas kebersihan wajib mengulang dengan shalat dzuhur.",
+        "D": "shalat jumat tersebut sah secara mutlak karena masjid tersebut sudah memiliki izin resmi dari kementerian agama setempat."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 7,
+      "teks": "Sebuah rombongan siswa berangkat dari Kota A menuju Kota B untuk melakukan studi banding. Jarak pada peta adalah 15 cm dengan skala 1:600.000. Setelah menempuh 3/4 perjalanan, waktu Dzuhur telah tiba. Berdasarkan standar jarak minimal musafir dalam mazhab Syafi'i (sekitar 81-82 km), manakah keputusan fikih yang paling tepat bagi rombongan tersebut?",
+      "opsi": {
+        "A": "rombongan sudah diperbolehkan melakukan jamak dan qashar shalat dhuhur dan ashar karena niat perjalanan mereka sudah melebihi jarak minimal (90 km) dan mereka sudah keluar dari batas wilayah domisili.",
+        "B": "rombongan belum boleh menjamak dan mengqashar shalat karena jarak yang ditempuh baru sekitar 67,5 km, meskipun total jarak tujuan adalah 90 km.",
+        "C": "rombongan hanya boleh melakukan jamak ta'khir di kota B nanti, tetapi tidak boleh mengqashar shalat karena durasi perjalanan kurang dari 24 jam.",
+        "D": "rombongan tidak boleh mengqashar shalat sama sekali karena perjalanan menggunakan bus modern tidak dianggap sebagai perjalanan yang menimbulkan kepayahan (masyaqqah)"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 8,
+      "teks": "Ustadz Yusuf sedang menempuh perjalanan jauh dan berniat melakukan Shalat Jamak Taqdim (Dzuhur dan Ashar) serta Qashar. Beliau mengikuti shalat Dzuhur berjamaah di masjid rest area dengan imam yang merupakan penduduk setempat (muqim). Bagaimanakah prosedur shalat yang benar bagi Ustadz Yusuf?",
+      "opsi": {
+        "A": "Ustadz Yusuf tetap melakukan shalat Dhuhur 2 rakaat (qashar) mengikuti imam, kemudian bangkit untuk shalat Asar 2 rakaat setelah imam salam.",
+        "B": "Ustadz Yusuf wajib menyempurnakan shalat Dhuhur 4 rakaat karena bermakmum kepada imam muqim, namun ia tetap boleh mengqashar shalat Ashar menjadi 2 rakaat yang dilakukan setelahnya.",
+        "C": "Ustadz Yusuf harus mufaraqah (memisahkan diri) dari imam setelah rakaat kedua agar bisa mengqashar shalat Dhuhurnya, barulah melanjutkan shalat Ashar.",
+        "D": "Ustadz Yusuf tidak diperbolehkan menjamak shalatnya karena syarat utama jamak taqdim adalah dilakukan secara mandiri (munfarid) tanpa adanya imam muqim."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 9,
+      "teks": "Seorang pasien di rumah sakit dalam kondisi terpasang alat medis yang membuatnya tidak bisa bergerak dari tempat tidur dan pakaiannya terkena percikan darah pengobatan yang sulit dibersihkan. Jika waktu shalat akan habis, langkah manakah yang paling mencerminkan prinsip rukhshah (keringanan)?",
+      "opsi": {
+        "A": "menunggu hingga sembuh dan pakaian suci baru melakukan shalat (qadha).",
+        "B": "shalat dalam keadaan apa adanya tanpa wudlu dan tanpa menghadap kiblat untuk menghormati waktu (lihurmatil waqti), namun wajib mengulang shalat saat sehat.",
+        "C": "melakukan tayamum di tempat tidur, shalat dengan isyarat mata, dan mengabaikan najis di pakaian karena kondisi masyaqqah (kesulitan yang luar biasa).",
+        "D": "tetap berusaha mandi wajib dan mencari pakaian bersih meskipun membahayakan nyawa pasien."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 10,
+      "teks": "Seorang siswa ingin mengamalkan Shalat Sunnah Rawatib Muakkad (12 rakaat). Jika rata-rata waktu yang dibutuhkan untuk 2 rakaat adalah 3 menit. Berapa total investasi waktu minimal yang harus dialokasikan siswa tersebut dalam satu hari?",
+      "opsi": {
+        "A": "15 menit.",
+        "B": "30 menit.",
+        "C": "21 menit.",
+        "D": "18 menit."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 11,
+      "teks": "Imam sedang memimpin shalat Isya rakaat kedua dan membaca ayat Sajdah. Imam kemudian melakukan sujud tilawah secara spontan tanpa memberi aba-aba sebelumnya. Beberapa makmum di belakang mengikuti sujud, namun sebagian makmum lainnya langsung melakukan ruku' karena mengira imam sudah ruku'. Berdasarkan kaidah shalat berjamaah, bagaimana status shalat makmum yang ruku' tersebut?",
+      "opsi": {
+        "A": "shalat makmum tersebut batal jika mereka tidak segera kembali mengikuti imam (sujud tilawah) setelah menyadari imam sedang sujud, karena makmum wajib mengikuti gerakan imam.",
+        "B": "shalat makmum yang ruku' tetap sah karena mereka tidak sengaja melakukan kesalahan teknis.",
+        "C": "makmum yang ruku' harus membatalkan shalatnya dan memulai dari awal sebagai makmum masbuk.",
+        "D": "imam wajib mengulang rakaat kedua karena telah menyebabkan kebingungan di kalangan jamaah."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 12,
+      "teks": "Akmal melaksanakan shalat Maghrib. Pada rakaat terakhir, ia merasa ragu apakah ia baru melaksanakan rakaat kedua atau sudah ketiga. Sesuai anjuran syariat, ia mengambil jumlah rakaat tersedikit (dua), lalu menambah satu rakaat lagi. Sebelum salam, ia melakukan sujud sahwi. Berapa jumlah total sujud shalat Maghrib yang wajib ia lakukan?",
+      "opsi": {
+        "A": "6 sujud.",
+        "B": "7 sujud.",
+        "C": "8 sujud.",
+        "D": "9 sujud."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 13,
+      "teks": "Seorang pemain sepak bola mencetak gol ke gawang lawan dalam sebuah pertandingan besar. Secara spontan, ia melakukan sujud syukur di tengah lapangan. Namun, saat itu ia hanya mengenakan celana pendek di atas lutut (aurat tidak tertutup sempurna) dan belum berwudhu. Manakah analisis hukum yang paling tepat menurut madzhab Syafi'i ?",
+      "opsi": {
+        "A": "sujud syukur tersebut sah karena merupakan bentuk ekspresi spontanitas kegembiraan yang tidak memerlukan syarat seperti shalat.",
+        "B": "sujud tersebut bernilai pahala sedekah, namun tidak dianggap sebagai sujud syukur yang disyariatkan.",
+        "C": "pemain tersebut wajib mengulang sujud syukurnya setelah pertandingan selesai dengan cara yang sempurna.",
+        "D": "sujud syukur tersebut tidak sah secara hukum fikih karena sujud syukur adalah ibadah yang memerlukan syarat-syarat sah shalat (suci dari hadas, menutup aurat, dan menghadap kiblat)."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 14,
+      "teks": "Seseorang lupa berniat puasa Ramadhan di malam hari hingga terbit fajar. Namun, ia baru teringat pada pukul 08.00 pagi. Berdasarkan madzhab Syafi'i, langkah manakah yang paling benar untuk dilakukan?",
+      "opsi": {
+        "A": "langsung berniat puasa saat itu juga dan puasanya dianggap sah karena ada unsur lupa.",
+        "B": "tidak perlu berpuasa karena syarat sah puasa ramadhan (niat di malam hari) tidak terpenuhi, namun ia boleh makan secara sembunyi-sembunyi.",
+        "C": "wajib menahan diri dari hal-hal yang membatalkan puasa hingga maghrib (imsak) sebagai bentuk penghormatan terhadap bulan ramadhan, namun ia tetap wajib meng-qadha puasa tersebut di hari lain.",
+        "D": "cukup membayar fidyah tanpa perlu meng-qadha karena ketidaksengajaan tersebut."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 15,
+      "teks": "Farid adalah pasien penderita asma akut dan diabetes yang sedang menjalankan puasa Ramadhan. Dalam satu hari, ia melakukan tindakan medis berikut:\n1. Menyemprotkan inhaler ke mulut untuk melegakan pernapasan.\n2. Melakukan tes darah jari (lanset) untuk mengecek kadar gula.\n3. Mendapat suntikan insulin di lengan otot.\n4. Menggunakan tetes mata karena iritasi hebat.\nBerdasarkan keputusan mayoritas ulama kontemporer (termasuk hasil Keputusan Fatwa MUI), tindakan nomor berapakah yang secara tekstual dan substansial membatalkan puasa?",
+      "opsi": {
+        "A": "1 saja",
+        "B": "1, 3 dan 4",
+        "C": "1, 2, dan 3",
+        "D": "semua tindakan tidak membatalkan puasa"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 16,
+      "teks": "Ibu Aminah memiliki utang puasa 10 hari pada Ramadhan tahun 2023 karena nifas. Hingga Ramadhan 2024 tiba, ia belum sempat mengqadhanya tanpa alasan syar'i (lalai). Pada tahun 2025, ia baru teringat dan ingin menyelesaikan kewajibannya. Harga beras di daerahnya adalah Rp15.000/kg. (asumsi 1 mud = 0,7 kg atau 7 ons). Berdasarkan pendapat Madzhab Syafi'i mengenai ta'khir al-qadha (menunda qadha melewati Ramadhan berikutnya), apa yang harus dilakukan Ibu Aminah di tahun 2025?",
+      "opsi": {
+        "A": "cukup mengqadha 10 hari tanpa membayar fidyah.",
+        "B": "mengqadha 10 hari dan membayar fidyah sebesar 7 kg beras.",
+        "C": "mengqadha 10 hari dan membayar fidyah sebesar 14 kg beras.",
+        "D": "hanya membayar fidyah 20 hari tanpa perlu mengqadha."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 17,
+      "teks": "Seorang relawan bencana alam sedang bertugas di medan yang sangat berat. Ia melihat kondisi korban yang kritis dan membutuhkan evakuasi cepat selama berjam-jam di bawah terik matahari. Relawan tersebut merasa jika ia terus berpuasa, ia akan mengalami dehidrasi berat yang membuatnya lemas dan tidak mampu menyelamatkan nyawa orang lain.\nBagaimana kaidah fikih memandang situasi relawan tersebut?",
+      "opsi": {
+        "A": "ia harus tetap berpuasa karena menyelamatkan nyawa orang lain bukan termasuk udzur syar'i dalam teks klasik.",
+        "B": "ia wajib membatalkan puasa saat itu juga jika keselamatan nyawa korban bergantung pada kekuatannya (hifdzun nafs).",
+        "C": "ia berdosa jika membatalkan puasa sebelum ia benar-benar pingsan di lapangan.",
+        "D": "ia boleh berbuka tetapi harus membayar denda kaffarat besar karena sengaja membatalkan puasa."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 18,
+      "teks": "Zaky sedang beri'tikaf. Ia berdiri di dalam masjid, namun tangannya menjulur keluar jendela masjid untuk mengambil buku yang tertinggal di tasnya di teras. Di waktu lain, ia berjalan di atas loteng masjid yang pintunya hanya bisa diakses melalui tangga di luar bangunan utama masjid.\nManakah analisis hukum yang benar terkait aktivitas Zaky?",
+      "opsi": {
+        "A": "i'tikaf Zaky batal saat tangannya menjulur keluar jendela.",
+        "B": "i'tikaf Zaky tetap sah saat ia berada di loteng, meskipun aksesnya dari luar, karena loteng tetap bagian dari ruang vertikal masjid.",
+        "C": "i'tikaf Zaky batal saat ia menuju loteng jika ia harus melewati area yang bukan bagian dari masjid.",
+        "D": "menjulurkan anggota badan ke luar masjid membatalkan i'tikaf menurut empat madzhab."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 19,
+      "teks": "Pak Ahmad memiliki tabungan sebesar Rp100.000.000,00 yang sudah tersimpan selama satu tahun penuh. Namun, di saat yang sama, ia memiliki utang jatuh tempo sebesar Rp20.000.000,00 untuk biaya pengobatan anaknya. Harga emas saat ini adalah Rp1.000.000,00/gram (Nisab emas = 85 gram). Berdasarkan ketentuan fikih yang mengutamakan kebutuhan pokok dan pelunasan utang sebelum zakat, berapakah harta Pak Ahmad yang harus dikeluarkan zakatnya?",
+      "opsi": {
+        "A": "Rp100.000.000,00, karena utang tidak mengurangi kewajiban zakat.",
+        "B": "Rp80.000.000,00 sehingga Pak Ahmad tidak wajib zakat karena di bawah nisab.",
+        "C": "Rp85.000.000,00 sesuai batas minimal nisab emas.",
+        "D": "Rp80.000.000,00 tetap wajib zakat karena kelebihan harta masih banyak."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 20,
+      "teks": "Seorang pedagang memiliki saldo tabungan usaha pada 1 Muharram 1445 H sebesar Rp100.000.000,00. Pada bulan Jumadil Awal, saldonya turun drastis menjadi Rp40.000.000,00 karena kerugian operasional. Namun, pada bulan Ramadhan, usahanya melonjak hingga saldonya mencapai Rp150.000.000,00 dan bertahan hingga 1 Muharram 1446 H. (asumsi nishab perak/emas saat itu setara Rp85.000.000,00).\nBerdasarkan pendapat mayoritas ulama (Madzhab Syafi'i) mengenai syarat haul, bagaimana kewajiban zakat orang tersebut pada 1 Muharram 1446 H?",
+      "opsi": {
+        "A": "tidak wajib zakat karena haul terputus saat saldo turun di bawah nishab pada pertengahan tahun.",
+        "B": "wajib membayar zakat 2,5% dari Rp150.000.000,00 karena saldo akhir di atas nishab.",
+        "C": "wajib membayar zakat 2,5% dari Rp100.000.000,00 sebagai saldo awal.",
+        "D": "wajib membayar zakat hanya atas selisih kenaikan hartanya saja (Rp50.000.000,00)."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 21,
+      "teks": "Ibu Sarah memiliki emas total seberat 120 gram. Rinciannya: 40 gram berupa batangan investasi (Logam Mulia) dan 80 gram berupa kalung dan gelang yang ia pakai secara bergantian dalam acara sosial. Di daerahnya, urf (kebiasaan) pemakaian perhiasan yang wajar bagi wanita adalah maksimal 100 gram. (Nishab emas = 85 gram).\nBerdasarkan pandangan Madzhab Syafi'i, bagaimana kewajiban zakat Ibu Sarah?",
+      "opsi": {
+        "A": "wajib zakat atas seluruh emas (120 gram) karena totalnya melebihi nishab.",
+        "B": "wajib zakat hanya atas emas batangan (40 gram) saja.",
+        "C": "wajib zakat atas seluruh emas (120 gram) jika ia menyimpannya lebih dari setahun.",
+        "D": "tidak wajib zakat karena emas investasi (40 gram) belum mencapai nishab 85 gram."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 22,
+      "teks": "Pak Mansur memiliki seorang istri yang sedang hamil tua. Berikut adalah kronologi peristiwa di malam Idul Fitri:\n1. Pukul 17.00 : Istri Pak Mansur masuk ruang persalinan.\n2. Pukul 17.30 (sebelum Maghrib): Pak Mansur membayar zakat fitrah untuk dirinya dan istrinya di masjid.\n3. Pukul 18.05 (Azan Maghrib berkumandang, tanda masuk 1 Syawal).\n4. Pukul 18.30: Bayi Pak Mansur lahir dengan selamat.\n5. Pukul 20.30: Ayah Pak Mansur (kakek si bayi) meninggal dunia.\nBerdasarkan kronologi tersebut, siapakah yang wajib dikeluarkan zakat fitrahnya?",
+      "opsi": {
+        "A": "Pak Mansur, istri, bayi, dan kakek.",
+        "B": "Pak Mansur dan istri saja.",
+        "C": "Pak Mansur, istri, dan bayi saja.",
+        "D": "Pak Mansur, istri, dan kakek saja."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 23,
+      "teks": "Maulana adalah seorang siswa MTs yang sukses menjuarai lomba kaligrafi tingkat nasional. Sebagai bentuk syukur, ia memberikan uang kepada seorang pengemis di jalan. Keesokan harinya, ia memberikan sebuah jam tangan kepada sahabatnya sebagai kenang-kenangan karena akan pindah sekolah. Di hari ketiga, ia memasukkan uang ke kotak pembangunan masjid di dekat rumahnya.\nBerdasarkan narasi di atas, urutan jenis amal yang dilakukan Maulana secara berurutan adalah….",
+      "opsi": {
+        "A": "sedekah, hadiah, dan infak.",
+        "B": "infak, hadiah, dan sedekah.",
+        "C": "sedekah, infak, dan hadiah.",
+        "D": "hadiah, sedekah, dan infak."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 24,
+      "teks": "Pak Lukman memiliki penghasilan bulanan sebesar Rp10.000.000,00. Ia memiliki alokasi anggaran bulanan sebagai berikut:\n1. Kebutuhan pokok keluarga: 60%\n2. Membayar cicilan pendidikan anak: 15%\n3. Sedekah kepada fakir miskin: 5%\n4. Dana infak pembangunan pesantren: 10%\n5. Tabungan darurat: 10%\nJika bulan ini Pak Lukman ingin memberikan hadiah kepada ibunya sebesar Rp1.500.000,00 namun ia tidak ingin mengurangi jatah kebutuhan pokok dan cicilan pendidikan, maka langkah numerasi yang paling tepat sesuai prioritas Fikih adalah…",
+      "opsi": {
+        "A": "menghapuskan anggaran sedekah dan tabungan darurat sepenuhnya.",
+        "B": "mengambil seluruh dana dari tabungan darurat dan infak.",
+        "C": "menggunakan seluruh dana infak dan dana sedekah.",
+        "D": "mengambil jatah tabungan darurat saja."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 25,
+      "teks": "Sebuah lembaga sosial mengunggah foto wajah para penerima paket sembako di media sosial dengan tujuan transparansi laporan kepada donatur. Namun, beberapa penerima merasa malu karena kemiskinan mereka terekspos secara luas. Dalam konteks Fikih, tindakan ini perlu dievaluasi berdasarkan larangan al-mannu (menyebut-nyebut) dan al-adza (menyakiti perasaan).\nManakah pernyataan berikut yang paling tepat menggambarkan situasi tersebut?",
+      "opsi": {
+        "A": "transparansi lebih utama daripada menjaga perasaan penerima agar donasi terus mengalir.",
+        "B": "tindakan tersebut dapat menggugurkan pahala sedekah jika tujuannya hanya untuk pamer (riya).",
+        "C": "mengunggah foto hukumnya wajib dalam aturan administrasi negara meskipun dilarang agama.",
+        "D": "sedekah tersebut tetap sempurna pahalanya karena terpenting adalah barangnya sampai."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 26,
+      "teks": "Perhatikan data dampak sosial berikut:\nAksi 1: memberi makan 100 orang fakir (sedekah konsumtif) - manfaat dirasakan 1 hari.\nAksi 2: memberikan 1 unit mesin jahit kepada 1 janda kreatif (sedekah produktif/infak) - manfaat dirasakan selama mesin digunakan (bertahun-tahun).\nJika harga 1 paket makan adalah Rp25.000,00 dan harga 1 mesin jahit adalah Rp2.500.000,00. Seorang donatur memiliki uang Rp5.000.000,00. Manakah keputusan yang paling sesuai dengan prinsip Mashlahah Ammah (kemaslahatan umum) yang berkelanjutan?",
+      "opsi": {
+        "A": "memilih aksi 1 untuk 200 orang agar lebih banyak yang kenyang hari itu.",
+        "B": "membagi rata: Rp2.500.000,00 untuk makan dan Rp2.500.000,00 untuk 1 mesin jahit.",
+        "C": "menyimpan uang tersebut karena kedua aksi memiliki kelemahan masing-masing.",
+        "D": "memilih aksi 2 dengan membeli 2 mesin jahit agar terjadi kemandirian ekonomi."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 27,
+      "teks": "Keluarga Pak Irfan dijadwalkan berangkat haji pada gelombang kedua. Pesawat mereka mendarat langsung di Bandara King Abdul Aziz, Jeddah, pada tanggal 4 Dzulhijjah. Karena waktu pelaksanaan wukuf masih beberapa hari lagi, Pak Irfan dan keluarganya memutuskan untuk melaksanakan umrah terlebih dahulu (selesai pada hari yang sama), kemudian melepas kain ihram dan mengenakan pakaian biasa. Mereka baru akan mengenakan ihram kembali untuk haji pada tanggal 8 Dzulhijjah.\nBerdasarkan urutan pelaksanaan tersebut, jenis haji yang dilakukan Pak Irfan dan konsekuensinya adalah…",
+      "opsi": {
+        "A": "haji ifrad, tidak wajib membayar dam.",
+        "B": "haji qiran, wajib membayar dam berupa seekor kambing.",
+        "C": "haji tamattu', wajib membayar dam berupa seekor kambing.",
+        "D": "haji tamattu', tidak wajib membayar dam karena umrah dilakukan di bulan haji."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 28,
+      "teks": "Jamaah haji asal Indonesia yang berangkat pada gelombang I biasanya menuju Madinah terlebih dahulu. Saat akan menuju Makkah untuk melaksanakan umrah/haji, mereka harus mengambil Miqat (memulai niat dan ihram) di Bir Ali. Namun, bagi jamaah gelombang II yang terbang dari Jakarta langsung ke Jeddah, mereka mengambil Miqat di atas pesawat saat berada di posisi sejajar dengan wilayah tertentu.\nJika seorang jamaah dari Madinah lupa tidak berniat ihram di Bir Ali dan baru sadar saat sudah sampai di wilayah perbatasan tanah haram Makkah, maka tindakan yang paling tepat secara hukum adalah…",
+      "opsi": {
+        "A": "haji tetap sah tanpa perlu kembali ke Bir Ali karena darurat.",
+        "B": "wajib kembali ke Bir Ali untuk niat ihram, atau membayar dam jika melanjutkan perjalanan.",
+        "C": "membayar fidyah berupa memberi makan 10 orang miskin tanpa perlu kembali.",
+        "D": "haji batal karena miqat merupakan rukun haji yang tidak bisa diganti."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 29,
+      "teks": "Ibu Fatimah sedang melaksanakan haji. Pada tanggal 10 Dzulhijjah, setelah melontar Jumrah Aqabah dan melakukan Tahallul Awal, ia tiba-tiba mengalami haid. Padahal, ia belum melaksanakan Thawaf Ifadhah (rukun haji). Padahal, rombongan pesawatnya akan pulang ke Indonesia dalam 3 hari ke depan, sedangkan haidnya biasanya berlangsung selama 7 hari.\nSolusi yang paling sesuai dengan prinsip Fiqh Taysir (al-masyaqqah tajlibu at-taysir) dalam kondisi darurat tersebut adalah….",
+      "opsi": {
+        "A": "Menurut sebagian pendapat ulama (seperti Ibnu Taimiyah), ia boleh memakai pembalut yang rapat, mandi, dan tetap Thawaf karena kondisi darurat (pesawat tidak bisa ditunda).",
+        "B": "Ibu Fatimah tetap Thawaf karena dalam kondisi darurat haid tidak menghalangi rukun.",
+        "C": "Ibu Fatimah menunggu hingga suci, jika pesawat harus pulang, ia harus menetap di Makkah dengan biaya sendiri.",
+        "D": "Mengganti Thawaf Ifadhah dengan membayar Dam berupa seekor unta."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 30,
+      "teks": "Seorang jamaah Umrah memulai Thawaf pada pukul 20.00 WIB. Rata-rata waktu yang dibutuhkan untuk menyelesaikan satu kali putaran Ka'bah adalah 8 menit. Setelah menyelesaikan Tawaf 7 putaran, ia melakukan shalat sunnah dan istirahat selama 15 menit, kemudian melanjutkan ibadah Sa'i. Jika satu kali perjalanan dari Shafa ke Marwah (atau sebaliknya) membutuhkan waktu rata-rata 10 menit, pada pukul berapakah jamaah tersebut diperkirakan menyelesaikan ibadah Sa'i?",
+      "opsi": {
+        "A": "Pukul 22.21 WIB",
+        "B": "Pukul 21.11 WIB",
+        "C": "Pukul 22.11 WIB",
+        "D": "Pukul 21.56 WIB"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 31,
+      "teks": "Perhatikan kutipan artikel kesehatan berikut: \"Beberapa jenis binatang seperti babi dan anjing diketahui memiliki risiko tinggi membawa parasit Trichinella spiralis dan bakteri patogen yang sulit mati meski dipanaskan pada suhu tinggi. Dalam Islam, pelarangan memakan babi bersifat mutlak (qath'i).\"\nManakah kesimpulan yang paling tepat yang menghubungkan aspek kesehatan (literasi) dengan prinsip maqashid syariah (tujuan syariat) dalam pelarangan binatang haram?",
+      "opsi": {
+        "A": "larangan memakan binatang haram hanya berlaku jika sains membuktikan adanya penyakit di dalam hewan tersebut.",
+        "B": "syariat melarang binatang tertentu semata-mata untuk menguji ketaatan hamba tanpa alasan kesehatan.",
+        "C": "pelarangan tersebut sejalan dengan prinsip hifzhun nafs (menjaga jiwa/kesehatan) agar manusia terhindar dari kemudaratan.",
+        "D": "binatang haram boleh dikonsumsi jika teknologi kedokteran sudah mampu menghilangkan semua bakteri dan parasit di dalamnya."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 32,
+      "teks": "Sebuah produk pangan impor mengandung bahan bernama Civet Coffee (Kopi Luwak) dan pengental yang berasal dari gelatin tulang hewan. Dalam sertifikasi internasional, disebutkan gelatin tersebut berasal dari sapi yang disembelih tidak sesuai syariat, namun telah mengalami proses kimiawi perubahan wujud (istihalah) menjadi senyawa baru yang berbeda total dari unsur asalnya. Berdasarkan fatwa MUI dan konsep fikih yang dominan di Indonesia, status hukum mengonsumsi produk tersebut adalah….",
+      "opsi": {
+        "A": "halal, karena proses istihalah (perubahan wujud) secara otomatis menyucikan benda najis menjadi suci.",
+        "B": "haram, karena gelatin yang berasal dari hewan yang tidak disembelih secara syar'i (bangkai) tetap dianggap najis meskipun berubah wujud.",
+        "C": "syubhat, karena terdapat perbedaan pandangan ulama antara Madzhab Syafi'i dan Hanafi terkait efektivitas istihalah.",
+        "D": "makruh, karena meskipun secara zat sudah berubah, asal-usulnya tetap berasal dari benda yang diharamkan."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 33,
+      "teks": "Perhatikan data berikut!\n1. Tapai ketan dengan kadar alkohol 0,5% hasil fermentasi alami.\n2. Saus masak yang dicampur dengan angciu (arak merah) untuk aroma, kemudian dipanaskan hingga alkoholnya menguap habis.\n3. Cuka yang berasal dari perubahan alami khamr tanpa campur tangan manusia.\n4. Minuman nol alkohol yang dibuat menyerupai rasa dan kemasan bir.\nManakah dari daftar di atas yang statusnya halal untuk dikonsumsi?",
+      "opsi": {
+        "A": "1 dan 2",
+        "B": "3 dan 4",
+        "C": "2 dan 4",
+        "D": "1 dan 3"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 34,
+      "teks": "Seorang pemburu melepas seekor anjing terlatih (mu'allam) setelah membaca Basmalah untuk mengejar seekor rusa. Di tengah pengejaran, anjing pemburu tersebut bergabung dengan seekor anjing liar (bukan milik pemburu) dan keduanya menggigit rusa tersebut hingga mati secara bersamaan. Jika pada tubuh rusa ditemukan 4 luka gigitan (3 luka dari anjing pemburu dan 1 luka dari anjing liar), maka hukum memakan daging rusa tersebut adalah….",
+      "opsi": {
+        "A": "halal, karena mayoritas luka berasal dari anjing yang terlatih dan dibacakan basmalah.",
+        "B": "halal, asalkan pemburu segera menyembelih rusa tersebut sebelum benar-benar mati.",
+        "C": "makruh, karena meragukan anjing mana yang menyebabkan kematian utama.",
+        "D": "haram, karena terdapat persekutuan antara penyebab yang halal dan penyebab yang haram dalam kematian hewan tersebut."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 35,
+      "teks": "Sebuah pabrik roti menggunakan sistem pemanggang otomatis. Setelah dilakukan audit, ditemukan bahwa pada proses pemanggangan roti jenis A, loyangnya diolesi dengan kuas yang sebelumnya digunakan untuk mengolesi mentega pada roti jenis B. Ternyata, mentega pada roti jenis B mengandung turunan lemak dari hewan yang mati akibat gagal jantung sebelum pisau mesin memotong urat lehernya secara sempurna. Namun, tim produksi berargumen bahwa suhu oven yang mencapai 250°C telah mensterilkan dan menghilangkan bau serta rasa lemak tersebut dari roti jenis A. Berdasarkan narasi tersebut, bagaimana status roti jenis A?",
+      "opsi": {
+        "A": "halal, karena najisnya telah mengalami proses istihalah (perubahan wujud) menjadi abu atau uap akibat suhu ekstrim 250°C.",
+        "B": "halal, karena lemak tersebut hanya berupa sisa olesan tipis (jumlah sangat sedikit) yang secara visual tidak mengubah sifat roti A.",
+        "C": "mutanajis, karena perpindahan najis melalui perantara benda basah (kuas) tetap terjadi meskipun najisnya tidak terlihat atau sifatnya hilang oleh panas.",
+        "D": "syubhat, karena terdapat pertentangan antara hasil audit (najis) dengan hasil indrawi (bersih/suci)."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 36,
+      "teks": "Dalam sebuah rumah potong hewan otomatis, seorang operator Muslim membaca Basmalah di awal saat menghidupkan mesin. Mesin tersebut menyembelih 100 ekor ayam secara berurutan dalam satu kali tarikan tuas. Namun, karena kendala teknis, ayam nomor 45 hingga 50 hanya terpotong saluran kerongkongannya (mari') saja, tanpa memutus saluran pernapasan (hulqum) dan dua urat lehernya (wadajain). Berdasarkan rukun penyembelihan, jumlah ayam yang haram dikonsumsi dari kloter tersebut adalah…",
+      "opsi": {
+        "A": "5 ekor ayam",
+        "B": "6 ekor ayam",
+        "C": "50 ekor ayam",
+        "D": "semua ayam (100 ekor) karena basmalah hanya dibaca sekali di awal."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 37,
+      "teks": "Keluarga Pak Jauhar terdiri dari ayah, ibu, dan 5 anak yang sudah dewasa. Mereka sepakat untuk melakukan kurban secara kolektif dengan membeli satu ekor sapi seberat 450 kg seharga Rp21.000.000,00. Namun, di hari penyembelihan, anak sulung Pak Jauhar menyatakan secara mendadak bahwa ia ingin menarik diri dari iuran karena ingin berkurban kambing secara mandiri di tempat tugasnya. Akhirnya, posisi anak sulung digantikan oleh tetangganya, Pak Bakri, yang berniat melakukan aqiqah untuk anaknya menggunakan porsi tersebut.\nBerdasarkan tinjauan fikih sesuai kurikulum Madrasah, manakah pernyataan berikut yang paling tepat mengenai status hukum kurban tersebut?",
+      "opsi": {
+        "A": "Kurban tetap sah bagi seluruh peserta karena jumlah peserta tetap 7 orang dan niat ibadah (kurban/aqiqah) memiliki akar hukum yang sama.",
+        "B": "Kurban tetap sah bagi keluarga Pak Jauhar saja, namun porsi Pak Bakri dianggap sebagai sembelihan biasa karena aqiqah tidak boleh digabung dengan kurban dalam satu sapi.",
+        "C": "Kurban menjadi tidak sah bagi seluruh peserta karena pergantian peserta dilakukan setelah akad pembelian hewan kurban selesai, yang berimplikasi pada rusaknya akad syirkah.",
+        "D": "Kurban sapi tersebut tetap sah untuk seluruh peserta karena satu ekor sapi boleh digunakan maksimal untuk 7 orang, tanpa melihat apakah mereka satu keluarga atau bukan, serta perbedaan niat (kurban dan aqiqah) diperbolehkan menurut pendapat yang kuat."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 38,
+      "teks": "Seorang peternak memiliki kambing dengan berat hidup 40 kg. Jika disembelih, persentase karkas (daging dan tulang) adalah 45% dari berat hidup. Dari total karkas tersebut, berat daging murni adalah 80%-nya, dan sisanya adalah tulang. Sesuai sunnah, daging aqiqah dibagi menjadi tiga bagian: 1/3 untuk keluarga, 1/3 untuk dihadiahkan (kerabat/teman), dan 1/3 untuk disedekahkan (fakir miskin). Jika Pak Yahya melakukan aqiqah untuk anak laki-lakinya dengan menyembelih dua ekor kambing yang identik dengan kriteria di atas, berapakah total berat daging murni yang harus disedekahkan Pak Yahya kepada fakir miskin agar sesuai dengan pembagian sunnah tersebut?",
+      "opsi": {
+        "A": "4,8 kg",
+        "B": "12,0 kg",
+        "C": "14,4 kg",
+        "D": "9,6 kg"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 39,
+      "teks": "Seorang pedagang grosir menjual minyak goreng kepada pengecer dengan harga Rp15.000,00 per liter jika dibayar tunai. Namun, jika pengecer tersebut membayar secara tempo (kredit 1 bulan), harganya menjadi Rp17.000,00 per liter. Pengecer tersebut menyetujui dan pulang membawa barang dengan kesepakatan akan membayar Rp17.000,00 di bulan depan. Di sisi lain, ada praktik \"Jual Beli Inah\", di mana seseorang menjual barang secara kredit kepada pihak lain, lalu langsung membelinya kembali secara tunai dengan harga yang lebih murah.\nManakah pernyataan yang benar mengenai analisis kedua praktik di atas?",
+      "opsi": {
+        "A": "Praktik pertama diperbolehkan (sah) karena harga kredit memang boleh lebih mahal dari harga tunai asalkan akadnya jelas di awal, sedangkan praktik kedua (inah) dilarang karena hanya rekayasa untuk mendapatkan pinjaman uang berbunga.",
+        "B": "Praktik pertama (dua harga dalam satu barang) adalah riba, sedangkan praktik kedua (inah) diperbolehkan karena adanya perpindahan kepemilikan barang.",
+        "C": "Kedua praktik tersebut dilarang karena sama-sama mengandung unsur ketidakpastian (gharar) dalam harga.",
+        "D": "Praktik pertama dilarang karena termasuk bai'ataini fi bai'ah (dua akad dalam satu jual beli), sedangkan praktik kedua sah menurut Madzhab Syafi'i."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 40,
+      "teks": "Dua orang sahabat, Widi dan Wawan, sedang bertransaksi jual beli motor di rumah Widi. Setelah harga disepakati dan uang dibayarkan, Widi (penjual) masuk ke dalam rumah untuk mengambilkan STNK dan kunci cadangan, sementara Wawan (pembeli) menunggu di teras rumah. Saat Widi berada di dalam rumah, Wawan tiba-tiba berubah pikiran karena melihat berita bahwa harga motor jenis tersebut akan turun drastis besok. Wawan berteriak dari teras bahwa ia membatalkan pembelian tersebut.\nBagaimanakah status pembatalan jual beli tersebut menurut hukum khiyar majlis?",
+      "opsi": {
+        "A": "pembatalan sah karena keduanya masih berada di lokasi yang sama (satu rumah) dan belum berpisah secara fisik (tafarruq) dari tempat akad.",
+        "B": "pembatalan tidak sah karena uang sudah dibayarkan dan akad sudah dianggap selesai (lazim) saat jabat tangan kesepakatan harga dilakukan.",
+        "C": "pembatalan tidak sah karena dengan masuknya Widi ke dalam rumah, telah terjadi perpisahan fisik (tafarruq) yang mengakhiri masa khiyar majlis.",
+        "D": "pembatalan sah hanya jika Widi menyetujui pembatalan tersebut sebagai bentuk iqalah (pembatalan suka sama suka), bukan karena hak khiyar."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 41,
+      "teks": "Ibu Fatimah memberikan pinjaman modal qiradh kepada seorang pedagang kain. Dalam akadnya, Ibu Fatimah mencantumkan syarat: \"Saya bersedia memberikan modal Rp30.000.000,00 asalkan setiap bulan saya mendapatkan bagian keuntungan tetap minimal Rp1.500.000,00 tidak peduli apakah usaha sedang ramai atau sepi\". Pedagang tersebut menyetujui karena sangat membutuhkan modal.\nDitinjau dari rukun dan syarat qiradh, bagaimanakah status akad yang dilakukan Ibu Fatimah tersebut?",
+      "opsi": {
+        "A": "akad sah dan mengikat karena didasari oleh prinsip kerelaan kedua belah pihak ('an taradin).",
+        "B": "akad sah, namun syarat \"keuntungan tetap\" tersebut bersifat sunnah dan tidak wajib dipenuhi jika usaha rugi.",
+        "C": "akad tersebut fasid (rusak/batal) karena syarat keuntungan dalam qiradh harus ditentukan berdasarkan persentase (nisbah) dari keuntungan yang masuk, bukan nominal pasti (fixed return) yang menyerupai riba.",
+        "D": "akad tetap sah sebagai akad pinjam-memandu (qardh), bukan qiradh, sehingga Ibu Fatimah hanya berhak menerima kembali uang Rp30.000.000,00 tanpa tambahan apapun."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 42,
+      "teks": "Seorang pedagang di pasar tradisional menukarkan 10 kg beras (barang ribawi kelompok makanan) dengan 2 liter minyak goreng (barang ribawi kelompok makanan). Harga 10 kg beras saat itu adalah Rp130.000,00 sedangkan harga 2 liter minyak goreng adalah Rp35.000,00. Karena perbedaan nilai nominal yang jauh, pedagang minyak goreng berjanji akan memberikan sisa kekurangan nilainya dalam bentuk uang tunai esok hari setelah barang dagangannya laku.\nBagaimanakah analisis fikih yang paling tepat terhadap transaksi barter tersebut?",
+      "opsi": {
+        "A": "transaksi tersebut diperbolehkan karena beras dan minyak goreng adalah dua jenis barang yang berbeda, sehingga tidak disyaratkan kesamaan takaran.",
+        "B": "transaksi tersebut mengandung riba nasi'ah karena penyerahan \"nilai kompensasi\" (uang sisa) ditunda ke hari esok, padahal pertukaran sesama barang ribawi (meski beda jenis) wajib tunai.",
+        "C": "transaksi tersebut sah asalkan takaran beras dan minyak goreng yang ditukarkan sudah disepakati secara sukarela oleh kedua pedagang.",
+        "D": "transaksi tersebut bukan termasuk riba, melainkan termasuk jual beli yang rusak (fasid) karena adanya ketidakjelasan (gharar) pada nilai uang yang akan dibayarkan esok hari."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 43,
+      "teks": "Ibu Aisyah meminjam mesin jahit milik tetangganya untuk menyelesaikan jahitan baju lebaran keluarganya. Karena merasa tidak enak meminjam secara cuma-cuma, Ibu Aisyah memberikan uang sebesar Rp50.000,00 kepada pemilik mesin jahit sebagai \"uang terima kasih\" atau \"uang lelah\" saat mesin tersebut diambil. Pemilik mesin menerima uang tersebut dengan senang hati. Di tengah pemakaian yang normal, jarum mesin patah dan dinamonya terbakar karena usia mesin yang sudah tua.\nBerdasarkan perubahan status akad, manakah pernyataan yang paling tepat mengenai kasus di atas?",
+      "opsi": {
+        "A": "Akad berubah menjadi ijarah (sewa-menyewa) karena adanya kompensasi uang, sehingga Ibu Aisyah tidak wajib mengganti kerusakan yang terjadi karena pemakaian normal atau usia barang.",
+        "B": "Akad tetap ariyah, dan Ibu Aisyah tidak wajib mengganti kerusakan mesin karena pemakaian normal atau usia barang.",
+        "C": "Akad berubah menjadi hibah karena uang Rp50.000,00 dianggap sebagai pembelian hak pakai permanen.",
+        "D": "Ibu Aisyah wajib mengganti rugi karena uang Rp50.000,00 tersebut berfungsi sebagai jaminan (rahn) atas keamanan barang."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 44,
+      "teks": "Sebuah Bank Syariah menerima titipan uang sebesar Rp100.000.000,00 dari nasabah dengan akad Wadi'ah Yad Dhamanah. Bank tersebut memutar uang tersebut untuk pembiayaan usaha dan mendapatkan keuntungan (profit) sebesar Rp5.000.000,00. Sesuai prinsip fikih, bank menjamin keamanan modal nasabah secara utuh. Di akhir bulan, bank memberikan \"bonus\" kepada nasabah tersebut sebesar Rp500.000,00 sebagai bentuk apresiasi.\nManakah pernyataan yang paling tepat secara hukum fikih mengenai pembagian keuntungan tersebut?",
+      "opsi": {
+        "A": "Nasabah berhak menuntut bagian sebesar Rp2.500.000,00 (50% dari profit) karena modal yang digunakan adalah miliknya secara utuh.",
+        "B": "Pemberian bonus Rp500.000,00 adalah haram karena termasuk riba, sebab dalam akad wadi'ah tidak boleh ada tambahan dari modal awal.",
+        "C": "Profit Rp5.000.000,00 sepenuhnya milik bank sebagai pengelola, dan pemberian bonus Rp500.000,00 diperbolehkan asalkan tidak dijanjikan atau disyaratkan di awal akad.",
+        "D": "Bank wajib memberikan seluruh keuntungan Rp5.000.000,00 kepada nasabah karena bank hanya bertindak sebagai penerima titipan, bukan pemilik modal."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 45,
+      "teks": "Seorang wanita wafat meninggalkan ahli waris: suami, ibu, dan ayah. Tidak ada anak maupun saudara. Harta bersih yang ditinggalkan adalah Rp120.000.000,00. Berdasarkan keputusan Umar bin Khattab yang dikenal dengan kasus Gharrawain, berapakah bagian yang diterima oleh ayah?",
+      "opsi": {
+        "A": "Rp40.000.000,00",
+        "B": "Rp60.000.000,00",
+        "C": "Rp20.000.000,00",
+        "D": "Rp80.000.000,00"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 46,
+      "teks": "Seorang pengusaha muda, Ahmad, meminjam uang sebesar Rp50.000.000,00 kepada Pak Haji Ridwan untuk modal usaha dengan janji akan mengembalikannya dalam 6 bulan. Pak Haji Ridwan tidak meminta bunga, namun ia memberikan syarat bahwa Ahmad harus menggunakan jasa ekspedisi milik anak Pak Haji Ridwan untuk seluruh pengiriman barang usahanya selama masa pinjaman. Ahmad setuju karena merasa terbantu.\nBerdasarkan kaidah fikih muamalah dan prinsip akad Al-Qardh, bagaimanakah status hukum akad tersebut?",
+      "opsi": {
+        "A": "batil, karena akad qardh tersebut mengandung ziyadah (tambahan) yang disyaratkan di awal dalam bentuk manfaat, yang dikategorikan sebagai riba.",
+        "B": "sah, karena syarat tersebut bukan berupa tambahan uang (riba) melainkan bentuk kerjasama yang saling menguntungkan (win-win solution).",
+        "C": "sah, karena akad qardh adalah akad tabarru' (tolong-menolong) dan ahmad memberikan persetujuan tanpa paksaan (antaradin).",
+        "D": "fasid, namun akad tetap bisa berjalan asalkan ahmad memberikan keuntungan dari jasa ekspedisi tersebut dengan sukarela tanpa kontrak tertulis."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 47,
+      "teks": "Pak Zaid menjaminkan seekor sapi perah kepada Pak Umar sebagai jaminan utang sebesar Rp15.000.000,00 selama 5 bulan. Selama masa penjaminan, sapi tersebut menghasilkan susu senilai Rp200.000,00 setiap bulannya. Di sisi lain, Pak Umar harus mengeluarkan biaya pakan dan perawatan sebesar Rp250.000,00 per bulan. Pak Umar mengambil dan menjual susu tersebut untuk menutupi sebagian biaya pakan. Saat jatuh tempo, berdasarkan ketentuan Fikih Muamalah yang rajih (kuat), bagaimanakah perhitungan pelunasan utang Pak Zaid?",
+      "opsi": {
+        "A": "Pak Zaid membayar Rp15.000.000,00 karena biaya pakan adalah tanggung jawab penerima gadai (Murtahin) sebagai imbalan penggunaan barang.",
+        "B": "Pak Zaid membayar Rp15.250.000,00 karena biaya pakan adalah tanggung jawab pemilik barang (Rahin) dikurangi nilai manfaat yang telah diambil Murtahin.",
+        "C": "Pak Zaid membayar Rp13.750.000,00 karena nilai susu yang diambil Pak Umar harus dikurangkan dari pokok utang sebagai kompensasi.",
+        "D": "Pak Zaid membayar Rp15.000.000,00 dan memberikan susu tersebut kepada Pak Umar sebagai hibah atas jasa menjaga sapi."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 48,
+      "teks": "A memiliki utang ke B sebesar Rp10 Juta. Di sisi lain, B memiliki utang ke C sebesar Rp10 Juta. Atas persetujuan ketiga pihak, dilakukan akad hiwalah, sehingga A kini berutang langsung kepada C. Namun, sebelum A membayar kepada C, ternyata C diketahui memiliki utang yang sudah jatuh tempo kepada A sebesar Rp10 Juta dari transaksi lain yang terlupakan.\nDalam tinjauan Fikih, bagaimanakah status utang piutang antara A dan C tersebut?",
+      "opsi": {
+        "A": "Akad hiwalah batal demi hukum karena terjadi putaran utang yang tidak berujung.",
+        "B": "A tetap wajib membayar kepada C sesuai akad hiwalah, setelah itu baru C wajib membayar utangnya kepada A secara terpisah.",
+        "C": "C harus membebaskan utang B terlebih dahulu sebelum bisa menagih kepada A agar tidak terjadi gharar dalam akad.",
+        "D": "Utang tersebut gugur secara otomatis melalui mekanisme muqassah (perjumpaan utang), sehingga kedua belah pihak tidak lagi memiliki kewajiban."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 49,
+      "teks": "Fuad menyewa sebuah ruko milik Akmal untuk usaha konveksi selama 2 tahun dengan biaya Rp24.000.000,00 yang dibayar lunas di depan. Pada bulan ke-18, terjadi bencana banjir bandang yang mengakibatkan ruko tersebut rusak parah secara struktural dan tidak mungkin lagi digunakan untuk usaha. Pak Akmal berargumen bahwa uang sewa tidak bisa dikembalikan karena akad sudah terjadi dan musibah tersebut bukan kelalaiannya.\nBerdasarkan kaidah Fikih Ijarah, bagaimanakah status sisa uang sewa tersebut?",
+      "opsi": {
+        "A": "Sisa uang sewa tetap menjadi milik Pak Akmal sepenuhnya karena akad sewa adalah akad lazim (mengikat) yang tidak bisa dibatalkan secara sepihak.",
+        "B": "Fuad tetap harus membayar penuh, namun ia berhak menuntut ganti rugi atas kerusakan mesin konveksinya kepada Pak Akmal.",
+        "C": "Sisa uang sewa dibagi dua (masing-masing Rp3.000.000,00) sebagai bentuk tanggung jawab bersama atas musibah (force majeure).",
+        "D": "Akad Ijarah batal demi hukum sejak terjadinya kerusakan, dan Pak Akmal wajib mengembalikan sisa uang sewa sebesar Rp6.000.000,00 kepada Fuad."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 50,
+      "teks": "Seorang jenazah laki-laki dewasa akan dikafani. Panitia jenazah menyiapkan 3 lapis kain kafan. Ukuran rata-rata lebar kain kafan yang tersedia adalah 120 cm. Jenazah tersebut memiliki lebar bahu 50 cm dan lingkar perut 110 cm. Selain kain kafan, disiapkan pula tali pengikat dan perlengkapan lainnya.\nBerdasarkan sunnah dan ketentuan teknis, manakah pernyataan berikut yang paling benar mengenai jumlah tali pengikat dan penggunaan lapisan kain tersebut?",
+      "opsi": {
+        "A": "menggunakan 5 tali pengikat (kepala, bahu, perut, lutut, kaki) dan kain kafan harus mampu menutupi seluruh tubuh dengan sisa kain di ujung kepala lebih panjang dari ujung kaki.",
+        "B": "menggunakan tali pengikat dalam jumlah genap agar mudah dilepas di liang lahat, dan kain kafan dilapiskan satu per satu dengan posisi kain paling lebar di lapisan paling dalam.",
+        "C": "menggunakan 7 tali pengikat dan setiap lapisan kain disiram wewangian, dengan memastikan urutan pelipatan kain dimulai dari sisi kiri jenazah ke sisi kanan.",
+        "D": "menggunakan 3 tali pengikat (kepala, tengah, kaki) karena jumlah lapisan kain sudah ganjil (tiga lapis), sesuai dengan prinsip kesederhanaan."
+      },
+      "kunci": "A"
+    }
+  ]
+}

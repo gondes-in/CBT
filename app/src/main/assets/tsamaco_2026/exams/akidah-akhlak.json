@@ -1,0 +1,596 @@
+{
+  "versi": 1,
+  "label": "TSAMACO 2026",
+  "sumber": "Soal TSAMACO V 2026 Akidah Akhlak (KKMTs 02 Jepara), disalin dari PDF.",
+  "catatanKunci": "Kunci DISUSUN SEMENTARA dari pengetahuan umum, BUKAN kunci resmi KKMTs. Dokumen soal tidak memuat kunci. Wajib dicocokkan dengan kunci resmi sebelum dipakai di lomba.",
+  "kunciPerluDicek": {
+    "rendah": [],
+    "sedang": [31, 40, 49]
+  },
+  "catatanSoal": {
+    "35": "Pada dokumen asli tertulis 'Qs. Al Maidah ayat 3', namun kutipan ayat merupakan potongan QS. Al-Maidah ayat 13.",
+    "40": "Pada dokumen asli tertulis 'رَجُلٌ يَدْرِيْ لَا يَدْرِيْ أَنَّهُ يَدْرِيْ'; periksa kecocokan redaksi dan kunci dengan naskah resmi."
+  },
+  "ujian": {
+    "id": "tsamaco-akidah-akhlak",
+    "mapelId": "akidah-akhlak",
+    "mapel": "Akidah Akhlak",
+    "bidang": "agama",
+    "sumber": "tsamaco",
+    "folder": "TSAMACO 2026",
+    "judul": "TSAMACO V 2026 - Akidah Akhlak",
+    "durasi": 120,
+    "skema": "poin",
+    "poin": {
+      "benar": 3,
+      "salah": -1,
+      "kosong": 0
+    },
+    "acakSoal": true,
+    "acakOpsi": true,
+    "antiCurang": true,
+    "batas": 3,
+    "tampilNilai": true,
+    "aktif": true,
+    "kunciTerverifikasi": false,
+    "petunjuk": [
+      "Berdoalah sebelum mengerjakan.",
+      "Soal terdiri dari 50 soal pilihan ganda. Waktu mengerjakan 120 menit.",
+      "Dilarang berdiskusi dengan siapa pun. Dilarang membuka aplikasi, tab, atau jendela lain selama ujian; setiap pelanggaran tercatat dan dapat membuat jawaban terkirim otomatis.",
+      "Pilih satu jawaban yang paling benar. Jawaban benar bernilai 3 poin, jawaban salah -1 poin, dan soal yang tidak dijawab 0 poin.",
+      "Jika ada hal yang kurang jelas atau perlu ditanyakan, langsung bertanya kepada pengawas lomba."
+    ]
+  },
+  "soal": [
+    {
+      "no": 1,
+      "teks": "Seorang individu menjalankan seluruh rukun Islam secara konsisten dan meyakini rukun Iman dalam hatinya. Namun, dalam kesehariannya, ia sering kali merasa bahwa perilakunya tidak diawasi oleh Tuhan saat sedang sendiri, sehingga ia berbuat lalai. Berdasarkan konsep 'Dinul Islam', unsur yang paling mendasar untuk ditingkatkan agar kualitas ibadahnya mencapai kesempurnaan adalah….",
+      "opsi": {
+        "A": "Iman, karena keyakinan terhadap rukun iman harus diulang-ulang agar tidak terjadi kelalaian dalam perbuatan.",
+        "B": "Islam, karena konsistensi dalam menjalankan rukun Islam secara lahiriah adalah penentu utama diterimanya amal.",
+        "C": "Ihsan, karena merupakan dimensi penghayatan sedalam-dalamnya bahwa Allah selalu mengawasi setiap gerak-gerik hamba-Nya.",
+        "D": "Tauhid Mulkiyah, agar ia menyadari bahwa seluruh alam semesta adalah milik Allah termasuk dirinya sendiri."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 2,
+      "teks": "Dalam sebuah hadis, Malaikat Jibril bertanya tentang Islam, Iman, dan Ihsan secara berurutan. Jika kita menganalisis keterkaitan ketiganya, pernyataan berikut yang paling tepat menggambarkan struktur integrasi antara ketiga unsur tersebut dalam membentuk karakter seorang muslim adalah….",
+      "opsi": {
+        "A": "Islam adalah syarat mutlak menjadi beriman, sementara Ihsan adalah pilihan opsional bagi mereka yang ingin menjadi wali Allah",
+        "B": "Iman adalah akar yang menghujam, Islam adalah batang dan dahi yang tampak, sedangkan Ihsan adalah buah yang memberikan manfaat dan keindahan.",
+        "C": "Iman sebagai fondasi batin, Islam sebagai bangunan lahiriah, dan Ihsan sebagai atap atau pelindung bangunan tersebut.",
+        "D": "Ketiganya adalah entitas terpisah yang bisa dijalankan salah satunya tanpa memerlukan unsur yang lain."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 3,
+      "teks": "\"Di tengah kemajuan teknologi yang pesat, manusia mampu memprediksi cuaca dengan akurasi tinggi menggunakan satelit. Namun, seringkali terjadi fenomena alam yang tiba-tiba meleset dari prediksi ilmiah, seperti munculnya badai di wilayah yang diluar prediksi. Hal ini membuktikan bahwa meskipun manusia memiliki ilmu, ada kekuatan absolut yang menentukan segala sesuatu terjadi\"\nBerdasarkan narasi tersebut, sifat wajib Allah yang paling tepat untuk menggambarkan fenomena tersebut adalah….",
+      "opsi": {
+        "A": "Ilmu dan Hayat",
+        "B": "Qudrat dan Iradat",
+        "C": "Sama’ dan Bashar",
+        "D": "Qiyamuhu Binafsihi"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 4,
+      "teks": "Dalam sebuah diskusi, seseorang berargumen bahwa jika Allah menciptakan alam semesta yang begitu luas, maka Allah pasti membutuhkan ruang untuk tempat tinggal dan energi yang besar untuk mengatur galaksi agar tidak hancur.\nArgumen tersebut sangat bertentangan dengan sifat wajib Qiyamuhu Binafsihi dan membuktikan mustahilnya Allah memiliki sifat….",
+      "opsi": {
+        "A": "`Ajzun dan Ihtiyaju Lighairihi",
+        "B": "Karahah dan Jahlun",
+        "C": "Bukmun dan Mautun",
+        "D": "Fana’ dan Huduts"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 5,
+      "teks": "Perhatikan tabel perbedaan berikut!\n[tabel]No|Karakteristik A|Karakteristik B\n1|Membutuhkan ruang dan waktu|Tidak terikat ruang dan waktu\n2|Mengalami perubahan (tumbuh/rusak)|Kekal dan tidak berubah\n3|Membutuhkan bantuan pihak lain|Berdiri sendiri[/tabel]\nJika Karakteristik B adalah sifat-sifat Allah Swt, maka konsep yang mendasari perbedaan mendasar antara Allah dengan makhluk-Nya dalam ilmu tauhid disebut….",
+      "opsi": {
+        "A": "Baqa’",
+        "B": "Qidam",
+        "C": "Mukhalafatu lil Hawaditsi",
+        "D": "Wujud"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 6,
+      "teks": "Seorang pengusaha sukses merasa bahwa seluruh kekayaan yang ia miliki adalah murni hasil kerja keras dan kecerdasannya sendiri. Ia mulai meremehkan orang lain yang kurang beruntung. Untuk menyadarkan pengusaha tersebut, konsep Asmaul Husna Al-Ghaniyy yang paling tepat dipahami adalah….",
+      "opsi": {
+        "A": "Allah Maha Kaya dan akan memberikan kekayaan kepada siapa saja yang bekerja keras tanpa henti.",
+        "B": "Allah Maha Kaya yang tidak membutuhkan sesuatu pun, sedangkan seluruh makhluk bersifat fakir (butuh) kepada-Nya.",
+        "C": "kekayaan manusia adalah tanda bahwa Allah mencintai orang tersebut lebih dari yang lain.",
+        "D": "manusia harus menjadi kaya raya agar bisa menandingi sifat Allah yang Maha Kaya."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 7,
+      "teks": "Seorang siswa dibujuk oleh teman-temannya untuk ikut melakukan perundungan (bullying) agar dianggap \"keren\" dan tidak dikucilkan dari kelompok. Namun, ia dengan tegas menolak dan tetap pada pendiriannya meskipun harus berisiko tidak memiliki teman sementara waktu. Sikap siswa tersebut merupakan cerminan dari meneladani sifat Al-Aziz, karena….",
+      "opsi": {
+        "A": "Ia merasa paling benar dan tegasi di antara teman-temannya.",
+        "B": "Ia menggunakan kekuatannya untuk melawan temannya secara fisik.",
+        "C": "Ia memiliki kekuatan jiwa sehingga tidak mudah dipengaruhi.",
+        "D": "Ia ingin mendapatkan penghargaan sebagai siswa yang paling patuh."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 8,
+      "teks": "Rizky memutuskan untuk mulai merutinkan salat tahajud setiap malam. Pada minggu pertama, ia sangat bersemangat. Namun, memasuki bulan kedua, ia mulai merasa berat karena jadwal sekolah yang padat. Rizky kemudian memutuskan untuk tetap bangun malam meskipun hanya melaksanakan salat dua rakaat secara singkat namun konsisten, daripada tidak sama sekali.\nPrinsip Istiqomah yang diterapkan oleh Rizky sesuai dengan hadis Nabi adalah….",
+      "opsi": {
+        "A": "beramal sebanyak-banyaknya di awal waktu untuk tabungan masa depan.",
+        "B": "memaksakan diri beramal maksimal sampai fisik merasa benar-benar lelah.",
+        "C": "mencari waktu luang saja untuk beribadah agar tidak mengganggu aktivitas duniawi.",
+        "D": "mengutamakan amal yang sedikit namun berkelanjutan daripada banyak namun terputus."
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 9,
+      "teks": "Seorang guru sedang menceritakan kisah Alqamah yang durhaka kepada ibunya. Ali yang mendengar kisah tersebut teringat akan sikapnya yang tidak sopan terhadap ibunya. Ia sering membentak dan menghardiknya. Setelah mendengar kisah tersebut Ali sangat menyesal. Kemudian, sesampai di rumah, ia meminta maaf kepada ibunya.\nBerdasarkan cerita tersebut, yang menjadi syarat taubat nasuha adalah….",
+      "opsi": {
+        "A": "mendengar cerita, menangis, meminta maaf kepada ibunya",
+        "B": "meninggalkan sikap tersebut, menyesal, berjanji tidak mengulangi",
+        "C": "berjanji, menangis dan berlaku sopan kepada ibunya",
+        "D": "berjanji tidak mengulangi dan meminta maaf kepada ibunya"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 10,
+      "teks": "Fatimah adalah seorang bendahara kelas yang sangat teliti. Suatu hari, ia kehilangan uang kas kelas sebesar Rp100.000. Tanpa memberitahu teman-temannya agar tidak terjadi kegaduhan, ia mengganti uang tersebut menggunakan uang tabungannya sendiri. Namun, saat ada teman yang memuji kejujurannya dalam mengelola kas, Fatimah merasa sedih dan takut jika dalam hatinya muncul keinginan untuk dipuji atas pengorbanannya yang tidak diketahui orang lain tersebut.\nBerdasarkan narasi di atas, tantangan terbesar yang sedang dihadapi Fatimah dalam menjaga kualitas keikhlasannya adalah….",
+      "opsi": {
+        "A": "Riya’, karena ia sudah menceritakan kehilangan tersebut kepada gurunya.",
+        "B": "Sum’ah, yaitu munculnya keinginan agar amal tersembunyinya didengar dan dipuji orang lain.",
+        "C": "Kufur, karena ia tidak mensyukuri pujian yang diberikan oleh teman-temannya.",
+        "D": "Ujub, yaitu merasa bangga diri karena mampu mengganti uang kas sendirian."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 11,
+      "teks": "Perhatikan tabel perbandingan di bawah ini!\n[tabel]Makhluk|Asal Kejadian|Sifat Dasar|Potensi Perilaku\nX|Nur (Cahaya)|Tidak memiliki nafsu|Selalu patuh mutlak\nY|Nar (Api)|Memiliki nafsu|Ada yang beriman, ada yang kafir\nZ|Nar (Api)|Memiliki nafsu|Selalu membangkang dan menyesatkan[/tabel]\nBerdasarkan tabel di atas, analisis tentang makhluk ghaib Allah Swt yang paling tepat untuk menggantikan variabel X, Y, dan Z adalah….",
+      "opsi": {
+        "A": "X = Jin, Y = Malaikat, Z = Setan/Iblis",
+        "B": "X = Malaikat, Y = Setan/Iblis Iblis, Z = Jin",
+        "C": "X = Malaikat, Y = Jin, Z = Setan/Iblis",
+        "D": "X = Malaikat, Y = Setan, Z = Iblis"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 12,
+      "teks": "Dalam Al-Qur'an disebutkan bahwa Jin dan Manusia diciptakan untuk tujuan yang sama, yaitu beribadah kepada Allah. Namun, terdapat perbedaan mendasar dalam interaksi mereka terhadap alam syahadah (nyata). Analisis yang benar mengenai hubungan ini adalah….",
+      "opsi": {
+        "A": "Manusia bisa melihat Jin dalam bentuk aslinya, sedangkan Jin tidak bisa melihat manusia.",
+        "B": "Jin memiliki kekuasaan mutlak untuk mengubah takdir manusia jika manusia tersebut lemah.",
+        "C": "Jin adalah makhluk gaib bagi manusia, namun mereka tetap terikat hukum syariat (mukallaf)",
+        "D": "Jin tidak akan dimintai pertanggungjawaban di akhirat karena mereka diciptakan dari api."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 13,
+      "teks": "Perhatikan QS. At Tahrim ayat 6 berikut !\nيَا أَيُّهَا الَّذِينَ آمَنُوا قُوا أَنْفُسَكُمْ وَأَهْلِيكُمْ نَارًا وَقُودُهَا النَّاسُ وَالْحِجَارَةُ عَلَيْهَا مَلَائِكَةٌ غِلَاظٌ شِدَادٌ لَا يَعْصُونَ اللَّهَ مَا أَمَرَهُمْ وَيَفْعَلُونَ مَا يُؤْمَرُونَ\nAyat di atas menjelaskan tentang malaikat yaitu….",
+      "opsi": {
+        "A": "selalu bersujud dan senantiasa bertasbih",
+        "B": "makhluk yang tidak pernah maksiat dan senantiasa mentaati perintah Allah Swt",
+        "C": "selalu takut kepada Allah Swt serta suci dari sifat-sifat jin dan manusia",
+        "D": "makhluk yang memiliki kecepatan luar biasa dan kecepatan cahaya"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 14,
+      "teks": "Suatu bentuk perbuatan yang menyatakan dirinya beriman kepada Allah, sedangkan dalam hatinya tidak ada keimanan sama sekali. Dia shalat, bersedekah, dan beramal saleh lainnya namun tindakannya itu tanpa didasari keimanan dalam hatinya.\nPernyataan tersebut termasuk kategori perbuatan nifaq….",
+      "opsi": {
+        "A": "I’tiqadi",
+        "B": "‘Amali",
+        "C": "Iftirosy",
+        "D": "Ajali"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 15,
+      "teks": "Nabi Yunus as. sempat meninggalkan kaumnya karena merasa putus asa atas penolakan mereka terhadap dakwahnya. Namun, setelah melewati peristiwa di dalam perut ikan, beliau menyadari bahwa seorang pemimpin tidak boleh meninggalkan amanahnya sebelum ada ketetapan dari Allah.\nJika dikaitkan dengan kehidupan modern, sikap \"kembali\"nya Nabi Yunus as. kepada kaum Ninawa setelah bertaubat mengajarkan kita tentang….",
+      "opsi": {
+        "A": "keberanian untuk mengakui kesalahan dan memperbaiki integritas di depan publik.",
+        "B": "pentingnya melarikan diri sejenak dari masalah untuk menenangkan pikiran.",
+        "C": "keyakinan bahwa mukjizat akan selalu datang saat kita menyerah pada keadaan.",
+        "D": "strategi memilih kaum yang lebih mudah menerima pendapat kita."
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 16,
+      "teks": "Meskipun Nabi Daud as. adalah seorang raja yang memiliki kekuasaan besar dan akses terhadap perbendaharaan negara, beliau tetap memilih untuk bekerja sebagai pembuat baju besi guna memenuhi kebutuhan hidupnya sendiri.\nBerdasarkan narasi tersebut, nilai luhur yang paling menonjol dari sosok Nabi Daud as. untuk diimplementasikan oleh seorang pemimpin masa kini adalah….",
+      "opsi": {
+        "A": "efisiensi waktu dalam mengelola urusan pemerintahan dan bisnis pribadi.",
+        "B": "kemandirian ekonomi (iffah) agar tidak menyalahgunakan fasilitas negara",
+        "C": "kemampuan teknis dalam menguasai industri militer dan pertahanan negara.",
+        "D": "keinginan untuk menumpuk kekayaan pribadi sebagai cadangan masa depan."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 17,
+      "teks": "Jika kita menganalisis inti sari dari kitab Taurat, Zabur, Injil, dan Al-Qur'an, kita akan menemukan satu titik temu yang sama (benang merah) dalam hal akidah. Titik temu tersebut adalah….",
+      "opsi": {
+        "A": "tata cara ibadah shalat lima waktu yang sama persis.",
+        "B": "aturan hukum waris yang tidak memiliki perbedaan sedikit pun.",
+        "C": "ajaran untuk mengesakan Allah (Tauhid) dan menjauhi kemusyrikan.",
+        "D": "Bahasa pengantar yang digunakan semuanya adalah bahasa Arab."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 18,
+      "teks": "Di era digital, banyak orang mengalami gangguan kesehatan mental (stres dan kecemasan). Al-Qur'an menyebut dirinya sebagai Asy-Syifa' (Obat). Penerapan fungsi Al-Qur'an sebagai Asy-Syifa' yang paling komprehensif adalah….",
+      "opsi": {
+        "A": "menaruh mushaf Al-Qur'an di bawah bantal agar mimpi indah.",
+        "B": "membaca, mentadabburi (merenungi) maknanya, dan menerapkan tuntunannya",
+        "C": "menulis ayat Al-Qur'an di kertas lalu merendamnya di air untuk diminum",
+        "D": "mendengarkan murottal tanpa perlu memahami isinya sama sekali."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 19,
+      "teks": "Salah satu keistimewaan Al-Qur'an adalah aspek kemukjizatan yang tidak mampu ditandingi oleh manusia. Pada masa Rasulullah, orang-orang Quraisy yang ahli dalam sastra Arab mencoba menandingi keindahan bahasa Al-Qur'an namun gagal.\nDitinjau dari perspektif sejarah dan logika, hal ini membuktikan bahwa Al-Qur'an bersifat….",
+      "opsi": {
+        "A": "kompilasi dari ajaran para nabi sebelumnya yang disempurnakan",
+        "B": "wahyu Ilahi yang murni, bukan merupakan hasil pemikiran atau karya sastra manusia",
+        "C": "produk kebudayaan masyarakat Arab pada abad ke-7 yang sangat maju",
+        "D": "dokumen sejarah yang hanya berlaku bagi masyarakat yang memahami bahasa Arab saja"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 20,
+      "teks": "Banyak ayat Al-Qur'an yang menjelaskan fenomena alam, seperti proses pembentukan janin dalam rahim, siklus air, hingga teori perluasan alam semesta. Meskipun Al-Qur'an bukan kitab sains, penyebutan fenomena ini bertujuan untuk….",
+      "opsi": {
+        "A": "menyaingi penemuan ilmuwan modern di laboratorium",
+        "B": "memberikan instruksi detail cara membuat teknologi canggih",
+        "C": "mendorong manusia menggunakan akalnya untuk bertafakur dan memperkuat akidah",
+        "D": "menunjukkan bahwa Nabi Muhammad adalah seorang ahli astronomi dan biologi"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 21,
+      "teks": "Salah satu isi pokok Al Qur an adalah tarikh, yaitu di antaranya Al Quran memuat tentang sejarah para rasul dan umat terdahulu, seperti kisah dari Nabi Sulaiman yang dapat berbicara dengan semut. Hal ini dikisahkan di dalam Al Qur an surat….",
+      "opsi": {
+        "A": "Al-Baqarah",
+        "B": "An-Nahl",
+        "C": "An-Naml",
+        "D": "Al-An’am"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 22,
+      "teks": "Seorang Rasul diutus ke tengah kaum yang memiliki tingkat peradaban sangat rendah dan penuh dengan kemusyrikan. Meskipun mendapatkan ancaman pembunuhan dan pengucilan, Rasul tersebut tetap menyampaikan setiap wahyu yang diterimanya tanpa ada satu huruf pun yang disembunyikan atau diubah demi keselamatan pribadinya.\nAnalisis sifat wajib yang paling tepat pada narasi di atas adalah….",
+      "opsi": {
+        "A": "Fathanah",
+        "B": "Sidiq",
+        "C": "Tabligh",
+        "D": "Amanah"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 23,
+      "teks": "Perhatikan tabel kriteria berikut:\n1. Memiliki kesabaran dan keteguhan hati yang luar biasa dalam menghadapi ujian.\n2. Memiliki mukjizat yang dapat dilihat secara fisik oleh kaumnya.\n3. Membawa risalah atau kitab suci yang baru.\n4. Menghadapi penolakan yang sangat ekstrem dari penguasa atau kaumnya.\nKarakteristik utama yang menjadikan seorang Rasul masuk dalam kategori Ulul Azmi ditunjukkan oleh nomor….",
+      "opsi": {
+        "A": "1 dan 2",
+        "B": "1 dan 4",
+        "C": "2 dan 3",
+        "D": "3 dan 4"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 24,
+      "teks": "Perhatikan bagan aktivitas seorang siswa di bawah ini!\n[tabel]Waktu|Aktivitas\n15.00 - 16.00|Membantu orang tua membereskan rumah.\n16.00 - 17.00|Jadwal kursus tambahan (perintah dari guru les).\n16.30|Ibu meminta tolong diantarkan ke dokter karena pusing mendadak.[/tabel]\nBerdasarkan bagan dan situasi di atas, tindakan yang paling mencerminkan adab yang benar dengan mempertimbangkan skala prioritas adalah….",
+      "opsi": {
+        "A": "tetap berangkat kursus karena taat kepada guru adalah kewajiban yang sudah dijadwalkan.",
+        "B": "meminta ibu menunggu sampai kursus selesai agar kedua tugas dapat terlaksana.",
+        "C": "membatalkan kursus dan segera mengantar ibu ke dokter, lalu meminta izin",
+        "D": "menyuruh adik saja yang mengantar ibu agar fokus belajar tidak terganggu."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 25,
+      "teks": "Seorang teman mengunggah foto di media sosial yang menunjukkan perilaku yang kurang pantas (melanggar norma). Sebagai teman yang memahami adab berteman secara Islami, langkah \"HOTS\" yang paling tepat dilakukan adalah….",
+      "opsi": {
+        "A": "menuliskan komentar kritikan di kolom komentar agar dia merasa malu dan segera bertaubat.",
+        "B": "membiarkannya saja karena urusan dosa adalah urusan pribadi masing-masing (hak privasi).",
+        "C": "menghubunginya melalui pesan pribadi, dan mengingatkan dengan bahasa yang santun",
+        "D": "mengunduh foto tersebut dan menyimpannya untuk menutupi aib teman sendiri"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 26,
+      "teks": "Perhatikan alur konflik dalam keluarga berikut!\nKakak dan adik berebut menggunakan laptop untuk tugas sekolah terjadi → pertengkaran → Adik secara tidak sengaja merusakkan charger laptop kakak.\nRespon \"Kakak\" yang paling mencerminkan kematangan akhlak terhadap saudara kandung adalah….",
+      "opsi": {
+        "A": "meminta ganti rugi kepada adik saat itu juga agar adik belajar tanggung jawab.",
+        "B": "melaporkan kepada orang tua agar adik mendapatkan hukuman yang berat.",
+        "C": "meredam amarah, mengajak diskusi bersama orang tua untuk mencari solusi perbaikan.",
+        "D": "memutus komunikasi dengan adik (mendiamkan) selama beberapa hari sebagai bentuk protes."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 27,
+      "teks": "Perhatikan narasi berikut: \"Di era konsumerisme saat ini, banyak orang berlomba-lomba menumpuk kekayaan tanpa mempedulikan cara mendapatkannya, karena beranggapan bahwa kesuksesan hanya diukur dari apa yang terlihat di dunia. Namun, seorang Muslim yang beriman kepada Hari Akhir akan memiliki kendali diri (self-control) yang kuat dalam setiap tindakannya.\"\nPernyataan berikut yang paling tepat menggambarkan alasan mengapa iman kepada Hari Akhir dapat menjadi kendali diri dalam kehidupan sosial adalah….",
+      "opsi": {
+        "A": "karena adanya rasa takut akan kehilangan harta benda saat kiamat tiba.",
+        "B": "karena kesadaran bahwa setiap tindakan sekecil apa pun akan dihisab pada hari kiamat",
+        "C": "karena hari kiamat merupakan akhir dari segala penderitaan manusia di dunia.",
+        "D": "karena keyakinan bahwa dunia adalah tempat tinggal yang abadi bagi orang beriman."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 28,
+      "teks": "Di sebuah daerah terjadi bencana gempa bumi yang meruntuhkan banyak bangunan. Di antara para penyintas, terdapat dua kelompok sikap:\n1. Kelompok A: \"Ini sudah takdir, kita tidak perlu membangun rumah lagi karena kalau kiamat datang akan hancur juga.\"\n2. Kelompok B: \"Ini adalah ujian, mari kita pelajari cara membangun rumah tahan gempa dan tetap berdoa agar dilindungi.\"\nBerdasarkan prinsip iman kepada Qadar, kelompok yang memiliki pemahaman teologi yang paling benar adalah….",
+      "opsi": {
+        "A": "kelompok A, karena mereka menunjukkan sikap zuhud dan kepasrahan total kepada takdir.",
+        "B": "kelompok B, karena mereka memahami bahwa di dalam takdir Allah terdapat ruang untuk berusaha memperbaiki nasib.",
+        "C": "kelompok A, karena menghindari usaha duniawi adalah bentuk iman yang paling murni.",
+        "D": "kedua kelompok salah karena bencana alam bukan merupakan bagian dari Qadha dan Qadar."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 29,
+      "teks": "Perhatikan tabel fenomena kehidupan berikut!\n[tabel]No|Fenomena|Jenis Takdir\n1|Seseorang lahir dengan jenis kelamin laki-laki.|Takdir Mubram\n2|Seseorang menjadi pintar karena rajin belajar.|Takdir Muallaq\n3|Terjadinya hari kiamat pada waktu tertentu.|Takdir Muallaq\n4|Seseorang sembuh dari sakit setelah berobat dan berdoa.|Takdir Mubram[/tabel]\nAnalisis yang tepat mengenai pasangan fenomena dan jenis takdir pada tabel di atas ditunjukkan oleh nomor….",
+      "opsi": {
+        "A": "1 dan 2",
+        "B": "1 dan 3",
+        "C": "2 dan 4",
+        "D": "3 dan 4"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 30,
+      "teks": "Perhatikan ayat berikut!\nوَاذْكُرْ رَبَّكَ فِي نَفْسِكَ تَضَرُّعًا وَخِيفَةً وَدُونَ الْجَهْرِ مِنَ الْقَوْلِ بِالْغُدُوِّ وَالْآصَالِ وَلَا تَكُنْ مِنَ الْغَافِلِينَ ﴿٢٠٥﴾\nDalam QS. al-A’raf ayat 205 di atas, Allah telah berfirman mengenai adab berzikir. Yang tidak termasuk dalam adab tersebut adalah….",
+      "opsi": {
+        "A": "dengan suara yang lembut, pelan, dan khusyu’.",
+        "B": "dengan rasa takut kepada Allah Swt.",
+        "C": "dengan menghadap kiblat.",
+        "D": "dengan sikap tadarru’."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 31,
+      "teks": "Perhatikan tabel berikut ini!\n[tabel]No|Pernyataan\n1|Membaca Al-Qur'an dalam keadaan suci\n2|Khusu’, tenang ketika membaca Al-Qur'an\n3|Membaca Al-Qur'an dengan tartil agar segera khatam\n4|Membaguskan suara ketika membaca Al-Qur'an\n5|Membaca Al-Qur'an ditempat yang suci dan sunyi[/tabel]\nDari tabel diatas, yang termasuk adab-adab dalam membaca Al-Qur'an adalah….",
+      "opsi": {
+        "A": "1, 2, dan 4",
+        "B": "1, 4, dan 5",
+        "C": "3, 4, dan 5",
+        "D": "2, 3, dan 4"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 32,
+      "teks": "Seorang remaja merasa sangat cemas dan rendah diri setelah melihat unggahan teman-temannya yang sedang berlibur di luar negeri dan menggunakan barang-barang mewah. Ia merasa hidupnya sangat membosankan dan tertinggal dibandingkan orang lain, sehingga ia terus-menerus memantau akun media sosialnya hingga larut malam dan mengabaikan tugas sekolahnya.\nBerdasarkan narasi tersebut, dampak negatif media sosial yang sedang dialami oleh remaja tersebut dan risiko jangka panjangnya adalah….",
+      "opsi": {
+        "A": "eksploitasi data pribadi, yang berisiko pada pencurian identitas oleh pihak yang tidak bertanggung jawab.",
+        "B": "fenomena FOMO (Fear of Missing Out), yang berisiko memicu gangguan kecemasan, depresi, dan penurunan produktivitas.",
+        "C": "kesenjangan digital, yang berisiko pada ketidakmampuan beradaptasi dengan teknologi terbaru.",
+        "D": "Cyber Bullying, yang berisiko pada rusaknya reputasi sosial remaja tersebut di lingkungan sekolah."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 33,
+      "teks": "Dalam suatu masyarakat, terdapat banyak perbedaan, diantaranya adalah suku, budaya, bahkan agama. Dan untuk menghindari adanya pertengkaran ataupun perkelahian karena banyaknya perbedaan tersebut, maka masyarakat tersebut harus memiliki akhlak terpuji, yaitu….",
+      "opsi": {
+        "A": "Ta’awun",
+        "B": "Tasamuh.",
+        "C": "Tawadhu’",
+        "D": "Tawakal."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 34,
+      "teks": "Perhatikan terjemahan QS. Al-Hujurat: 12\n“Wahai orang-orang yang beriman, jauhilah banyak prasangka! Sesungguhnya sebagian prasangka itu dosa. Janganlah mencari-cari kesalahan orang lain dan janganlah ada di antara kamu yang menggunjing sebagian yang lain. Apakah ada di antara kamu yang suka memakan daging saudaranya yang sudah mati? Tentu kamu merasa jijik. Bertakwalah kepada Allah! Sesungguhnya Allah Maha Penerima Taubat lagi Maha Penyayang”.\nBerdasarkan kalimat di atas, tentang bahaya Ghibah adalah seperti memakan daging bangkai saudara sendiri. Hikmah utama dari perumpamaan tersebut adalah….",
+      "opsi": {
+        "A": "menunjukkan beratnya dosa lisan",
+        "B": "menjelaskan hukum makanan haram",
+        "C": "mengajarkan adab makan menurut Islam",
+        "D": "menunjukkan bahaya makanan bangkai"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 35,
+      "teks": "Perhatikan Qs. Al Maidah ayat 3 berikut ini!\nفَاعْفُ عَنْهُمْ وَاصْفَحْ إِنَّ اللَّهَ يُحِبُّ الْمُحْسِنِينَ\nDari ayat tersebut diatas dapat disimpulkan bahwa kita diperintahkan untuk….",
+      "opsi": {
+        "A": "saling memaafkan karena Allah menyukai orang berbuat baik",
+        "B": "saling tolong menolong antara sesama manusia",
+        "C": "saling mendoakan terhadap sesama saudara seiman",
+        "D": "saling menghargai antar sesama manusia"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 36,
+      "teks": "Dalam ajaran Islam, namimah termasuk perbuatan tercela dan dosa besar karena dapat merusak hubungan persaudaraan, menimbulkan konflik, serta menghancurkan kepercayaan di antara manusia.\nBerikut ini yang merupakan contoh perbuatan namimah adalah….",
+      "opsi": {
+        "A": "membicarakan keburukan teman dihadapan guru",
+        "B": "menyampaikan kepada A bahwa B membicarakannya agar A marah",
+        "C": "memberi tahu kepada A bahwa B telah mencuri uangnya",
+        "D": "Alma menyampaikan berita bohong tentang Annisa kepada teman-temannya"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 37,
+      "teks": "Dalam sebuah proyek kelompok di kelas, seorang siswa merasa bahwa ide-idenya adalah yang paling benar dan menolak untuk mendengarkan masukan dari anggota tim lainnya. Ia bahkan mengambil alih seluruh tugas utama agar mendapatkan pujian individu dari guru, meskipun hal itu menyebabkan anggota kelompok lainnya merasa tidak dihargai dan suasana kerja menjadi tegang.\nDitinjau dari perspektif akhlak mazmumah (tercela), dampak negatif utama dari sifat ananiyah yang ditunjukkan siswa tersebut terhadap keutuhan kelompok adalah….",
+      "opsi": {
+        "A": "meningkatnya rasa percaya diri anggota kelompok karena memiliki pemimpin yang dominan.",
+        "B": "terhambatnya proses kerja sama dan rusaknya ukhuwah karena hilangnya rasa saling menghargai.",
+        "C": "terciptanya kompetisi yang sehat antar anggota untuk membuktikan siapa yang paling cerdas.",
+        "D": "munculnya kemandirian anggota lain karena semua tugas sudah dikerjakan oleh satu orang."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 38,
+      "teks": "Di dalam perut bumi terdapat gas yang panas yang berkembang dan terus menerus menekan kearah luar bumi, Namun diperkirakan bahwa tekanan dari luar semakin lama semakin lemah, bahkan tak berdaya akhirnya mengakibatkan gas bumi akan meledak dengan ledakan yang sangat dahsyat dan akan mengeluarkan bola api raksasa yang membawa kehancuran. Teori alam yang dikemukakan oleh ahli di atas merupakan….",
+      "opsi": {
+        "A": "dalil naqli tentang fenomena alam semesta",
+        "B": "dalil aqli bahwa alam semesta abadi",
+        "C": "dalil aqli bahwa hari kiamat pasti terjadi",
+        "D": "dalil naqli tentang kejadian alam semesta"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 39,
+      "teks": "Hari digiringnya manusia ke padang Mahsyar, setelah dibangkitkan dari kubur, untuk dimintai pertanggungjawaban amal perbuatannya masing-masing. Pada hari itu juga semua orang berbondong-bondong menuju nabi-nabi terdahulu untuk meminta pertolongan. Namun, atas izin Allah Swt hanya nabi Muhammad Saw yang sanggup memberikan syafaat. Peristiwa ini terjadi pada tahapan alam ghaib yang berhubungan dengan hari akhir yaitu….",
+      "opsi": {
+        "A": "Yaumul Hasyr",
+        "B": "Yaumuddiin",
+        "C": "Yaumul Hisab",
+        "D": "Yaumul Ba’ats"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 40,
+      "teks": "Allah mewajibkan kepada kita untuk selalu mencari ilmu, agar hidup kita bahagia di dunia dan akherat. Dalam hal ilmu, ada empat golongan manusia. Salah satu ungkapannya yaitu:\nرَجُلٌ يَدْرِيْ لَا يَدْرِيْ أَنَّهُ يَدْرِيْ\nMaksud dari ungkapan di atas adalah….",
+      "opsi": {
+        "A": "orang memiliki ilmu tertentu dan mau mengamalkan ilmu yang dimiliki dengan ikhlas",
+        "B": "orang memiliki ilmu tertentu tetapi tidak mau mengamalkan ilmu yang dimiliki.",
+        "C": "orang yang menyadari kekurangannya bahwa dia tidak berilmu sehingga mau belajar",
+        "D": "orang yang tidak berilmu tetapi dia tidak tahu kalau dia tidak berilmu"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 41,
+      "teks": "Kisah inspiratif pengusaha muda yaitu Ahmad Zaky, bermula dari kecintaannya terhadap teknologi sejak usia dini. Meskipun sempat tinggal di pelosok Jawa Tengah tanpa akses listrik, semangatnya untuk mempelajari pemrograman tak pernah surut. Sejak lulus kuliah, Zaky mendedikasikan dirinya untuk membangun Bukalapak. Berkat kegigihan dan visinya yang luar biasa, Bukalapak menjelma menjadi salah satu marketplace terkemuka di Indonesia dan membuka jalan bagi jutaan UMKM untuk berkembang dan menjangkau pasar yang lebih luas. Dari kisah tersebut yang bukan merupakan dampak positif dari kerja keras adalah….",
+      "opsi": {
+        "A": "mampu mengantarkan kesuksesan",
+        "B": "berpeluang membantu orang lain",
+        "C": "hasil kerja lebih memuaskan dan berharga",
+        "D": "menjadi kaya dengan teknologi yang mendunia"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 42,
+      "teks": "Perhatikan ayat berikut ! (QS. Ar-Ra’du ayat 11)\n... إِنَّ اللَّهَ لَا يُغَيِّرُ مَا بِقَوْمٍ حَتَّىٰ يُغَيِّرُوا مَا بِأَنْفُسِهِمْ ...\nPelajaran yang bisa diambil dari potongan ayat dalam surat Ar-Ra’du ayat 11 tersebut ialah….",
+      "opsi": {
+        "A": "menyerahkan segala urusan hanya kepada Allah Swt semata",
+        "B": "semua makhluk hidup akan dicukupi kebutuhannya oleh Allah Swt",
+        "C": "manusia tidak boleh menunggu nasib baik, tetapi harus berusaha secara sungguh-sungguh.",
+        "D": "berserah diri kepada Allah Swt, sebelum berusaha dan bekerja secara maksimal"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 43,
+      "teks": "Perhatikan pernyataan berikut!\nIde Baru (X), → Pengembangan & Penerapan (Y) → Hasil yang Bermanfaat (Z)\nJika alur tersebut merupakan satu kesatuan kerja yang sukses, maka X, Y, dan Z secara berurutan adalah….",
+      "opsi": {
+        "A": "Inovatif, Produktif, Kreatif",
+        "B": "Produktif, Kreatif, Inovatif",
+        "C": "Kreatif, Inovatif, Produktif",
+        "D": "Inovatif, Kreatif, Produktif"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 44,
+      "teks": "Rasulullah SAW bersabda, \"Sebaik-baik manusia adalah yang paling bermanfaat bagi orang lain.\" Perhatikan tabel aktivitas harian dua pemuda berikut!\n[tabel]Pemuda A|Pemuda B\nBekerja 12 jam sehari sehingga bisa mengumpulkan harta yang banyak.|Bekerja 8 jam sehari dan menggunakan 2 jam sisanya untuk mengajar anak-anak desa.\nTidak memiliki waktu untuk bersosialisasi.|Hasil kerjanya digunakan untuk kebutuhan keluarga dan sedekah.[/tabel]\nDilihat dari konsep Produktif yang Islami, analisis yang paling tepat adalah….",
+      "opsi": {
+        "A": "pemuda A lebih produktif karena jam kerjanya lebih lama dan hasilnya lebih banyak.",
+        "B": "pemuda B tidak produktif karena membuang waktu 2 jam yang seharusnya bisa jadi uang.",
+        "C": "pemuda B lebih produktif karena hasil karyanya memberikan manfaat yang luas",
+        "D": "kedua pemuda tersebut sama-sama tidak produktif karena tidak fokus pada satu urusan saja."
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 45,
+      "teks": "Seorang perancang busana Muslim menciptakan pakaian yang menutup aurat secara sempurna sesuai ukuran syariat. Namun, pakaian tersebut menggunakan bahan yang sangat mahal, berkilauan secara berlebihan, dan didesain agar pemakainya menjadi pusat perhatian utama di setiap pertemuan.\nDilihat dari adab berpakaian dalam Islam, hal yang paling pentig untuk dievaluasi dari fenomena tersebut adalah….",
+      "opsi": {
+        "A": "pakaian tersebut sudah benar karena tujuan utama berpakaian hanya menutup aurat fisik.",
+        "B": "pakaian tersebut melanggar prinsip larangan libasuh syuhrah (pakaian untuk kesombongan).",
+        "C": "pakaian tersebut sangat dianjurkan karena menunjukkan kekayaan sebagai bentuk rasa syukur.",
+        "D": "keindahan pakaian adalah hal utama yang harus didahulukan daripada fungsi menutup aurat."
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 46,
+      "teks": "Dalam sebuah acara jamuan makan malam formal (prasmanan), terlihat seorang tamu mengambil makanan dalam porsi yang sangat banyak hingga piringnya penuh sesak karena takut kehabisan. Di tengah makan, ia merasa kekenyangan dan akhirnya menyisakan banyak makanan di piringnya.\nAnalisis kesalahan adab yang dilakukan tamu tersebut berdasarkan tuntunan Nabi Muhammad Saw adalah….",
+      "opsi": {
+        "A": "tidak menikmati rasa makanan yang disajikan oleh tuan rumah.",
+        "B": "makan sambil berdiri karena kondisi ruangan yang sangat penuh.",
+        "C": "melanggar prinsip proporsi perut serta melakukan tabzir",
+        "D": "tidak membaca doa sebelum mulai mengambil makanan di meja prasmanan"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 47,
+      "teks": "Perhatikan Hadits Riwayat Tirmidzi di bawah ini !\nخَيْرُ الْأَصْحَابِ عِنْدَ اللَّهِ خَيْرُهُمْ لِصَاحِبِهِ وَخَيْرُ الْجِيرَانِ عِنْدَ اللَّهِ خَيْرُهُمْ لِجَارِهِ\nBerdasarkan hadits di atas kita diperintahkan untuk berbuat baik kepada….",
+      "opsi": {
+        "A": "teman dan tetangga",
+        "B": "orang tua dan guru",
+        "C": "saudara dan teman",
+        "D": "tetangga dan saudara"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 48,
+      "teks": "Umar bin Khattab adalah khalifah yang senantiasa berlaku sederhana. Beliau dikenal sangat dekat dengan rakyatnya dan selalu memperhatikan kondisi rakyatnya. Beliau sangat peduli dengan orang fakir dan miskin, hal ini dibuktikan dengan tindakannya yaitu….",
+      "opsi": {
+        "A": "memberi pengumuman kepada masyarakat yang merasa miskin agar datang ke baitul mal",
+        "B": "mendata jumlah fakir miskin kemudian membahasnya dalam rapat pemerintahan",
+        "C": "sering berkeliling sendiri di malam hari dan melihat langsung kehidupan rakyatnya",
+        "D": "menyuruh orang-orang kaya agar menanggung hidup 10 keluarga orang fakir miskin"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 49,
+      "teks": "Dalam sebuah kisah diceritakan bahwa di kota Madinah, sayyidah Aisyah r.a mendirikan madrasah/ dan majelis keilmuan dan beliau sebagai pengajar. Dari madrasah ini banyak lahir ulama terkemuka. Berdasarkan kisah ini cara meneladani sayyidah Aisyah r.a adalah….",
+      "opsi": {
+        "A": "berlatih selalu menggemari ilmu agama",
+        "B": "membiasakan diri bersikap jujur dan amanah",
+        "C": "membiasakan diri hidup sederhana, dan suka berderma",
+        "D": "membiasakan diri banyak mengamalkan ilmu tanpa pamrih"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 50,
+      "teks": "Usman bin Affan dikenal sebagai seorang khalifah yang dermawan. Salah satu buktinya adalah ketika ia membeli sumur Raumah dari seorang Yahudi dan menghibahkannya kepada umat Muslim agar bisa mendapatkan air secara gratis. Pelajaran yang dapat diambil dari tindakan Usman bin Affan in adalah….",
+      "opsi": {
+        "A": "kekayaan seseorang harus digunakan sepenuhnya untuk kepentingan masyarakat tidak boleh digunakan untuk kepentingan pribadi",
+        "B": "seseorang yang memiliki harta berlimpah sebaiknya diberikan semuanya kepada fakir miskin",
+        "C": "dermawan dan peduli terhadap kebutuhan umat dapat membawa keberkahan dan kebaikan bagi banyak orang",
+        "D": "keuntungan dari perdagangan harus selalu digunakan untuk kepentingan pemerintah"
+      },
+      "kunci": "C"
+    }
+  ]
+}

@@ -1,0 +1,603 @@
+{
+  "versi": 1,
+  "label": "TSAMACO 2026",
+  "sumber": "Soal TSAMACO V 2026 SKI (KKMTs 02 Jepara), disalin dari PDF.",
+  "catatanKunci": "Kunci DISUSUN SEMENTARA dari pengetahuan umum, BUKAN kunci resmi KKMTs. Dokumen soal tidak memuat kunci. Wajib dicocokkan dengan kunci resmi sebelum dipakai di lomba.",
+  "kunciPerluDicek": {
+    "rendah": [10, 41],
+    "sedang": [17, 24, 30, 32, 47]
+  },
+  "catatanSoal": {
+    "10": "Pada dokumen asli, opsi A dan C identik (sama-sama '1-2-3').",
+    "17": "Pada dokumen asli tertulis 'kota Basrah / Kuffah / Damaskus / Syam'; verifikasi kunci dengan naskah resmi.",
+    "24": "Pada dokumen asli, tabel pengarang memuat: 1. Al-Qanun Fi Thibb (Al-Razi), 2. Tahafutul Falasifah (Al Ghazali), 3. Tahzibul Akhlaq (Al Ghazali), 4. Firdaus Al-Hikmah (Ibnu Sina).",
+    "41": "Pada tabel asli, Pesantren Tegalsari (Ponorogo) dan Pesantren Buntet (Cirebon) keduanya benar; periksa dengan kunci resmi.",
+    "45": "Pada tabel asli, beberapa pasangan nama wali tertukar (No. 2/5/7/9), sehingga 1-3-6-8 yang tepat."
+  },
+  "gambar": {
+    "ski_q18": "asset:tsamaco_2026/img/ski_q18.jpg",
+    "ski_q34": "asset:tsamaco_2026/img/ski_q34.jpg"
+  },
+  "ujian": {
+    "id": "tsamaco-ski",
+    "mapelId": "ski",
+    "mapel": "SKI / Sejarah Kebudayaan Islam",
+    "bidang": "agama",
+    "sumber": "tsamaco",
+    "folder": "TSAMACO 2026",
+    "judul": "TSAMACO V 2026 - SKI",
+    "durasi": 120,
+    "skema": "poin",
+    "poin": {
+      "benar": 3,
+      "salah": -1,
+      "kosong": 0
+    },
+    "acakSoal": true,
+    "acakOpsi": true,
+    "antiCurang": true,
+    "batas": 3,
+    "tampilNilai": true,
+    "aktif": true,
+    "kunciTerverifikasi": false,
+    "petunjuk": [
+      "Berdoalah sebelum mengerjakan.",
+      "Soal terdiri dari 50 soal pilihan ganda. Waktu mengerjakan 120 menit.",
+      "Dilarang berdiskusi dengan siapa pun. Dilarang membuka aplikasi, tab, atau jendela lain selama ujian; setiap pelanggaran tercatat dan dapat membuat jawaban terkirim otomatis.",
+      "Pilih satu jawaban yang paling benar. Jawaban benar bernilai 3 poin, jawaban salah -1 poin, dan soal yang tidak dijawab 0 poin.",
+      "Jika ada hal yang kurang jelas atau perlu ditanyakan, langsung bertanya kepada pengawas lomba."
+    ]
+  },
+  "soal": [
+    {
+      "no": 1,
+      "teks": "Pada zaman pra Islam, saat musim haji datang banyak masyarakat dari bangsa Arab berziarah ke Mekah dan melihat berhala-berhala di sekitar Ka'bah. Mereka bertanya tentang alasan menyembah berhala. Para pembesar menjawab bahwa berhala-berhala tersebut merupakan perantara dalam menyembah dan mendekatkan diri kepada Tuhan. Setelah itu mereka pulang ke daerah asalnya dan meniru tata cara ibadah masyarakat Mekah. Mulailah kepercayaan baru menyebar ke seluruh jazirah Arab. Awal mula pembawa ajaran penyembah berhala ke Makkah dimulai oleh seorang tokoh Bernama….",
+      "opsi": {
+        "A": "Amir bin Lu'ay al-Khuzai",
+        "B": "Amir bin Ash al-Khuzai",
+        "C": "Amir bin Ubay al-Khuzai",
+        "D": "Amir bin Ash al-Khowarismi"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 2,
+      "teks": "Perhatikan Kerajaan-kerajaan dibawah ini:\n1) Kerajaan Kindah\n2) Kerajaan Darussalam\n3) Kerajaan Ma'in dan kerjaan Qatban\n4) Kerajaan Salamon\n5) Kerajaan Saba'\n6) Kerajaan Himyar.\nKerajaan-kerajaan yang pernah ada di Jazirah Arabia pra Islam adalah….",
+      "opsi": {
+        "A": "1-2-3-4",
+        "B": "3-4-5-6",
+        "C": "1-3-5-6",
+        "D": "1-4-5-6"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 3,
+      "teks": "Dakwah Nabi Muhammad di Makkah merupakan masa sulit dan penuh tantangan. Mengingat ajaran Nabi bagi masyarakatnya merupakan hal yang baru tentu respon Masyarakat ada yang pro dan yang kontra. Bagi masyarakat yang jiwanya telah dipenuhi kebenaran keberadaan risalah Rasul langsung diterima dan diimani, akan tetapi bagi mereka yang penuh dengan kecongkakan dan kepongahan langsung menolak mentah-mentah. Berkat keteguhan dan bimbingan dari Allah banyak para sahabat yang mengikuti dan masuk Islam. Diantara sahabat yang memasuki Islam pada masa-masa awal (Assabiqunal Awwalun) diantaranya….",
+      "opsi": {
+        "A": "Siti Khadijah, Ali bin Abi Thalib, Umar bi Khattab, Abu Bakar Shiddiq.",
+        "B": "Siti Khadijah, Ali bin Abi Thalib, Usman bin Affan, Abu Bakar Shiddiq.",
+        "C": "Siti Khadijah, Ali bin Abi Thalib, Sa'ad bin abi Waqqos, Abu Bakar Shiddiq.",
+        "D": "Siti Khadijah, Ali bin Abi Thalib, Zaid bin Haritsah, Abu Bakar Shiddiq"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 4,
+      "teks": "Pada tahun ke-12 kenabian, bertepatan dengan tahun 621 M, Nabi Muhammad Saw. menemui rombongan haji dari Yasrib. Rombongan haji tersebut berjumlah sekitar 12 orang. Nabi Muhammad Saw. menyampaikan dakwahnya. Dakwah Nabi mendapat sambutan yang baik sehingga mereka menyatakan keislamannya di hadapan Nabi Muhammad Saw. Mereka melakukan baiat kepada Nabi di salah satu bukit di kota Mekah. Maka baiat ini disebut dengan Baiat….",
+      "opsi": {
+        "A": "Baiat 'aqabah pertama",
+        "B": "Baiat 'aqabah kedua",
+        "C": "Bai'at Ridwan",
+        "D": "Baiat In'iqad"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 5,
+      "teks": "Perhatikan pernyataan dibawah ini:\n1) Pembangunan Masjid Sebagai Pusat Dakwah\n2) Mempersaudarakan kaum Muslimin\n3) Membuat perjanjian atau Piagam Madinah\nLangkah-langkah diatas merupakan strategi nabi dalam….",
+      "opsi": {
+        "A": "Membangun peradaban untuk menguasai dunia",
+        "B": "Membangun masyarakat baru sesuai ajaran Islam",
+        "C": "Membangun kekuasaan Islam",
+        "D": "Membuat negara Islam"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 6,
+      "teks": "Sesudah Nabi menetap di Madinah Rasulullah mulai mengatur hubungan antar individu di Madinah. Berkaitan dengan tujuan itu menulis sebuah peraturan yang dikenal dengan sebutan shahifah atau kitab dikenal sekarang dengan sebutan piagam. Sebelum piagam tersebut di tulis Nabi mengajak Musyawarah sahabat anshar, muhajirin dan masyarakat Yahudi untuk merumuskan pokok-pokok pemikiran yang akan dijadikan undang-undang. Rancangan ini memuat aturan yang berkenaan dengan orang-orang Muhajirin, Anshar dan masyarakat Yahudi yang bersedia hidup berdampingan secara damai dengan umat Islam. Undang-undang tersebut dikenal dengan Piagam Madinah (Mitsaq Al-Madinah). Peristiwa itu sama dengan yang dilakukan pada pendiri bangsa Indonesia setelah Merdeka yakni….",
+      "opsi": {
+        "A": "Perumusan peraturan kemasyarakatan",
+        "B": "Konstistusi negara Islam",
+        "C": "Perumusan Pancasila dan UUD 1945",
+        "D": "Peraturan Pemerintah"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 7,
+      "teks": "Dalam Sejarah Islam, terdapat beberapa peperangan yang dialami oleh nabi. Peperangan yang pasukan kaum muslim hanya berjumlah 313, dari jumlah tersebut 240 orang adalah kaum anshar, karena mereka keluar tidak untuk niat perang hanya menghadang rombongan kafilah Abu Sufyan yang kembali dari syiria. Adapun pasukan muslim hanya menggunakan kendaraan dua ekor kuda dan 70 ekor unta dan yang membawa bendera adalah Mush'ab bin Umair Al-Abdari. Sedangkan pasukan Abu Jahal berjumlah sekitar 900-1000 orang. Perang ini dikenal dengan….",
+      "opsi": {
+        "A": "Perang Badar",
+        "B": "Perang Uhud",
+        "C": "Perang Khandaq",
+        "D": "Perang Hunain"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 8,
+      "teks": "Perhatikan pernyataan dbawah ini:\n1) Kedua belah pihak sepakat mengadakan gencatan senjata selama 10 tahun.\n2) Setiap orang diberi kebebasan bergabung dan mengadakan perjanjian dengan Muhammad, atau dengan Kaum Quraisy.\n3) Setiap orang Quraisy yang menyeberang kepada Muhammad tanpa seizin walinya, harus dikembalikan. Sedangkan jika pengikut Muhammad bergabung dengan Quraisy tidak dikembalikan.\n4) Pada tahun ini Muhammad harus kembali ke Madinah. Pada tahun berikutnya, mereka diizinkan menjalankan ibadah haji dengan syarat menetap selama 3 hari di Mekah dan tanpa membawa senjata.\nPernyataan diatas menggambarkan sebuah perjanjian. Pada zaman nabi perjanjian yang berisi sebagaimana pernyataan diatas Adalah….",
+      "opsi": {
+        "A": "Perjanjian Aqobah I",
+        "B": "Perjanjian Aqobah II",
+        "C": "Perjanjian Madinah/ Piagam Madinah",
+        "D": "Perjanjian Hudaibiyah"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 9,
+      "teks": "Perhatikan prestasi-prestasi khulafaurrasyidin di bawah ini:\n1) Perluasan wilayah dakwah Islam\n2) Menumpas kelompok pembangkang\n3) Mengatur Administrasi dan Keuangan Pemerintahan\n4) Renovasi Masjid Nabawi\n5) Menetapkan Kalender Hijriah\n6) Dewan Pemilihan Khalifah\n7) Pembentukan Angkatan Laut\nPrestasi-prestasi yang diraih Khalifah Umar bin Khattab ditunjukan pada nomor….",
+      "opsi": {
+        "A": "1-2-3-4",
+        "B": "1-3-5-6",
+        "C": "1-4-5-6",
+        "D": "1-5-6-7"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 10,
+      "teks": "Perhatikan pernyataan berikut:\n1) Muawiyah bin Abu Sufyan tidak mau membaiat Ali bin Abi Thalib sebelum pembunuh Usman bin Affan di adili\n2) Musyawarah kaum Muslimin untuk menentukan pemimpin pengganti khalifah ke-empat yaitu Ali bin Abi Thalib\n3) Terjadinya perpecahan umat Islam yaitu Kelompok Muawiyah bin Abi Sufyan, Kelompok Aisyah binti Abu Bakar, Kelompok Ali bin Abi Thalib\n4) Perselisihan antara Khalifah Usman bin Affan dengan Ali bin Abi Thalib.\n5) Adanya hasutan tokoh munafik yaitu Abdullah bin Saba' dengan pernyataan yang sifatnya provokatif\nYang termasuk peristiwa-peristiwa yang melatarbelakangi berdirinya Daulah Umayah Adalah….",
+      "opsi": {
+        "A": "1-2-3",
+        "B": "1-3-5",
+        "C": "1-2-3",
+        "D": "1-4-5"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 11,
+      "teks": "Perubahan masa dari Khulafaurrasyidin ke Dinasti Umayyah menjadikan sistem pemerintahan yang berbeda pula. Sistem pemerintahan yang digunakan pada masa Dinasti Umayyah….",
+      "opsi": {
+        "A": "Pemerintahan demokratis",
+        "B": "pemerintahan sentralistik",
+        "C": "Pemerintahan monarchi",
+        "D": "Pemerintahan Parlementer"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 12,
+      "teks": "Diantara factor runtuhnya Daulah Bani Umayah Adalah munculnya gerakan perlawanan terhadap pemerintah Daulah Umayah yang dilakukan oleh : kelompok Mawali, kelompok Dahaq bin Qais Asy-Syaibani, dan kelompok Syiah yang menilai tampuk kekuasaan khalifah adalah hak keturunan Ali bin Abi Thalib dan ingin menuntut balas atas terbunuhnya Husain bin Ali di Karbala. Maksuda dari kelompok mawali Adalah….",
+      "opsi": {
+        "A": "Orang-orang yang bukan Arab atau orang Ajam",
+        "B": "Orang-orang Arab bekas budak",
+        "C": "Orang-orang elit panglima perang bani Abbasiah",
+        "D": "Orang-orang bani Abbasiah"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 13,
+      "teks": "Perhatikan nama-nama tokoh dibawah ini:\n1) Ali bin Abdullah\n2) Muhammad bin Ali\n3) Abu Muslim al Khurasani\n4) Abbas As-Saffah\n5) Abu Ja'far Al-Mansyur\nTokoh yang termasuk perintis perlawanan terhadap Bani Umayah dan penguasa pertama Bani Abbasiah adalah….",
+      "opsi": {
+        "A": "1 dan 2",
+        "B": "1 dan 3",
+        "C": "1 dan 4",
+        "D": "1 dan 5"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 14,
+      "teks": "Perhatikan tokoh-tokoh berikut:\n1) Abu Ja'far Al-Mansyur (Abdullah bin Muhammad bin Ali bin Abdullah bin Al-Abbas)\n2) Abul Abbas As-Saffah (Abdullah bin Muhammad bin Ali bin Abdullah bin Al Abbas)\n3) Musa Al-Hadi (Musa bin Al-Mahdi bin Al-Mansyur)\n4) Al-Mahdi (Muhammad bin Abu Ja'far Al-Mansyur)\nDaulah Abbasiyah berkuasa selama lima setengah abad (132 – 656 H / 750 – 1258 M). Dalam masa kekuasaannya tersebut ada 37 khalifah yang pernah memimpin. Secara berurutan para khalifah Bani Abbas dari khalifah 1 sampai ke 4 adalah….",
+      "opsi": {
+        "A": "1-2-3-4",
+        "B": "2-1-4-3",
+        "C": "2-1-3-4",
+        "D": "2-3-4-1"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 15,
+      "teks": "Periode awal pemerintahan, Daulah Abbasiyah memiliki khalifah-khalifah yang memiliki perhatian besar terhadap pengembangan ilmu pengetahuan. Diantara khalifah yang cinta ilmu pengetahuan, sehingga harta dan kekuasaaanya dimanfaatkan untuk pengembangan dan kemajuan ilmu pengetahuan Adalah….",
+      "opsi": {
+        "A": "Abu Ja'far Al-Mansyur",
+        "B": "Abul Abbas As-Saffah",
+        "C": "Al-Mahdi",
+        "D": "Musa Al-Hadi"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 16,
+      "teks": "Setidaknya ada empat periode kepemimpinan Daulah Abbasiyah dalam mewujudkan kemandirian politik dan militer. Salah satu Gambaran periode itu Adalah \"Munculnya kekuatan politik dari Bani Buwaihi yang beraliran Syiah. Mereka dapat mengontrol pemerintahan Daulah Abbasiyah, bahkan mampu menekan khalifah Abbasiyah saat itu khalifah Al Mustakfi. Agar menjadikan Ahmad Buwaihi sebagai Amirul 'Umara (Panglima Tentara). Sejak saat itu khalifah Daulah Abbasiyah tidak lagi memiliki kekuasaan penuh, karena roda pemerintahan dipengaruhi oleh dominasi Bani Buwaihi\".\nGambaran kondisi politik Daulah Abbasiah sebagaimana pernyataan diatas terjadi pada periode….",
+      "opsi": {
+        "A": "Periode pertama (750-847 M)",
+        "B": "Periode kedua (847-946 M)",
+        "C": "Periode ketiga (946-1094 M)",
+        "D": "Periode keempat (1094-1258 M)"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 17,
+      "teks": "Perhatikan table dibawah ini!\n[tabel]No|Kota|Pusat Industri\n1|kota Basrah|Industri tekstil\n2|kota Kuffah|Industri gelas dan sabun\n3|kota Damaskus|Pusat kerajinan sutranya\n4|kota Syam|Industri keramik dan gelas berukir[/tabel]\nKhalifah Daulah Abbasiyah memiliki perhatian yang sangat serius dalam memenuhi kebutuhan masyarakatnya. Untuk itu, mereka aktif mendorong kemajuan sektor perindustrian. Para khalifah menganjurkan masyarakatnya untuk berlomba-lomba dalam industri dan pengolahan. Banyak kota dibangun untuk pusat Perindustrian. Tabel diatas yang benar Adalah….",
+      "opsi": {
+        "A": "1",
+        "B": "2",
+        "C": "3",
+        "D": "4"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 18,
+      "teks": "Perhatikan gambar dibawah ini:\n[gambar:ski_q18]\nSeni tata kota dan arsitektur pada masa Daulah Abbasiyah bernilai sangat tinggi, banyak bangunan dan kota dibangun dengan teknik tata kota yang berseni tinggi. Gambar diatas merupakan gambaran arsitek tahun 763 M yakni kota….",
+      "opsi": {
+        "A": "Damaskus",
+        "B": "Baghdad",
+        "C": "Iraq",
+        "D": "Mesir"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 19,
+      "teks": "Pembangunan kanal, bendungan, irigasi dan terusan diperuntukkan untuk memenuhi kebutuhan petani yang hasilnya mampu meningkatkan produktifitas para petani dan kualitas hasil panennya. Pada masa khalifah Harun Ar-Rasyid, istri khalifah, Ratu Zubaidah menyaksikan penderitaan rakyat akibat kemarau panjang dalam kunjungannya ke Makkah dan Madinah. Atas usulan permaisuri, khalifah membangun sebuah bendungan dan terusan yang dapat mengalirkan air ke ladang-ladang dan untuk kebutuhan hidup para petani. Bendungan itu kemudian dinamakan….",
+      "opsi": {
+        "A": "Bendungan Fatimah",
+        "B": "Bendungan Abbasiyah",
+        "C": "Bendungan Zubaidah",
+        "D": "Bendungan Mahmoud"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 20,
+      "teks": "Di antara khalifah yang mempunyai perhatian yang sangat besar pada perkembangan ilmu pengetahuan adalah Harun Ar-Rasyid dan Abdullah Al-Makmun. Kedua khalifah tersebut menunjuk satu tim untuk menerjemahkan karya-karya kuno dari Yunani, Persia, Romawi, Syam, dan lainnya. Untuk mendukung kegiatan tersebut, maka khalifah Harun Ar-Rasyid membangun pusat pengembangan dan penerjemahan yang diberi nama….",
+      "opsi": {
+        "A": "Baitul Hikmah",
+        "B": "Baitul Hikam",
+        "C": "Baitul Maal",
+        "D": "Baitul Makmur"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 21,
+      "teks": "Perhatikan daftar tokoh dibawah ini:\n1) Abu Athiyah (760 – 841 M)\n2) Ibnu Sina (w 1037)\n3) Abu Nawas (741 – 794 M)\n4) Ibnu Maskawaih (w 1030)\n5) Abu Tamam (w 847 M)\n6) Ali At-Thabari (w 870 M)\nDunia sastra mencapai puncak kejayaannya pada masa Daulah Abbasiyah. Kota Baghdad merupakan pusatnya para penyair dan sastrawan. Bahkan hampir seluruh khalifah Abbasiyah menyukai sastra. Berikut beberapa penyair dan sastrawan yang terkenal saat itu….",
+      "opsi": {
+        "A": "1-2-3",
+        "B": "1-3-4",
+        "C": "1-3-5",
+        "D": "1-3-6"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 22,
+      "teks": "Minat orang Arab terhadap ilmu kedokteran diilhami oleh hadits Nabi Muhammad Saw yang membagi pengetahuan ke dalam dua kelompok : teologi dan kedokteran. Para penulis utama bidang kedokteran itu adalah orang Persia yang menulis dalam bahasa Arab: Ali At-Thabari, Al-Razi, dan Ibnu Sina. Yang merupakan karya Ali At-Thabari Adalah….",
+      "opsi": {
+        "A": "Al-Hawi",
+        "B": "Al-Qanun Fi Thibb",
+        "C": "As-Syifa",
+        "D": "Firdaus Al-Hikmah"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 23,
+      "teks": "Al-Judari wal Hasbah : buku ini membahas tentang penyakit cacar air, campa, dan bisul serta dipandang sebagai mahkota dalam literatur ilmu kedokteran. Buku ini pertama kali diterjemahkan ke dalam bahasa Latin di Vanesia pada tahun 1565 M. Kita tersebut merupakan karya….",
+      "opsi": {
+        "A": "Ali At-Thabari",
+        "B": "Al-Razi",
+        "C": "Ibnu Sina.",
+        "D": "Al Khawarizmi"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 24,
+      "teks": "Perhatikan table dibawah ini\n[tabel]No|Karya|Pengarang\n1|Al-Qanun Fi Thibb|Al-Razi\n2|Tahafutul Falasifah|Al Ghazali\n3|Tahzibul Akhlaq Wa Tathirul 'A'raq|Al Ghazali\n4|Firdaus Al-Hikmah|Ibnu Sina[/tabel]\nKarya-karya yang ada dalam table adalah karya ulama pada zaman bani Abbasiah dari berbagai disiplin ilmu yang benar Adalah…",
+      "opsi": {
+        "A": "1",
+        "B": "2",
+        "C": "3",
+        "D": "4"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 25,
+      "teks": "Perhatikan nama-nama ulama dibawah ini\n1) Al-Kindi\n2) Al-Ghazali\n3) Ibnu Maskawaih\n4) Jabir bin Hayyan\nDaulah Abbasiyah yang berkuasa selama lima setengah abad, adalah salah satu pemerintahan dalam sejarah Islam yang sangat mementingkan usaha pengembangan intelektual ilmu pengetahuan dan peradaban Islam. Nama-nama ulama diatas yang merupakan ulama yang dikenal sebagai bapak kimia Adalah….",
+      "opsi": {
+        "A": "1",
+        "B": "2",
+        "C": "3",
+        "D": "4"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 26,
+      "teks": "Di lahirkan di Khawarizm, Uzbekistan pada tahun 780 M dengan nama lengkap Muhammad bin Musa Al-Khawarizmi yang kemudian lebih dikenal dengan Al-Khawarizmi. Ia hidup masa pemerintahan khalifah Abdullah AlMa'mun, sosok khalifah Daulah Abbasiyah yang mencintai dan mencurahkan perhatiannya terhadap pengembangan ilmu pengetahuan. Al-Khawarizmi terkenal sebagai tokoh dalam bidang….",
+      "opsi": {
+        "A": "Kedokteran",
+        "B": "Filsafat",
+        "C": "Kimia",
+        "D": "Astronomi"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 27,
+      "teks": "Perhatikan table berikut!\n[tabel]No|Karya\n1|Shahih Bukhari\n2|Al-Muwatho'\n3|al-Jami' ash-Sahih\n4|Fiqh Akbar\n5|Sunan Abu Dawud\n6|Al -Umm\n7|Ihya Ulumiddin[/tabel]\nPara ulama yang mengembangkan ilmu hadits pada zaman Daulah Abbasiyah sangat banyak, yang paling menonjol diantara mereka ada enam. Diantara karya dari ulama-ulama hadits atau yang dikenal dengan Kutubussittah ditunjukan pada nomor…",
+      "opsi": {
+        "A": "1-2-3",
+        "B": "4-5-6",
+        "C": "1-3-5",
+        "D": "2-6-7"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 28,
+      "teks": "Para ulama yang mengembangkan ilmu hadits pada zaman Daulah Abbasiyah sangat banyak, yang paling menonjol diantara mereka ada enam. Mereka merupakan pakar hadits yang telah melakukan seleksi ketat terhadap hadits-hadits Nabi Muhammad Saw. tujuan dari penyelesaian tersebut adalah untuk mengetahui sumber hukum yang benar. Karya-karya dari enam ulama hadits itu disebut dengan Kutubussittah. Diantara ulama-ulama hadits tersebut Adalah….",
+      "opsi": {
+        "A": "Imam Bukhari, Imam Muslim, Imam Abu Dawud, Imam Syafii, Imam Nasai",
+        "B": "Imam Abu Dawud, Imam Nasa'i, Imam At Tirmidzi, Imam Ibnu Majah",
+        "C": "Imam Muslim, Imam Abu Dawud, Imam Nasa'i, Imam At Tirmidzi, Imam Ghazali",
+        "D": "Imam Bukhari, Imam Muslim, Imam Abu Dawud, Imam Maliki"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 29,
+      "teks": "Perhatikan table berikut!\n[tabel]No|Imam|Karya\n1|Imam Malik|Ar Risalah\n2|Imam Hanafi|Fiqh Akbar\n3|Imam Syafi'i|Al-Muwattha\n4|Imam Ibnu Hambal|Al Umm[/tabel]\nTable Diatas yang menunjukan imam dan karya yang benar Adalah….",
+      "opsi": {
+        "A": "1",
+        "B": "2",
+        "C": "3",
+        "D": "4"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 30,
+      "teks": "Perhatikan table berikut!\n[tabel]No|Pernyataan\n1|Tafsir bil Ma'sur yaitu cara menafsirkan ayat-ayat Al-Qur'an dengan fatwa para sahabat Nabi Saw\n2|Tafsir bir Ra'yi yaitu penafsiran ayat-ayat Al-Qur'an dengan Pendapat Ulama atau akal\n3|Tafsir bir Ra'yi yaitu penafsiran ayat-ayat Al-Qur'an dengan rasio atau akal\n4|Tafsir bil Ma'sur yaitu cara menafsirkan ayat-ayat Al-Qur'an dengan fatwa para sahabat dan Ijma Ulama\n5|Tafsir bil Ma'sur yaitu cara menafsirkan ayat-ayat Al-Qur'an dengan Hadis dan fatwa para sahabat Nabi Saw[/tabel]\nPada masa Daulah Abbasiyah, ilmu tafsir mengalami perkembangan sangat pesat, di masa Daulah Abbasiyah bermunculan karya-karya di bidang tafsir yang dapat dipelajari untuk generasi berikutnya. Pada masa itu metode tafsir mengacu pada dua cara yaitu bil ra'yi dan bil ma'sur. Pernyataan yang benar dalam table diatas Adalah….",
+      "opsi": {
+        "A": "1 dan 2",
+        "B": "1 dan 3",
+        "C": "1 dan 4",
+        "D": "1 dan 5"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 31,
+      "teks": "Ada empat ulama yang memiliki otoritas menentukan hukum fiqih, salah satu ulama tersebut merupakan pelopor ilmu fiqih dan mengalami hidup masa tabiin, generasi setelah sahabat Nabi, karena pernah bertemu dengan sahabat Nabi, diantaranya bernama Anas bin Malik, dan meriwayatkan Hadist darinya. Ulama fiqih tersebut adalah….",
+      "opsi": {
+        "A": "Imam Abu Hanifah",
+        "B": "Imam Malik",
+        "C": "Imam Syafi'i",
+        "D": "Imam Ibnu Hambal"
+      },
+      "kunci": "A"
+    },
+    {
+      "no": 32,
+      "teks": "Perhatikan table berikut!\n[tabel]No|Kondisi\n1|Khalifah terakhirnya bernama Khalifah Al-Adid Billah (1160-1171 M)\n2|mengalami kemunduran dan kondisi pemerintahan yang lemah\n3|Selain karena musim peceklik, adanya penyerbuan tentara salib ke Mesir\n4|Seorang panglima bernama Assaduddin Syirkuh bersama saudaranya Shalahuddin Al-Ayyubi ditugaskan oleh gubernur Syiria, Nuruddin Zangi untuk datang ke Mesir dengan tujuan mengusir tentara salib sekaligus menguasai Mesir\n5|Seorang perdana menteri yang bernama Syawwar, melakukan persengkokolan dengan tentara salib.[/tabel]\nKondisi yang terdapat pada table diatas merupakan kondisi kekhalifahan mada masa Daulah….",
+      "opsi": {
+        "A": "Daulah Abbasiyah",
+        "B": "Daulah Umayyah",
+        "C": "Daulah Ayyubiyah",
+        "D": "Daulah Fatimiyah"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 33,
+      "teks": "Berikut yang bukan termasuk kedalam ibrah dari perkembangan dan kemajuan peradaban dan kebudayaan Islam masa Daulah Abbasiyah adalah….",
+      "opsi": {
+        "A": "Kemajuan peradaban dan kebudayaan daulah Abbasiyah merupakan kelanjutan kemajuan peradaban Islam Daulah sebelumnya",
+        "B": "Puncak kejayaan intelektual dan peradaban Islam masa daulah Abbasiyah menjadikan umat Islam dipandang dan diperhitungkan oleh dunia hingga saat ini",
+        "C": "Kekuatan tekad dan kesungguhan mengembangkan ilmu pengetahuan menghantarkan daulah Abbasiyah mencapai puncak keberhasilan dan kejayaan",
+        "D": "Perubahan sistem pemerintahan dari monarki ke demokrasi berdampak pemberian ruang masyaakat untuk merebut kekuasaan dan duniawi"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 34,
+      "teks": "Perhatikan gambar berikut!\n[gambar:ski_q34]\nBenteng ini terletak bersebelahan Bukit Muqattam dan berhampiran dengan Medan Sayyidah Aisyah. Ide membuat benteng ini hasil pemikiran Shalahuddin yang direalisasikan pada tahun 1183M. Shalahuddin melihat bahwa Kota Kaherah begitu luas dan besar, dan membutuhkan sistem pertahanan benteng yang kokoh sebagaimana di Halab dan Syria. Benteng tersebut disebut dengan….",
+      "opsi": {
+        "A": "Benteng Ajyad",
+        "B": "Benteng Qal'al Jabal",
+        "C": "Benteng al-Ukhaider",
+        "D": "Benteng Alamut"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 35,
+      "teks": "Masjid Al-Azhar yang dibangun pada masa pemerintahan daulah Fatimiyah pada mulanya menjadi pusat penyebaran faham syiah. Setelah daulah Ayyubiyah berdiri Masjid Al-Azhar difungsikan sebagai….",
+      "opsi": {
+        "A": "Penyebaran faham Syi'ah",
+        "B": "penyebaran faham mu'tazilah",
+        "C": "Penyebaran faham Sunni",
+        "D": "Penyebaran faham wahabi"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 36,
+      "teks": "Perhatikan table berikut ini!\n[tabel]No|Data\n1|Islam masuk ke Indonesia pada abad ke-15\n2|Peringatan 10 Muharram atau hari Asyura, yaitu memperingati meninggalnya Husain bin Ali (cucu Nabi Muhammad Saw.)\n3|Kesamaan ajaran tasawuf yang dianut Syeikh Siti Jennar dengan seorang sufi dari Iran yaitu, al-Hallaj\n4|Penggunaan istilah jabar jer = fathah, dhammah, kasrah dalam sistem mengeja huruf Arab untuk tanda-tanda bunyi harakat[/tabel]\nBerdasarkan data yang terdapat pada tabel diatas, maka teori masuknya Islam adalah teori….",
+      "opsi": {
+        "A": "Teori Mekah",
+        "B": "Teori Persia",
+        "C": "Teori Gujarat",
+        "D": "Teori Cina"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 37,
+      "teks": "Perhatikan table berieukut\n[tabel]No|Nama Kerajaan\n1|Dinasti Meurah Khair\n2|Sultan Alauddin Syah\n3|Dinasti Meurah Silu\n4|Sultan Ali Mugayat Syah\n5|Sultan Iskandar Muda[/tabel]\nPenguasa Kerajaan Samudera Pasai terdiri dari dua dinasti, yaitu….",
+      "opsi": {
+        "A": "1 dan 2",
+        "B": "1 dan 3",
+        "C": "1 dan 4",
+        "D": "1 dan 5"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 38,
+      "teks": "Perhatikan nama-nama raja Kerajaan demak dibawah ini\n1) Raden Fatah\n2) Pati Unus\n3) Sultan Trenggono\n4) Sultan Hadiwijaya\n5) Aria Pangiri\n6) Pangeran Benawa\nPerpindahan Kerajaan Demak ke Kerajaan Pajang terjadi saat Kerajaan di pegang…",
+      "opsi": {
+        "A": "2 ke 3",
+        "B": "3 ke 4",
+        "C": "4 ke 5",
+        "D": "5 ke 6"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 39,
+      "teks": "Pendiri Kerajaan adalah Sutawijaya. Ia bergelar Panembahan Senopati dan memerintah pada tahun (1575–1601). Panembahan Senopati wafat pada tahun 1601 dan dimakamkan di Kotagede Yogyakarta. Ia digantikan putranya yang bernama Mas Jolang (1601–1613). Kerajaan dimaksud Adalah….",
+      "opsi": {
+        "A": "Kerajaan Demak",
+        "B": "Kerajaan Pajang",
+        "C": "Kerajaan Mataram",
+        "D": "Kerajaan Islam Cirebon"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 40,
+      "teks": "Pendidikan pondok pesantren merupakan serangkaian proses belajar-mengajar berasrama yang berlangsung selama 24 jam dengan tujuan menyiapkan secara sadar peranan peserta didik di masa yang akan datang. Hal tersebut dilakukan melalui kegiatan bimbingan, pengajaran, dan latihan, baik secara konvensional maupun sudah mengalami sentuhan metode modern. Sebuah pondok pesantren mempunyai komponen pokok yang menjadi ciri khas tersendiri yakni….",
+      "opsi": {
+        "A": "Masjid – Kyai – Ustadz – Buku -Ruang Kelas",
+        "B": "Masjid – Kyai – Kitab kuning – Asrama – Santri",
+        "C": "Kitab Kuning – santri – Perpustakaan – Pondok",
+        "D": "Mushalla – buku ajar – Tempat tinggal – Ustadz – ruang kelas"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 41,
+      "teks": "Perhatikan table dibawah ini!\n[tabel]No|Nama Pondok Pesantren|Alamat\n1|Pondok Pesantren Tegalsari,|Ponorogo, Jawa Timur\n2|Pesantren Al-Hamdaniyah|Pasuruan\n3|Pondok Pesantren Darul Ulum Banyuanyar|Kelurahan Kebumen, Kec. Kebumen\n4|Pondok Pesantren al-Huda|Buduran, Sidoarjo\n5|Pondok Pesantren Buntet|Cirebon[/tabel]\nNama-nama pondok pesantren diatas yang tepat nama dan lokasinya Adalah….",
+      "opsi": {
+        "A": "1 dan 2",
+        "B": "1 dan 3",
+        "C": "1 dan 4",
+        "D": "1 dan 5"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 42,
+      "teks": "Kegiatan ini merupakan upacara untuk memperingati Maulid Nabi Muhammad Saw. (Maulud) di lingkungan Kraton Yogyakarta. Selain pada momen Maulud, upacara ini diselenggarakan pula pada bulan Besar (Dzulhijjah). Dalam perayaan ini, gamelan Sekaten diarak dari keraton ke halaman Masjid Agung Yogyakarta dan dibunyikan siang-malam sejak seminggu sebelum tanggal 12 Rabi'ul Awal.\nAcara ini seringkali disebut dengan….",
+      "opsi": {
+        "A": "Grebek Maulud",
+        "B": "Mauludan",
+        "C": "Sholawatan",
+        "D": "Sekaten"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 43,
+      "teks": "Perhatikan table berikut!\n[tabel]No|Nama Perayaan\n1|Grebek Maulud\n2|Rokat Tase\n3|Megengan\n4|Reuneuh Mundingeun\n5|Muludhen\n6|Balimau Kasai[/tabel]\nTradisi Islam yang berlaku di Nusantara merupakan bentuk kearifan local yang harus kita hormati dan lestarikan. Diantara bentuk kearifan local yang merupakan tradisi Masyarakat Madura Adalah….",
+      "opsi": {
+        "A": "1 dan 2",
+        "B": "2 dan 3",
+        "C": "2 dan 5",
+        "D": "5 dan 6"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 44,
+      "teks": "Berikut Adalah nama-nama walisong:\n1) Sunan Gresik\n2) Sunan Ampel\n3) Sunan Kalijaga\n4) Sunan Bonang\n5) Sunan Kudus\n6) Sunan Giri\n7) Sunan Drajat\n8) Sunan Muria\n9) Sunan Gunung Jati\nWalisongo yang makamnya berada di Jawa Tengah adalah…",
+      "opsi": {
+        "A": "1-2-3",
+        "B": "3-5-8",
+        "C": "4-5-6",
+        "D": "7-8-9"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 45,
+      "teks": "Perhatikan table berikut ini!\n[tabel]No|Nama panggilan|Nama asli\n1|Sunan Ampel|Raden Rahmat\n2|Sunan Gresik|Raden Qasim\n3|Sunan Bonang|Raden Maulana Makdum Ibrahim\n4|Sunan Giri|Syekh Jumadil Kubro\n5|Sunan Drajat|Raden Paku\n6|Sunan Kalijaga|Raden Mas Syahid\n7|Sunan Kudus|Syarif Hidayatullah\n8|Sunan Muria|Raden Umar Said\n9|Sunan Gunung Jati|Ja'far Shadiq[/tabel]\nKesesuaian nama-nama panggilan Walisongo dengan nama aslinya ditunjukan pada nomor…",
+      "opsi": {
+        "A": "1-2-3-4",
+        "B": "1-3-5-7",
+        "C": "1-3-6-8",
+        "D": "3-6-8-9"
+      },
+      "kunci": "C"
+    },
+    {
+      "no": 46,
+      "teks": "Perjalanan hidup Sunan Kalijaga sebelum menjadi salah satu Wali Songo sempat pernah menjadi kepala para perampok yang sangat ditakuti, namun beliau juga senang membela rakyat kecil yang tertindas oleh orang-orang kaya. Sunan Kalijaga saat itu dikenal dengan nama….",
+      "opsi": {
+        "A": "Cakrabuana",
+        "B": "Lokajaya",
+        "C": "Pangeran Satmata",
+        "D": "Kebo Anabrang"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 47,
+      "teks": "Syaikh Abdur Rauf Singkel adalah seorang ulama besar dan tokoh tasawuf dari Aceh yang pertama kali membawa dan mengembangkan tarekat Syattariyah di Indonesia. Sekitar tahun 1640, beliau berangkat ke tanah Arab untuk mempelajari ilmu-ilmu keislaman. Abdur Rauf as-Singkili pernah bermukim di Mekah dan Madinah. Ia mempelajari Tarekat Syattariyah dari gurunya yang bernama Ahmad Qusasi dan Ibrahim al-Qur'ani. Kemudian, Abdur Rauf as-Singkili pernah menjadi Mufti Kerajaan Aceh ketika diperintah oleh Sultanah Safiatuddin Tajul Alam, nama aslinya adalah….",
+      "opsi": {
+        "A": "Abdullah Soleh",
+        "B": "Abdur Rauf Mahlubi",
+        "C": "Abdurrohman Soleh",
+        "D": "Abdur Rauf al-Fansuri"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 48,
+      "teks": "Salah satu tokoh Islam di Indonesia adalah Abdur Rauf Singkel yang memiliki banyak murid yang datang dari penjuru Nusantara. Beliau memiliki sekitar 21 karya tulis yang terdiri dari Kitab Tafsir, Kitab Hadits, Kitab Fikih dan sisanya Kitab Tasawuf. Salah satu Ibrah yang dapat kita teladani dari Abdur Rauf Singkel adalah….",
+      "opsi": {
+        "A": "Gemar melakukan perjalanan jauh",
+        "B": "Gemar membaca whatsaap",
+        "C": "Gemar membaca face book",
+        "D": "Gemar membaca buku-buku Pelajaran"
+      },
+      "kunci": "D"
+    },
+    {
+      "no": 49,
+      "teks": "Kiai, santri, dan seluruh rakyat bersatu padu dalam melawan penjajah Belanda. Hadratus Syaikh K.H. Hasyim Asy'ari pada tanggal 22 Oktober 1945 mengeluarkan fatwa untuk melawan penjajah yang kemudian dikenal dengan sebutan Resolusi Jihad. Peristiwa tersebut kini diperingati sebagai….",
+      "opsi": {
+        "A": "Hari pahlawan Nasional",
+        "B": "Hari Santri Nasional",
+        "C": "Hari Kyai Nasional",
+        "D": "Hari Perjuangan Nasional"
+      },
+      "kunci": "B"
+    },
+    {
+      "no": 50,
+      "teks": "KH. Ahmad Dahlan lahir dari kedua orang tua yang dikenal alim, saleh, dan shalihah, yaitu KH. Abu Bakar selaku Imam Masjid Besar Kauman Kasultanan Yogyakarta serta Nyai Abu Bakar (putri H. Ibrahim, Penghulu Kraton Kasultanan Yogyakarta). Silsilah KH. Ahmad Dahlan adalah keturunan ke dua belas dari Maulana Malik Ibrahim, seorang wali yang termasuk Walisanga serta dikenal sebagai salah satu ulama penyebar dan pengembang Islam di tanah Jawa. Nama kecil KH Ahmad Dahlan adalah….",
+      "opsi": {
+        "A": "Muhammad Darwisy",
+        "B": "Muhammad Sulaiman",
+        "C": "Muhamad Darwin",
+        "D": "Ahmad Dahlan"
+      },
+      "kunci": "A"
+    }
+  ]
+}

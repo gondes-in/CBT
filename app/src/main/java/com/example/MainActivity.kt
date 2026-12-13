@@ -52,9 +52,11 @@ import kotlinx.coroutines.flow.asStateFlow
 
 class MainActivity : ComponentActivity() {
     private val windowFocusFlow = MutableStateFlow(true)
+    internal var isExamLockActive: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        releaseLockTaskIfActive()
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(
                 android.graphics.Color.TRANSPARENT,
@@ -67,6 +69,20 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             CbtAppRoot(windowFocusFlow = windowFocusFlow.asStateFlow())
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (isRunningOnEmulator() || !isExamLockActive) {
+            releaseLockTaskIfActive()
+        }
+    }
+
+    private fun releaseLockTaskIfActive() {
+        val am = getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        if (am != null && am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE) {
+            runCatching { stopLockTask() }
         }
     }
 
@@ -161,9 +177,13 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
 
     LaunchedEffect(hostActivity, shouldLockStudentDevice, isEmulator) {
         if (hostActivity == null) return@LaunchedEffect
+        (hostActivity as? MainActivity)?.isExamLockActive = shouldLockStudentDevice && !isEmulator
         val am = hostActivity.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         if (shouldLockStudentDevice) {
             if (isEmulator) {
+                if (am != null && am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE) {
+                    runCatching { hostActivity.stopLockTask() }
+                }
                 return@LaunchedEffect
             }
             delay(500L)
