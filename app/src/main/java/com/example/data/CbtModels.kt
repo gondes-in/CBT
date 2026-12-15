@@ -407,6 +407,84 @@ fun normalizeExamFormUrl(rawUrl: String): String {
     }
 }
 
+private fun extractCanonicalGoogleResourceKey(url: String): String? {
+    val lower = url.lowercase()
+    val formPublished = Regex("docs\\.google\\.com/forms/(?:u/\\d+/)?d/e/([a-zA-Z0-9_-]+)").find(url)
+    if (formPublished != null && "docs.google.com/forms" in lower) {
+        return "gform-pub:${formPublished.groupValues[1]}"
+    }
+    val formDirect = Regex("docs\\.google\\.com/forms/(?:u/\\d+/)?d/([a-zA-Z0-9_-]+)").find(url)
+    if (formDirect != null && "docs.google.com/forms" in lower) {
+        return "gform:${formDirect.groupValues[1]}"
+    }
+    val docsMatch = Regex("docs\\.google\\.com/document/(?:u/\\d+/)?d/([a-zA-Z0-9_-]+)").find(url)
+    if (docsMatch != null && "docs.google.com/document" in lower) {
+        return "gdoc:${docsMatch.groupValues[1]}"
+    }
+    val sheetsMatch = Regex("docs\\.google\\.com/spreadsheets/(?:u/\\d+/)?d/([a-zA-Z0-9_-]+)").find(url)
+    if (sheetsMatch != null && "docs.google.com/spreadsheets" in lower) {
+        return "gsheet:${sheetsMatch.groupValues[1]}"
+    }
+    val driveFile = Regex("drive\\.google\\.com/file/d/([a-zA-Z0-9_-]+)").find(url)
+    if (driveFile != null && "drive.google.com" in lower) {
+        return "gdrive:${driveFile.groupValues[1]}"
+    }
+    val driveOpenId = Regex("drive\\.google\\.com/(?:open|uc)\\?[^#]*\\bid=([a-zA-Z0-9_-]+)").find(url)
+    if (driveOpenId != null && "drive.google.com" in lower) {
+        return "gdrive:${driveOpenId.groupValues[1]}"
+    }
+    return null
+}
+
+private fun canonicalComparableUrl(rawUrl: String): String {
+    val norm = normalizeExamFormUrl(rawUrl)
+    if (norm.isBlank()) return ""
+    val uri = runCatching { java.net.URI(norm) }.getOrNull() ?: return norm.trimEnd('/').lowercase()
+    val host = uri.host?.lowercase()?.removePrefix("www.")?.trimEnd('.').orEmpty()
+    val path = uri.path?.trimEnd('/').orEmpty()
+    val query = uri.rawQuery
+        ?.split("&")
+        ?.filter { param ->
+            val key = param.substringBefore("=").lowercase()
+            key.isNotBlank() && key != "usp" && key != "edit" && key != "pli" && !key.startsWith("utm_")
+        }
+        ?.sorted()
+        ?.joinToString("&")
+        .orEmpty()
+    return buildString {
+        append(host)
+        append(path)
+        if (query.isNotEmpty()) {
+            append("?")
+            append(query)
+        }
+    }
+}
+
+fun areEquivalentExamUrls(urlA: String, urlB: String): Boolean {
+    val cleanA = normalizeExamFormUrl(urlA)
+    val cleanB = normalizeExamFormUrl(urlB)
+    if (cleanA.isBlank() || cleanB.isBlank()) return false
+    if (cleanA.trimEnd('/').equals(cleanB.trimEnd('/'), ignoreCase = true)) return true
+    val googleA = extractCanonicalGoogleResourceKey(cleanA)
+    val googleB = extractCanonicalGoogleResourceKey(cleanB)
+    if (googleA != null && googleB != null) return googleA == googleB
+    return canonicalComparableUrl(cleanA) == canonicalComparableUrl(cleanB)
+}
+
+fun findMatchingExamByUrl(exams: List<UjianDoc>, rawUrl: String): UjianDoc? {
+    val norm = normalizeExamFormUrl(rawUrl)
+    if (norm.isBlank()) return null
+    val matching = exams.filter { it.formUrl.isNotBlank() && areEquivalentExamUrls(it.formUrl, norm) }
+    if (matching.isEmpty()) return null
+    // Prefer an explicit Admin-created exam over an auto-created link-/qr- stub if both exist.
+    return matching.firstOrNull { !it.id.startsWith("link-") && !it.id.startsWith("qr-") }
+        ?: matching.first()
+}
+
+fun isLinkOrQrStubId(ujianId: String): Boolean =
+    ujianId.startsWith("link-") || ujianId.startsWith("qr-")
+
 data class ExamLinkValidationResult(
     val normalizedUrl: String = "",
     val host: String = "",
@@ -626,11 +704,20 @@ object CbtScoringEngine {
 
         for (id in ids) {
             val idStr = id.toString()
-            val k = kunciMap[idStr].orEmpty().map { it.trim().uppercase() }
+            val k = kunciMap[idStr].orEmpty()
+                .map { it.trim().uppercase() }
+                .filter { it.isNotEmpty() }
+                .distinct()
             val p = jawaban[idStr].orEmpty()
                 .split(",")
                 .map { it.trim().uppercase() }
                 .filter { it.isNotEmpty() }
+                .distinct()
+
+            if (k.isEmpty()) {
+                // No answer key configured yet for this question; exclude from formula & breakdown.
+                continue
+            }
 
             if (p.isEmpty()) {
                 kosong++
@@ -642,21 +729,18 @@ object CbtScoringEngine {
             for (choice in p) {
                 if (k.contains(choice)) b++ else s++
             }
-            val skor = if (k.isNotEmpty()) {
-                max(0.0, min(1.0, (b - s).toDouble() / k.size.toDouble()))
-            } else {
-                0.0
-            }
+            val skor = max(0.0, min(1.0, (b - s).toDouble() / k.size.toDouble()))
             total += skor
             when {
-                b == k.size && s == 0 && k.isNotEmpty() -> benar++
+                b == k.size && s == 0 -> benar++
                 skor > 0.0 -> sebagian++
                 else -> salah++
             }
         }
 
-        val nilai = if (ids.isNotEmpty()) {
-            ((total / ids.size.toDouble()) * 10000.0).roundToLong() / 100.0
+        val gradableCount = benar + sebagian + salah + kosong
+        val nilai = if (gradableCount > 0) {
+            ((total / gradableCount.toDouble()) * 10000.0).roundToLong() / 100.0
         } else 0.0
 
         return ScoreSummary(
@@ -689,6 +773,9 @@ object CbtScoringEngine {
                 .distinct()
                 .sorted()
                 .joinToString(",")
+            if (k.isEmpty()) {
+                continue
+            }
             val p = jawaban[idStr].orEmpty()
                 .split(",")
                 .map { it.trim().uppercase() }
@@ -699,13 +786,14 @@ object CbtScoringEngine {
 
             when {
                 p.isEmpty() -> kosong++
-                p == k && k.isNotEmpty() -> benar++
+                p == k -> benar++
                 else -> salah++
             }
         }
 
+        val gradableCount = benar + salah + kosong
         val nilai = (benar * poin.benar + salah * poin.salah + kosong * poin.kosong).toDouble()
-        val maks = (ids.size * poin.benar).toDouble()
+        val maks = (gradableCount * poin.benar).toDouble()
         val persen = if (maks > 0.0) ((nilai / maks) * 10000.0).roundToLong() / 100.0 else 0.0
 
         return ScoreSummary(

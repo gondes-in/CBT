@@ -546,6 +546,7 @@ fun StudentExamScreen(
             onToggleTheme = onToggleTheme,
             onRefreshResult = onRefreshResult,
             onBackToSubjects = onBackToSubjectPicker,
+            onExitApp = { exitAppCleanly(activity) },
         )
         return
     }
@@ -1428,10 +1429,52 @@ private fun StudentResultView(
     onToggleTheme: () -> Unit,
     onRefreshResult: () -> Unit,
     onBackToSubjects: () -> Unit,
+    onExitApp: () -> Unit,
 ) {
     val context = LocalContext.current
     val summary = session.scoreSummary
     var printError by remember { mutableStateOf<String?>(null) }
+    var showExitConfirm by remember { mutableStateOf(false) }
+
+    if (showExitConfirm) {
+        AlertDialog(
+            onDismissRequest = { showExitConfirm = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            },
+            title = { Text("Keluar Aplikasi?") },
+            text = {
+                Text(
+                    "Ujian sudah selesai dan jawaban Anda telah tersimpan. Yakin ingin keluar dari aplikasi?",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showExitConfirm = false
+                        onExitApp()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                    modifier = Modifier.testTag("result_confirm_exit_button"),
+                ) {
+                    Text("Keluar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExitConfirm = false }) {
+                    Text("Batal")
+                }
+            },
+        )
+    }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
         Box(
@@ -1520,7 +1563,11 @@ private fun StudentResultView(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
-                                text = "Benar: ${summary.benar} • Sebagian: ${summary.sebagian} • Salah: ${summary.salah} • Kosong: ${summary.kosong}",
+                                text = if (summary.skema == "poin") {
+                                    "Benar: ${summary.benar} • Salah: ${summary.salah} • Kosong: ${summary.kosong}"
+                                } else {
+                                    "Benar: ${summary.benar} • Sebagian: ${summary.sebagian} • Salah: ${summary.salah} • Kosong: ${summary.kosong}"
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 textAlign = TextAlign.Center,
                             )
@@ -1595,14 +1642,24 @@ private fun StudentResultView(
                 }
 
                 Button(
-                    onClick = onBackToSubjects,
+                    onClick = { showExitConfirm = true },
                     shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp)
-                        .testTag("result_back_to_subjects_button"),
+                        .testTag("result_exit_app_button"),
                 ) {
-                    Text("Kembali ke Daftar Mapel")
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.size(8.dp))
+                    Text("Keluar Aplikasi")
                 }
             }
         }

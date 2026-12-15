@@ -31,6 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Add
@@ -46,6 +47,8 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
@@ -1422,11 +1425,28 @@ private fun TeacherMonitorTab(
                                         )
                                     }
                                     val madrasahLabel = row.asalMadrasah.ifBlank { "Madrasah belum diisi" }
+                                    val mapelDisplay = row.mapelLogin.ifBlank { row.mapel.ifBlank { selectedExam.mapel } }
+                                    val isFromLink = selectedExam.bidang == "form" ||
+                                        selectedExam.formUrl.isNotBlank() ||
+                                        mapelDisplay.contains("link", ignoreCase = true)
+                                    val sourceNote = if (isFromLink && !mapelDisplay.contains("(Link)", ignoreCase = true)) {
+                                        "$mapelDisplay (Link)"
+                                    } else {
+                                        mapelDisplay
+                                    }
                                     Text(
                                         text = "${row.status} • ${if (row.isOnline) "Online" else "Offline"} • $madrasahLabel",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
+                                    if (sourceNote.isNotBlank()) {
+                                        Text(
+                                            text = "Mapel: $sourceNote",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Medium,
+                                        )
+                                    }
                                 }
 
                                 if (row.nilai != null) {
@@ -1589,380 +1609,441 @@ private fun TeacherBankTab(
     onEditQuestion: (SoalDoc) -> Unit,
     onDeleteQuestion: (no: Long, docId: String) -> Unit,
 ) {
-    Column(
+    if (selectedExam == null) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("Pilih atau siapkan mapel terlebih dahulu.")
+        }
+        return
+    }
+
+    var showImportPanel by remember(selectedExam.id) { mutableStateOf(questions.isEmpty()) }
+    var showLinkPanel by remember(selectedExam.id) { mutableStateOf(questions.isEmpty() && selectedExam.formUrl.isNotBlank()) }
+    var linkUrlInput by remember(selectedExam.id, selectedExam.formUrl) {
+        mutableStateOf(selectedExam.formUrl)
+    }
+
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .padding(horizontal = 16.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (selectedExam == null) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Pilih atau siapkan mapel terlebih dahulu.")
-            }
-            return
-        }
-
-        if (!isAdmin) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = "Mode Pengawas: Anda dapat meninjau bank soal pada mapel ini. Penambahan/penghapusan soal, impor Word/Excel, dan verifikasi kunci hanya tersedia untuk Admin.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(12.dp),
-                )
-            }
-        } else {
-            // Dedicated Word / Excel / JSON Import Panel (Admin)
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+        item(key = "bank_header_actions") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = "Impor Bank Soal (Word, Excel & JSON)",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                text = "Mendukung .docx (tag atau nomor 1. A-E), Excel .xlsx/.csv, dan .json",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        TextButton(
-                            onClick = onOpenImportGuide,
-                            modifier = Modifier.testTag("import_format_guide_button"),
-                        ) {
-                            Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.size(4.dp))
-                            Text("Panduan")
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
+                    Text(
+                        text = "${questions.size} soal tersimpan",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    if (isAdmin) {
                         Button(
-                            onClick = onOpenWordImport,
-                            enabled = !isBusy,
+                            onClick = onAddQuestion,
                             shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(44.dp)
-                                .testTag("import_word_button"),
+                            modifier = Modifier.testTag("add_question_button"),
                         ) {
-                            Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.size(6.dp))
-                            Text("Impor Word (.docx)", maxLines = 1, style = MaterialTheme.typography.labelMedium)
-                        }
-                        OutlinedButton(
-                            onClick = onOpenExcelImport,
-                            enabled = !isBusy,
-                            shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(44.dp)
-                                .testTag("import_excel_button"),
-                        ) {
-                            Icon(Icons.Default.TableChart, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.size(6.dp))
-                            Text("Impor Excel (.xlsx/.csv)", maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.size(4.dp))
+                            Text("Tambah Soal")
                         }
                     }
+                }
 
+                if (!isAdmin) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = "Mode Pengawas: Anda dapat meninjau bank soal pada mapel ini. Penambahan/penghapusan soal, impor Word/Excel, dan verifikasi kunci hanya tersedia untuk Admin.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
+                } else {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         OutlinedButton(
-                            onClick = onOpenJsonImport,
-                            enabled = !isBusy,
-                            shape = RoundedCornerShape(6.dp),
+                            onClick = { showImportPanel = !showImportPanel },
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (showImportPanel) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surface,
+                            ),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(40.dp)
-                                .testTag("import_json_button"),
+                                .height(42.dp)
+                                .testTag("toggle_import_panel_button"),
                         ) {
-                            Text("Impor JSON", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                            Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.size(4.dp))
+                            Text("Impor File", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                            Spacer(Modifier.size(2.dp))
+                            Icon(
+                                if (showImportPanel) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
                         }
                         OutlinedButton(
-                            onClick = onLoadSeedKeNuAn,
-                            enabled = !isBusy,
-                            shape = RoundedCornerShape(6.dp),
+                            onClick = { showLinkPanel = !showLinkPanel },
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (showLinkPanel) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surface,
+                            ),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(40.dp),
+                                .height(42.dp)
+                                .testTag("toggle_link_panel_button"),
                         ) {
-                            Text("Muat Data Uji", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                            Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.size(4.dp))
+                            Text("Dari Link", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                            Spacer(Modifier.size(2.dp))
+                            Icon(
+                                if (showLinkPanel) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
                         }
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        OutlinedButton(
-                            onClick = onOpenExportTemplates,
-                            enabled = !isBusy,
-                            shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(42.dp)
-                                .testTag("open_export_templates_button"),
+                    AnimatedVisibility(visible = showImportPanel) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surface,
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.size(5.dp))
-                            Text("Ekspor Template", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Impor Bank Soal (Word, Excel & JSON)",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                        Text(
+                                            text = "Mendukung .docx (tag atau nomor 1. A-E), Excel .xlsx/.csv, dan .json",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    TextButton(
+                                        onClick = onOpenImportGuide,
+                                        modifier = Modifier.testTag("import_format_guide_button"),
+                                    ) {
+                                        Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.size(4.dp))
+                                        Text("Panduan")
+                                    }
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Button(
+                                        onClick = onOpenWordImport,
+                                        enabled = !isBusy,
+                                        shape = RoundedCornerShape(6.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(44.dp)
+                                            .testTag("import_word_button"),
+                                    ) {
+                                        Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.size(6.dp))
+                                        Text("Impor Word (.docx)", maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                                    }
+                                    OutlinedButton(
+                                        onClick = onOpenExcelImport,
+                                        enabled = !isBusy,
+                                        shape = RoundedCornerShape(6.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(44.dp)
+                                            .testTag("import_excel_button"),
+                                    ) {
+                                        Icon(Icons.Default.TableChart, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.size(6.dp))
+                                        Text("Impor Excel (.xlsx/.csv)", maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                                    }
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    OutlinedButton(
+                                        onClick = onOpenJsonImport,
+                                        enabled = !isBusy,
+                                        shape = RoundedCornerShape(6.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(40.dp)
+                                            .testTag("import_json_button"),
+                                    ) {
+                                        Text("Impor JSON", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                    }
+                                    OutlinedButton(
+                                        onClick = onLoadSeedKeNuAn,
+                                        enabled = !isBusy,
+                                        shape = RoundedCornerShape(6.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(40.dp),
+                                    ) {
+                                        Text("Muat Data Uji", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                    }
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    OutlinedButton(
+                                        onClick = onOpenExportTemplates,
+                                        enabled = !isBusy,
+                                        shape = RoundedCornerShape(6.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(42.dp)
+                                            .testTag("open_export_templates_button"),
+                                    ) {
+                                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(15.dp))
+                                        Spacer(Modifier.size(5.dp))
+                                        Text("Ekspor Template", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                    }
+                                    OutlinedButton(
+                                        onClick = onCreatePackageClick,
+                                        enabled = !isBusy,
+                                        shape = RoundedCornerShape(6.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(42.dp)
+                                            .testTag("create_package_folder_button"),
+                                    ) {
+                                        Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(15.dp))
+                                        Spacer(Modifier.size(5.dp))
+                                        Text("Buat Folder/Paket", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                    }
+                                }
+                            }
                         }
-                        OutlinedButton(
-                            onClick = onCreatePackageClick,
-                            enabled = !isBusy,
-                            shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(42.dp)
-                                .testTag("create_package_folder_button"),
+                    }
+
+                    AnimatedVisibility(visible = showLinkPanel) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surface,
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.size(5.dp))
-                            Text("Buat Folder/Paket", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Icon(
+                                        Icons.Default.Link,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Text(
+                                        text = "Soal dari Link (Google Form / Sheets / Docs / PDF)",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                                OutlinedTextField(
+                                    value = linkUrlInput,
+                                    onValueChange = { linkUrlInput = it },
+                                    label = { Text("Tempel Link Google Form / Sheets / Docs / PDF") },
+                                    placeholder = { Text("https://docs.google.com/forms/...") },
+                                    singleLine = true,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("bank_form_url_input"),
+                                )
+                                Text(
+                                    text = "Tarik butir soal publik ke database CBT atau tautkan link langsung.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Button(
+                                        onClick = { onImportFromFormUrl(linkUrlInput) },
+                                        enabled = linkUrlInput.isNotBlank() && !isBusy,
+                                        shape = RoundedCornerShape(6.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(42.dp)
+                                            .testTag("bank_pull_from_link_button"),
+                                    ) {
+                                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(15.dp))
+                                        Spacer(Modifier.size(4.dp))
+                                        Text("Tarik ke Bank Soal", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                    }
+                                    OutlinedButton(
+                                        onClick = { onAttachFormLink(linkUrlInput) },
+                                        enabled = linkUrlInput.isNotBlank() && !isBusy,
+                                        shape = RoundedCornerShape(6.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(42.dp)
+                                            .testTag("bank_attach_link_button"),
+                                    ) {
+                                        Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(15.dp))
+                                        Spacer(Modifier.size(4.dp))
+                                        Text("Tautkan Link", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                    }
+                                }
+                                if (selectedExam.formUrl.isNotBlank()) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = "Tautan aktif terpasang pada mapel ini.",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        TextButton(
+                                            onClick = {
+                                                linkUrlInput = ""
+                                                onAttachFormLink("")
+                                            },
+                                            enabled = !isBusy,
+                                        ) {
+                                            Text("Hapus Tautan", color = MaterialTheme.colorScheme.error)
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
+        }
 
-            // Dedicated Link Exam Input Card (Google Form / Sheets / Docs)
-            var linkUrlInput by remember(selectedExam.id, selectedExam.formUrl) {
-                mutableStateOf(selectedExam.formUrl)
-            }
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+        if (questions.isEmpty()) {
+            item(key = "empty_bank_notice") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 32.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(
-                            Icons.Default.Link,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            text = "Soal dari Link (Google Form / Sheets / Docs)",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                    OutlinedTextField(
-                        value = linkUrlInput,
-                        onValueChange = { linkUrlInput = it },
-                        label = { Text("Tempel Link Google Form / Sheets / Docs") },
-                        placeholder = { Text("https://docs.google.com/forms/...") },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("bank_form_url_input"),
-                    )
                     Text(
-                        text = "Opsional untuk paket khusus: tarik butir soal publik ke database CBT atau tautkan link langsung. Pada menu 'Link', siswa juga dapat menempel langsung link dari Pengawas.",
-                        style = MaterialTheme.typography.bodySmall,
+                        text = when {
+                            selectedExam.formUrl.isNotBlank() ->
+                                "Tautan soal terhubung: ${selectedExam.formUrl}. Siswa dapat langsung mengerjakannya di tampilan CBT terkunci, atau gunakan 'Tarik ke Bank Soal' di panel 'Dari Link'."
+                            isAdmin ->
+                                "Belum ada soal di ${selectedExam.mapel.ifBlank { selectedExam.judul }}. Gunakan Impor File, Dari Link, atau '+ Tambah Soal'."
+                            else ->
+                                "Belum ada soal tersimpan pada ${selectedExam.mapel.ifBlank { selectedExam.judul }}."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                }
+            }
+        } else {
+            items(questions, key = { it.docId }) { soal ->
+                val keyList = keysMap[soal.no.toString()].orEmpty()
+                val wacanaText = if (soal.wacanaId.isNotBlank()) wacanaMap[soal.wacanaId].orEmpty() else ""
+
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Button(
-                            onClick = { onImportFromFormUrl(linkUrlInput) },
-                            enabled = linkUrlInput.isNotBlank() && !isBusy,
-                            shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(42.dp)
-                                .testTag("bank_pull_from_link_button"),
-                        ) {
-                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.size(4.dp))
-                            Text("Tarik ke Bank Soal", style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                        }
-                        OutlinedButton(
-                            onClick = { onAttachFormLink(linkUrlInput) },
-                            enabled = linkUrlInput.isNotBlank() && !isBusy,
-                            shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(42.dp)
-                                .testTag("bank_attach_link_button"),
-                        ) {
-                            Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.size(4.dp))
-                            Text("Tautkan Link", style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                        }
-                    }
-                    if (selectedExam.formUrl.isNotBlank()) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "Tautan aktif terpasang pada mapel ini.",
-                                style = MaterialTheme.typography.labelSmall,
+                                text = "Soal #${soal.no} • Kunci: ${keyList.joinToString(",").ifEmpty { "-" }}",
+                                style = MaterialTheme.typography.labelLarge.copy(fontFamily = IbmPlexMonoFamily),
                                 color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.weight(1f),
                             )
-                            TextButton(
-                                onClick = {
-                                    linkUrlInput = ""
-                                    onAttachFormLink("")
-                                },
-                                enabled = !isBusy,
-                            ) {
-                                Text("Hapus Tautan", color = MaterialTheme.colorScheme.error)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "${questions.size} soal tersimpan",
-                style = MaterialTheme.typography.labelLarge,
-            )
-            if (isAdmin) {
-                Button(
-                    onClick = onAddQuestion,
-                    shape = RoundedCornerShape(6.dp),
-                    modifier = Modifier.testTag("add_question_button"),
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.size(4.dp))
-                    Text("Tambah Soal")
-                }
-            }
-        }
-
-        if (questions.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = when {
-                        selectedExam.formUrl.isNotBlank() ->
-                            "Tautan soal terhubung: ${selectedExam.formUrl}. Siswa dapat langsung mengerjakannya di tampilan CBT terkunci, atau klik 'Tarik ke Bank Soal' untuk menyalin butir soal."
-                        isAdmin ->
-                            "Belum ada soal di ${selectedExam.mapel.ifBlank { selectedExam.judul }}. Gunakan Impor Word (.docx), Impor Excel (.xlsx/.csv), Tautkan Link di atas, atau '+ Tambah Soal'."
-                        else ->
-                            "Belum ada soal tersimpan pada ${selectedExam.mapel.ifBlank { selectedExam.judul }}."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(questions, key = { it.docId }) { soal ->
-                    val keyList = keysMap[soal.no.toString()].orEmpty()
-                    val wacanaText = if (soal.wacanaId.isNotBlank()) wacanaMap[soal.wacanaId].orEmpty() else ""
-
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = "Soal #${soal.no} • Kunci: ${keyList.joinToString(",").ifEmpty { "-" }}",
-                                    style = MaterialTheme.typography.labelLarge.copy(fontFamily = IbmPlexMonoFamily),
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                if (isAdmin) {
-                                    Row {
-                                        IconButton(onClick = { onEditQuestion(soal) }) {
-                                            Icon(Icons.Default.Edit, contentDescription = "Edit soal ${soal.no}")
-                                        }
-                                        IconButton(onClick = { onDeleteQuestion(soal.no, soal.docId) }) {
-                                            Icon(
-                                                Icons.Default.Delete,
-                                                contentDescription = "Hapus soal ${soal.no}",
-                                                tint = MaterialTheme.colorScheme.error,
-                                            )
-                                        }
+                            if (isAdmin) {
+                                Row {
+                                    IconButton(onClick = { onEditQuestion(soal) }) {
+                                        Icon(Icons.Default.Edit, contentDescription = "Edit soal ${soal.no}")
+                                    }
+                                    IconButton(onClick = { onDeleteQuestion(soal.no, soal.docId) }) {
+                                        Icon(
+                                            Icons.Default.Delete,
+                                            contentDescription = "Hapus soal ${soal.no}",
+                                            tint = MaterialTheme.colorScheme.error,
+                                        )
                                     }
                                 }
                             }
+                        }
 
-                            if (wacanaText.isNotBlank()) {
-                                Surface(
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
-                                    shape = RoundedCornerShape(6.dp),
-                                ) {
-                                    Text(
-                                        text = "Wacana: ${wacanaText.take(120)}${if (wacanaText.length > 120) "..." else ""}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(8.dp),
-                                    )
-                                }
-                            }
-
-                            RichExamContent(rawText = soal.teks, gambarMap = gambarMap)
-
-                            soal.opsi.forEach { (k, v) ->
-                                val isK = keyList.contains(k)
+                        if (wacanaText.isNotBlank()) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                shape = RoundedCornerShape(6.dp),
+                            ) {
                                 Text(
-                                    text = "$k. $v",
+                                    text = "Wacana: ${wacanaText.take(120)}${if (wacanaText.length > 120) "..." else ""}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = if (isK) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isK) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(8.dp),
                                 )
                             }
+                        }
+
+                        RichExamContent(rawText = soal.teks, gambarMap = gambarMap)
+
+                        soal.opsi.forEach { (k, v) ->
+                            val isK = keyList.contains(k)
+                            Text(
+                                text = "$k. $v",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = if (isK) FontWeight.Bold else FontWeight.Normal,
+                                color = if (isK) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
@@ -2159,6 +2240,10 @@ private fun TeacherSettingsTab(
                 }
 
                 Text("Skema Penilaian", style = MaterialTheme.typography.labelLarge)
+                val previewBenar = benarStr.trim().replace('−', '-').replace('–', '-').toLongOrNull() ?: exam.poin.benar
+                val previewSalah = salahStr.trim().replace('−', '-').replace('–', '-').toLongOrNull() ?: exam.poin.salah
+                val previewKosong = kosongStr.trim().replace('−', '-').replace('–', '-').toLongOrNull() ?: exam.poin.kosong
+                val poinBadge = "${if (previewBenar >= 0) "+$previewBenar" else "$previewBenar"}/$previewSalah/$previewKosong"
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = { skema = "poin" },
@@ -2168,7 +2253,7 @@ private fun TeacherSettingsTab(
                         shape = RoundedCornerShape(6.dp),
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text("Skema Poin (+3/-1/0)")
+                        Text("Skema Poin ($poinBadge)", maxLines = 1, style = MaterialTheme.typography.labelMedium)
                     }
                     OutlinedButton(
                         onClick = { skema = "persen" },
@@ -2178,7 +2263,7 @@ private fun TeacherSettingsTab(
                         shape = RoundedCornerShape(6.dp),
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text("Skema Persen (0-100)")
+                        Text("Skema Persen (0-100)", maxLines = 1, style = MaterialTheme.typography.labelMedium)
                     }
                 }
 
@@ -2206,6 +2291,17 @@ private fun TeacherSettingsTab(
                             modifier = Modifier.weight(1f),
                         )
                     }
+                    Text(
+                        text = "Rumus: (Benar × $previewBenar) + (Salah × $previewSalah) + (Kosong × $previewKosong). Setelah mengubah skema/kunci, tekan Rekap Nilai di tab Pantau.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Text(
+                        text = "Rumus: Rata-rata skor tiap soal × 100 (mendukung kredit sebagian untuk pilihan ganda kompleks). Setelah mengubah skema/kunci, tekan Rekap Nilai di tab Pantau.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
 
                 SettingSwitchRow(
@@ -2274,9 +2370,9 @@ private fun TeacherSettingsTab(
                                 durasi = durasiStr.toLongOrNull()?.coerceIn(1L, 300L) ?: exam.durasi,
                                 skema = skema,
                                 poin = PoinConfig(
-                                    benar = benarStr.toLongOrNull() ?: 3L,
-                                    salah = salahStr.toLongOrNull() ?: -1L,
-                                    kosong = kosongStr.toLongOrNull() ?: 0L,
+                                    benar = benarStr.trim().replace('−', '-').replace('–', '-').toLongOrNull() ?: exam.poin.benar,
+                                    salah = salahStr.trim().replace('−', '-').replace('–', '-').toLongOrNull() ?: exam.poin.salah,
+                                    kosong = kosongStr.trim().replace('−', '-').replace('–', '-').toLongOrNull() ?: exam.poin.kosong,
                                 ),
                                 aktif = aktif,
                                 acakSoal = acakSoal,

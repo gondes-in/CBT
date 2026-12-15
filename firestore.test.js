@@ -325,3 +325,79 @@ test('Passwordless student can list open exam questions, start session, and upda
   await assertFails(studentDb.collection(`ujian/tsamaco-ke-nu-an/peserta/${SAMPLE_UID}/pelanggaran`).get());
   await assertSucceeds(guruDb.collection(`ujian/tsamaco-ke-nu-an/peserta/${SAMPLE_UID}/pelanggaran`).get());
 });
+
+test('Students can create immutable link-/qr- stubs and log participants while Admin retains edit/delete control', async () => {
+  const studentDb = testEnv.unauthenticatedContext().firestore();
+  const guruDb = testEnv.authenticatedContext('guru_1', {
+    email: GURU_EMAIL,
+    email_verified: true,
+  }).firestore();
+
+  const stubId = 'link-0123456789';
+  const qrId = 'qr-abcdef0123';
+  const validStub = {
+    judul: 'Google Form (docs.google.com)',
+    mapel: 'Soal Link',
+    mapelId: 'form',
+    bidang: 'form',
+    sumber: 'form',
+    folder: 'Soal Link',
+    durasi: 90,
+    jumlahSoal: 0,
+    skema: 'persen',
+    poin: { benar: 3, salah: -1, kosong: 0 },
+    acakSoal: true,
+    acakOpsi: true,
+    aktif: true,
+    antiCurang: true,
+    batas: 3,
+    tampilNilai: true,
+    petunjuk: ['Berdoalah sebelum mengerjakan.'],
+    kunciTerverifikasi: true,
+    pinDaruratHash: '',
+    formUrl: 'https://docs.google.com/forms/d/e/sample123/viewform',
+  };
+
+  // Reading non-existent link-/qr- stub is allowed so client can check before creating
+  await assertSucceeds(studentDb.doc(`ujian/${stubId}`).get());
+
+  // Creating invalid non-stub ID or non-form stub or empty URL must FAIL
+  await assertFails(studentDb.doc('ujian/fake-exam').set(validStub));
+  await assertFails(studentDb.doc(`ujian/${stubId}`).set({ ...validStub, bidang: 'agama' }));
+  await assertFails(studentDb.doc(`ujian/${stubId}`).set({ ...validStub, jumlahSoal: 10 }));
+  await assertFails(studentDb.doc(`ujian/${stubId}`).set({ ...validStub, aktif: false }));
+  await assertFails(studentDb.doc(`ujian/${stubId}`).set({ ...validStub, formUrl: 'javascript:alert(1)' }));
+
+  // Valid link- and qr- stub creation succeeds for unauthenticated students
+  await assertSucceeds(studentDb.doc(`ujian/${stubId}`).set(validStub));
+  await assertSucceeds(studentDb.doc(`ujian/${qrId}`).set({ ...validStub, folder: 'QR Ujian', mapel: 'Ujian QR' }));
+
+  // Students cannot update or delete the stub after creation
+  await assertFails(studentDb.doc(`ujian/${stubId}`).update({ aktif: false }));
+  await assertFails(studentDb.doc(`ujian/${stubId}`).delete());
+
+  // Student can register participant under the stub; Admin can list, update, and delete
+  const past = new Date(Date.now() - 10_000);
+  await assertSucceeds(
+    studentDb.doc(`ujian/${stubId}/peserta/${SAMPLE_UID}`).set({
+      nama: 'Ahmad Fauzi',
+      asalMadrasah: 'MTs TSAMACO',
+      mapelLogin: 'Link',
+      mapel: 'Soal Link',
+      mulai: past,
+      tambahMenit: 0,
+      urutan: { ids: [], opsi: {} },
+      jawaban: {},
+      ragu: {},
+      deviceId: 'dev-1',
+      lastSeenMs: Date.now(),
+      pelanggaran: 0,
+      darurat: 0,
+      selesai: false,
+    })
+  );
+  await assertSucceeds(guruDb.collection(`ujian/${stubId}/peserta`).get());
+  await assertSucceeds(guruDb.doc(`ujian/${stubId}`).update({ aktif: false }));
+  await assertSucceeds(guruDb.doc(`ujian/${stubId}`).delete());
+});
+

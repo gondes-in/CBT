@@ -65,13 +65,13 @@ class LocalCbtStore(context: Context) {
 
     val allExamsFlow: Flow<List<UjianDoc>> = bucketsFlow.map { map ->
         map.values.map { it.ujian }
-            .filterNot { it.id.startsWith("link-") }
+            .filterNot { isLinkOrQrStubId(it.id) }
             .sortedBy { it.mapel }
     }
 
     val activeExamsFlow: Flow<List<UjianDoc>> = bucketsFlow.map { map ->
         map.values.map { it.ujian }
-            .filter { !it.id.startsWith("link-") && it.aktif && (it.jumlahSoal > 0L || it.formUrl.isNotBlank()) }
+            .filter { !isLinkOrQrStubId(it.id) && it.aktif && (it.jumlahSoal > 0L || it.formUrl.isNotBlank()) }
             .sortedBy { it.mapel }
     }
 
@@ -719,15 +719,26 @@ class LocalCbtStore(context: Context) {
         Result.success(Unit)
     }
 
-    suspend fun rekapUjian(ujian: UjianDoc): Result<Int> = withStoreLock {
+    suspend fun rekapUjian(ujian: UjianDoc, forceRecalculate: Boolean = false): Result<Int> = withStoreLock {
         val bucket = bucketsFlow.value[ujian.id] ?: return@withStoreLock Result.success(0)
         val updatedMap = bucket.pesertaMap.toMutableMap()
         var gradedCount = 0
         for ((uid, p) in bucket.pesertaMap) {
             val expired = !p.selesai && calcRemainingMs(p.mulai, bucket.ujian.durasi, p.tambahMenit) < -GRACE_MS
-            if ((p.selesai && p.nilai == null) || expired) {
-                updatedMap[uid] = autoGradeParticipant(bucket.ujian, bucket, p.copy(selesai = true))
-                gradedCount++
+            if ((p.selesai && (forceRecalculate || p.nilai == null)) || expired) {
+                val next = autoGradeParticipant(bucket.ujian, bucket, p.copy(selesai = true))
+                val changed = !p.selesai ||
+                    p.nilai != next.nilai ||
+                    p.maks != next.maks ||
+                    p.persen != next.persen ||
+                    p.benar != next.benar ||
+                    p.sebagian != next.sebagian ||
+                    p.salah != next.salah ||
+                    p.kosong != next.kosong
+                if (changed) {
+                    updatedMap[uid] = next
+                    gradedCount++
+                }
             }
         }
         if (gradedCount > 0) {
@@ -776,9 +787,13 @@ class LocalCbtStore(context: Context) {
 
     private fun autoGradeParticipant(ujian: UjianDoc, bucket: ExamBucket, p: PesertaDoc): PesertaDoc {
         val allIds = bucket.soalList.map { it.no }
-        val participantIds = (p.urutan["ids"] as? List<*>)
+        val allIdSet = allIds.toSet()
+        val rawOrder = (p.urutan["ids"] as? List<*>)
             ?.mapNotNull { (it as? Number)?.toLong() }
-            ?.takeIf { it.isNotEmpty() }
+            .orEmpty()
+        val participantIds = rawOrder
+            .filter { it in allIdSet }
+            .takeIf { it.isNotEmpty() }
             ?: allIds
         if (participantIds.isEmpty()) {
             return p.copy(

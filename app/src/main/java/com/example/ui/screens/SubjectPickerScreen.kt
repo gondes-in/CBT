@@ -97,6 +97,7 @@ fun SubjectPickerScreen(
     onToggleTheme: () -> Unit,
     onSelectExam: (UjianDoc) -> Unit,
     onUpdateStudentLinkUrl: (String) -> Unit = {},
+    onUpdateStudentLinkMapel: (String) -> Unit = {},
     onOpenPastedLinkExam: (String) -> Unit = {},
     onLogoutToLobby: () -> Unit,
     onDismissMessage: () -> Unit,
@@ -153,13 +154,25 @@ fun SubjectPickerScreen(
 
     val folderExpandedState = remember { mutableStateMapOf<String, Boolean>() }
     var pasteLinkError by remember(identity.uid) { mutableStateOf<String?>(null) }
+    var pasteLinkMapelError by remember(identity.uid) { mutableStateOf<String?>(null) }
 
     val validateAndOpenLink = {
         val result = validateAndCleanExamLink(uiState.studentLinkUrlInput)
+        val cleanMapel = uiState.studentLinkMapelInput.trim()
+        var valid = true
         if (!result.isValid) {
             pasteLinkError = result.errorMessage
+            valid = false
         } else {
             pasteLinkError = null
+        }
+        if (cleanMapel.length < 2) {
+            pasteLinkMapelError = "Pilih atau isi mata pelajaran untuk soal link ini."
+            valid = false
+        } else {
+            pasteLinkMapelError = null
+        }
+        if (valid) {
             onUpdateStudentLinkUrl(result.normalizedUrl)
             onOpenPastedLinkExam(result.normalizedUrl)
         }
@@ -349,12 +362,18 @@ fun SubjectPickerScreen(
                             errorMessage = pasteLinkError,
                             enabled = !uiState.isBusy,
                             title = "Tempel Link Soal dari Pengawas",
-                            description = "Salin tautan Google Form, Sheets, atau Docs lalu tekan Tempel untuk langsung membuka ujian terkunci.",
+                            description = "Salin tautan Google Form, Sheets, Docs, atau PDF lalu pilih/isi mapel agar terpantau dengan jelas.",
                             showPrimaryAction = true,
                             primaryActionLabel = "Buka Soal Link",
                             onLinkChange = {
                                 onUpdateStudentLinkUrl(it)
                                 pasteLinkError = null
+                            },
+                            mapelValue = uiState.studentLinkMapelInput,
+                            mapelError = pasteLinkMapelError,
+                            onMapelChange = {
+                                onUpdateStudentLinkMapel(it)
+                                pasteLinkMapelError = null
                             },
                             onPasteFeedback = { msg ->
                                 scope.launch { snackbarHostState.showSnackbar(msg) }

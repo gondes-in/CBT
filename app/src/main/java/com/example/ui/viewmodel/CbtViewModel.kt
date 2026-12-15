@@ -34,8 +34,10 @@ import com.example.data.TeacherRole
 import com.example.data.UjianDoc
 import com.example.data.authStateFlow
 import com.example.data.deriveStudentUid
+import com.example.data.findMatchingExamByUrl
 import com.example.data.friendlyFirestoreMessage
 import com.example.data.isAuthorizedCloudEmail
+import com.example.data.isLinkOrQrStubId
 import com.example.data.matchesConfiguredSecret
 import com.example.data.normalizeExamFormUrl
 import com.example.data.resolveResumeQuestionIndex
@@ -84,6 +86,7 @@ data class CbtUiState(
     val studentNameInput: String = "",
     val studentMadrasahInput: String = "",
     val studentLinkUrlInput: String = "",
+    val studentLinkMapelInput: String = "",
     val studentIdentity: StudentIdentity? = null,
     val selectedExam: UjianDoc? = null,
     val examSession: ExamSessionData? = null,
@@ -197,13 +200,15 @@ class CbtViewModel(
         val byId = linkedMapOf<String, UjianDoc>()
         local.forEach { byId[it.id] = it }
         if (!offlineOnly) {
-            cloud.forEach { c ->
-                val existing = byId[c.id]
-                val cReady = c.jumlahSoal > 0L || c.formUrl.isNotBlank()
-                if (existing == null || cReady) {
-                    byId[c.id] = c
+            cloud
+                .filterNot { isLinkOrQrStubId(it.id) }
+                .forEach { c ->
+                    val existing = byId[c.id]
+                    val cReady = c.jumlahSoal > 0L || c.formUrl.isNotBlank()
+                    if (existing == null || cReady) {
+                        byId[c.id] = c
+                    }
                 }
-            }
         }
         byId.values.toList()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
@@ -571,7 +576,12 @@ class CbtViewModel(
             sessionStore.saveLastIdentity(cleanName, cleanMadrasah, MAPEL_FORM_OPTION.id)
         }
         val normalized = validation.normalizedUrl
-        val linkExam = UjianDoc(
+        val matchedCloudExam = if (!_uiState.value.offlineModePreferred) {
+            findMatchingExamByUrl(cloudActiveExams.value, normalized)
+        } else {
+            null
+        }
+        val linkExam = matchedCloudExam ?: UjianDoc(
             id = "qr-${sha256Hex(normalized).take(10)}",
             judul = if (wasEncrypted) "Ujian QR Terenkripsi" else "Ujian QR Code",
             mapel = "Ujian QR",
@@ -635,6 +645,10 @@ class CbtViewModel(
         _uiState.update { it.copy(studentLinkUrlInput = linkUrl) }
     }
 
+    fun updateStudentLinkMapel(mapel: String) {
+        _uiState.update { it.copy(studentLinkMapelInput = mapel.take(60)) }
+    }
+
     fun updateSupervisedMapel(mapelId: String) {
         _uiState.update { it.copy(supervisedMapelId = mapelId) }
     }
@@ -678,6 +692,15 @@ class CbtViewModel(
             showMessage(validatedLink.errorMessage ?: "Masukkan tautan soal yang valid.")
             return
         }
+        val cleanLinkMapel = if (validatedLink != null && validatedLink.isValid) {
+            st.studentLinkMapelInput.trim().replace(Regex("\\s+"), " ")
+        } else {
+            ""
+        }
+        if (validatedLink != null && validatedLink.isValid && cleanLinkMapel.length < 2) {
+            showMessage("Pilih atau isi mata pelajaran untuk soal link terlebih dahulu.")
+            return
+        }
 
         val uid = deriveStudentUid(mapelOption.id, cleanName, cleanMadrasah)
         val identity = StudentIdentity(
@@ -685,7 +708,7 @@ class CbtViewModel(
             nama = cleanName,
             asalMadrasah = cleanMadrasah,
             mapelId = mapelOption.id,
-            mapelNama = mapelOption.nama,
+            mapelNama = if (cleanLinkMapel.isNotBlank()) "$cleanLinkMapel (Link)" else mapelOption.nama,
         )
         viewModelScope.launch {
             sessionStore.saveLastIdentity(cleanName, cleanMadrasah, mapelOption.id)
@@ -698,24 +721,48 @@ class CbtViewModel(
             )
         }
         if (validatedLink != null && validatedLink.isValid) {
-            openStudentPastedLinkExam(validatedLink.normalizedUrl)
+            openStudentPastedLinkExam(validatedLink.normalizedUrl, cleanLinkMapel)
         }
     }
 
-    fun openStudentPastedLinkExam(rawUrl: String) {
+    fun openStudentPastedLinkExam(rawUrl: String, mapelInput: String = _uiState.value.studentLinkMapelInput) {
         val validation = validateAndCleanExamLink(rawUrl)
         if (!validation.isValid) {
             showMessage(validation.errorMessage ?: "Masukkan tautan soal yang valid (contoh: https://docs.google.com/forms/...).")
             return
         }
+        val cleanLinkMapel = mapelInput.trim().replace(Regex("\\s+"), " ").take(60)
+        if (cleanLinkMapel.length < 2) {
+            showMessage("Pilih atau isi mata pelajaran untuk soal link terlebih dahulu.")
+            return
+        }
+        val matchedMapelOpt = DAFTAR_MAPEL.firstOrNull {
+            it.nama.equals(cleanLinkMapel, ignoreCase = true) ||
+                it.id.equals(cleanLinkMapel, ignoreCase = true)
+        }
+        val resolvedMapelName = matchedMapelOpt?.nama ?: cleanLinkMapel
+        val resolvedMapelId = matchedMapelOpt?.id ?: MAPEL_FORM_OPTION.id
+        val mapelLabel = "$resolvedMapelName (Link)"
+
         val normalized = validation.normalizedUrl
         val shortHost = validation.host.ifBlank { "Link" }
-        _uiState.update { it.copy(studentLinkUrlInput = normalized) }
-        val linkExam = UjianDoc(
+        _uiState.update { st ->
+            st.copy(
+                studentLinkUrlInput = normalized,
+                studentLinkMapelInput = resolvedMapelName,
+                studentIdentity = st.studentIdentity?.copy(mapelNama = mapelLabel),
+            )
+        }
+        val matchedCloudExam = if (!_uiState.value.offlineModePreferred) {
+            findMatchingExamByUrl(cloudActiveExams.value, normalized)
+        } else {
+            null
+        }
+        val linkExam = matchedCloudExam ?: UjianDoc(
             id = "link-${sha256Hex(normalized).take(10)}",
-            judul = "${validation.sourceLabel} ($shortHost)",
-            mapel = "Soal Link",
-            mapelId = MAPEL_FORM_OPTION.id,
+            judul = "$resolvedMapelName • ${validation.sourceLabel} ($shortHost)".take(150),
+            mapel = mapelLabel.take(80),
+            mapelId = resolvedMapelId,
             bidang = "form",
             sumber = "form",
             folder = "Soal Link",
@@ -736,29 +783,39 @@ class CbtViewModel(
 
     fun selectSubjectExam(ujian: UjianDoc) {
         val identity = _uiState.value.studentIdentity ?: return
-        val isPastedLink = ujian.id.startsWith("link-")
-        val useCloud = !isPastedLink && isExamOnCloud(ujian.id)
+        val isStubLinkOrQr = isLinkOrQrStubId(ujian.id)
+        val alreadyOnCloud = isExamOnCloud(ujian.id)
+        val offlineOnly = _uiState.value.offlineModePreferred
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, deviceLockedMessage = null) }
-            if (isPastedLink) {
-                localStore.ensureStudentPastedLinkExam(ujian)
+            var resolvedUjian = ujian
+            var useCloud = !offlineOnly && repository.isCloudAvailable && alreadyOnCloud
+            if (!offlineOnly && repository.isCloudAvailable && isStubLinkOrQr && !alreadyOnCloud) {
+                val ensured = repository.ensureCloudLinkExamExists(ujian)
+                if (ensured.isSuccess) {
+                    resolvedUjian = ensured.getOrThrow()
+                    useCloud = true
+                }
+            }
+            if (!useCloud && isStubLinkOrQr) {
+                localStore.ensureStudentPastedLinkExam(resolvedUjian)
             }
             val existing = if (useCloud) {
-                repository.fetchParticipantStatus(ujian.id, identity.uid).getOrNull()
+                repository.fetchParticipantStatus(resolvedUjian.id, identity.uid).getOrNull()
             } else {
-                localStore.getParticipant(ujian.id, identity.uid)
+                localStore.getParticipant(resolvedUjian.id, identity.uid)
             }
             if (existing != null && existing.selesai) {
                 val res = if (useCloud) {
-                    repository.startOrResumeExam(identity, ujian, _uiState.value.deviceId)
+                    repository.startOrResumeExam(identity, resolvedUjian, _uiState.value.deviceId)
                 } else {
-                    localStore.startOrResumeExam(identity, ujian, _uiState.value.deviceId)
+                    localStore.startOrResumeExam(identity, resolvedUjian, _uiState.value.deviceId)
                 }
                 res.onSuccess { session ->
                     _uiState.update {
                         it.copy(
                             isBusy = false,
-                            selectedExam = ujian,
+                            selectedExam = resolvedUjian,
                             examSession = session.copy(isLocal = !useCloud),
                             portalMode = PortalMode.STUDENT_EXAM,
                         )
@@ -771,7 +828,7 @@ class CbtViewModel(
             _uiState.update {
                 it.copy(
                     isBusy = false,
-                    selectedExam = ujian,
+                    selectedExam = resolvedUjian,
                     pelanggaranCount = (existing?.pelanggaran ?: 0L).toInt(),
                     portalMode = PortalMode.STUDENT_INSTRUCTIONS,
                 )
@@ -783,23 +840,39 @@ class CbtViewModel(
         val identity = _uiState.value.studentIdentity ?: return
         val ujian = _uiState.value.selectedExam ?: return
         val devId = _uiState.value.deviceId
-        val isPastedLink = ujian.id.startsWith("link-")
-        val useCloud = !isPastedLink && isExamOnCloud(ujian.id)
+        val isStubLinkOrQr = isLinkOrQrStubId(ujian.id)
+        val alreadyOnCloud = isExamOnCloud(ujian.id)
+        val offlineOnly = _uiState.value.offlineModePreferred
 
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, deviceLockedMessage = null) }
-            if (isPastedLink) {
-                localStore.ensureStudentPastedLinkExam(ujian)
+            var resolvedUjian = ujian
+            var useCloud = !offlineOnly && repository.isCloudAvailable && alreadyOnCloud
+            if (!offlineOnly && repository.isCloudAvailable && isStubLinkOrQr && !alreadyOnCloud) {
+                val ensured = repository.ensureCloudLinkExamExists(ujian)
+                if (ensured.isSuccess) {
+                    resolvedUjian = ensured.getOrThrow()
+                    useCloud = true
+                }
+            }
+            if (!useCloud && isStubLinkOrQr) {
+                localStore.ensureStudentPastedLinkExam(resolvedUjian)
             }
             var result = if (useCloud) {
-                repository.startOrResumeExam(identity, ujian, devId).map { it.copy(isLocal = false) }
+                repository.startOrResumeExam(identity, resolvedUjian, devId).map { it.copy(isLocal = false) }
             } else {
-                localStore.startOrResumeExam(identity, ujian, devId).map { it.copy(isLocal = true) }
+                localStore.startOrResumeExam(identity, resolvedUjian, devId).map { it.copy(isLocal = true) }
             }
-            if (useCloud && result.isFailure && result.exceptionOrNull() !is DeviceLockedException && localStore.hasExam(ujian.id)) {
-                val localFallback = localStore.startOrResumeExam(identity, ujian, devId).map { it.copy(isLocal = true) }
-                if (localFallback.isSuccess) {
-                    result = localFallback
+            if (useCloud && result.isFailure && result.exceptionOrNull() !is DeviceLockedException) {
+                if (isStubLinkOrQr) {
+                    localStore.ensureStudentPastedLinkExam(resolvedUjian)
+                }
+                if (localStore.hasExam(resolvedUjian.id)) {
+                    val localFallback = localStore.startOrResumeExam(identity, resolvedUjian, devId).map { it.copy(isLocal = true) }
+                    if (localFallback.isSuccess) {
+                        result = localFallback
+                        useCloud = false
+                    }
                 }
             }
             result
@@ -887,6 +960,7 @@ class CbtViewModel(
                     _uiState.update {
                         it.copy(
                             isBusy = false,
+                            selectedExam = resolvedUjian,
                             examSession = finalSession,
                             portalMode = PortalMode.STUDENT_EXAM,
                             currentQuestionIndex = resumeIndex,
@@ -899,7 +973,7 @@ class CbtViewModel(
                         )
                     }
                     if (!finalSession.finished) {
-                        startExamLoops(ujian, finalSession, devId)
+                        startExamLoops(resolvedUjian, finalSession, devId)
                     }
                 }
                 .onFailure { err ->
@@ -1977,14 +2051,15 @@ class CbtViewModel(
         }
         viewModelScope.launch {
             if (!autoTriggered) _uiState.update { it.copy(isBusy = true) }
+            val forceRecalc = !autoTriggered
             val res = if (isCloudTeacherActive()) {
-                repository.rekapUjian(ujian)
+                repository.rekapUjian(ujian, forceRecalculate = forceRecalc)
             } else {
-                localStore.rekapUjian(ujian)
+                localStore.rekapUjian(ujian, forceRecalculate = forceRecalc)
             }
             res.onSuccess { graded ->
                 if (!autoTriggered) {
-                    val msg = if (graded > 0) "$graded peserta berhasil direkap." else "Semua peserta selesai sudah dinilai."
+                    val msg = if (graded > 0) "$graded peserta berhasil dihitung ulang & direkap." else "Seluruh nilai peserta sudah sesuai rumus dan kunci terbaru."
                     _uiState.update { it.copy(isBusy = false, snackbarMessage = msg) }
                 }
             }.onFailure { err ->

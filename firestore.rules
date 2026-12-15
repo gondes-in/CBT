@@ -116,10 +116,34 @@ service cloud.firestore {
       allow delete: if isValidId(ujianId) && isGuru();
     }
 
+    function isValidLinkOrQrStubId(id) {
+      return id is string && id.matches('^(link|qr)-[a-f0-9]{10}$');
+    }
+
+    function isValidLinkOrQrStub(d) {
+      return isValidUjian(d) &&
+             d.bidang == 'form' &&
+             d.sumber == 'form' &&
+             d.jumlahSoal == 0 &&
+             d.aktif == true &&
+             ('formUrl' in d) &&
+             d.formUrl is string &&
+             d.formUrl.size() >= 10 &&
+             d.formUrl.matches('^https?://.+');
+    }
+
     match /ujian/{ujianId} {
-      allow get: if isValidId(ujianId) && (isGuru() || (resource != null && existing().aktif == true));
+      allow get: if isValidId(ujianId) && (
+        isGuru() ||
+        isValidLinkOrQrStubId(ujianId) ||
+        (resource != null && existing().aktif == true)
+      );
       allow list: if isGuru() || existing().aktif == true;
-      allow create, update: if isValidId(ujianId) && isGuru() && isValidUjian(incoming());
+      allow create: if isValidId(ujianId) && (
+        (isGuru() && isValidUjian(incoming())) ||
+        (isValidLinkOrQrStubId(ujianId) && isValidLinkOrQrStub(incoming()))
+      );
+      allow update: if isValidId(ujianId) && isGuru() && isValidUjian(incoming());
       allow delete: if isValidId(ujianId) && isGuru();
 
       match /soal/{noDoc} {

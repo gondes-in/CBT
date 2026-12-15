@@ -145,10 +145,15 @@ object CbtAnalyticsEngine {
                         }
                     }
                     val chosenJoined = chosen.joinToString(",")
+                    val bCount = chosen.count { it in correctKeys }
+                    val sCount = chosen.size - bCount
+                    val partialScore = if (correctKeys.isNotEmpty()) {
+                        ((bCount - sCount).toDouble() / correctKeys.size.toDouble())
+                    } else 0.0
                     when {
                         correctKeys.isEmpty() -> Unit
                         chosenJoined == correctJoined -> benar++
-                        chosen.any { it in correctKeys } && chosen.all { it in correctKeys } -> sebagian++
+                        partialScore > 0.0 -> sebagian++
                         else -> salah++
                     }
                 }

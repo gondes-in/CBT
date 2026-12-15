@@ -763,5 +763,136 @@ class CbtLogicUnitTest {
         assertEquals(1, tsvParsed.questions.size)
         assertEquals(listOf("C"), tsvParsed.questions[0].kunci)
     }
+
+    @Test
+    fun `link and qr url matcher binds to existing Admin cloud exams cleanly`() {
+        val adminForm = UjianDoc(
+            id = "tsamaco-matematika",
+            judul = "Matematika Link",
+            mapel = "Matematika",
+            mapelId = "matematika",
+            bidang = "sains",
+            sumber = "form",
+            aktif = true,
+            formUrl = "https://docs.google.com/forms/d/e/1FAIpQLScDemo/viewform?usp=sf_link",
+        )
+        val stubForm = UjianDoc(
+            id = "link-0123456789",
+            judul = "Google Form",
+            mapel = "Soal Link",
+            mapelId = "form",
+            bidang = "form",
+            sumber = "form",
+            aktif = true,
+            formUrl = "https://docs.google.com/forms/d/e/1FAIpQLScDemo/viewform",
+        )
+        val sheetExam = UjianDoc(
+            id = "form-ke-nu-an-01",
+            judul = "Ke-NU-an Sheets",
+            mapel = "Link",
+            mapelId = "form",
+            bidang = "form",
+            sumber = "form",
+            aktif = true,
+            formUrl = "https://docs.google.com/spreadsheets/d/1SheetDemo/edit?usp=sharing",
+        )
+
+        assertTrue(com.example.data.areEquivalentExamUrls(adminForm.formUrl, stubForm.formUrl))
+        assertTrue(
+            com.example.data.areEquivalentExamUrls(
+                "https://docs.google.com/spreadsheets/u/1/d/1SheetDemo/edit#gid=0",
+                sheetExam.formUrl,
+            )
+        )
+        assertFalse(
+            com.example.data.areEquivalentExamUrls(
+                "https://docs.google.com/forms/d/e/1FAIpQLScOther/viewform",
+                adminForm.formUrl,
+            )
+        )
+
+        // Prefers explicit Admin exam over stub if both have the same URL
+        val matched = com.example.data.findMatchingExamByUrl(
+            listOf(stubForm, adminForm, sheetExam),
+            "https://docs.google.com/forms/d/e/1FAIpQLScDemo/viewform?usp=header",
+        )
+        assertEquals("tsamaco-matematika", matched?.id)
+        assertEquals(
+            "form-ke-nu-an-01",
+            com.example.data.findMatchingExamByUrl(
+                listOf(stubForm, adminForm, sheetExam),
+                "https://docs.google.com/spreadsheets/d/1SheetDemo/export?format=csv",
+            )?.id,
+        )
+        assertTrue(com.example.data.isLinkOrQrStubId("link-abcdef1234"))
+        assertTrue(com.example.data.isLinkOrQrStubId("qr-1234567890"))
+        assertFalse(com.example.data.isLinkOrQrStubId("tsamaco-matematika"))
+    }
+
+    @Test
+    fun `scoring engine deduplicates keys and answers and aligns with item analysis`() {
+        val ids = listOf(1L, 2L, 3L, 4L)
+        val keys = mapOf(
+            "1" to listOf("A", "A", ""), // duplicate + blank key should behave like single key ["A"]
+            "2" to listOf("B", "C", "D"), // 3-option multi-select
+            "3" to listOf("A"),
+            "4" to emptyList(), // unkeyed question must be excluded from denominator & breakdown
+        )
+        val answers = mapOf(
+            "1" to "A,A", // duplicate answer must count once as Benar
+            "2" to "B,C,E", // 2 right - 1 wrong = 1/3 -> Sebagian in both engines
+            "3" to "", // Kosong
+            "4" to "D", // Unkeyed -> ignored
+        )
+
+        val persen = CbtScoringEngine.hitungPersen(ids, keys, answers)
+        assertEquals(1, persen.benar)
+        assertEquals(1, persen.sebagian)
+        assertEquals(0, persen.salah)
+        assertEquals(1, persen.kosong)
+        assertEquals(44.44, persen.nilai, 0.01) // ((1 + 1/3 + 0) / 3) * 100
+
+        val poin = CbtScoringEngine.hitungPoin(ids, keys, answers, PoinConfig(benar = 4, salah = -1, kosong = 0))
+        assertEquals(1, poin.benar)
+        assertEquals(1, poin.salah) // Q2 exact match failed
+        assertEquals(1, poin.kosong) // Q3 blank
+        assertEquals(3.0, poin.nilai, 0.01) // 4 + (-1) + 0
+        assertEquals(12.0, poin.maks, 0.01) // 3 gradable * 4
+        assertEquals(25.0, poin.persen, 0.01)
+
+        val questions = ids.map { no -> SoalDoc(docId = "q$no", no = no, teks = "Soal $no", opsi = mapOf("A" to "A", "B" to "B", "C" to "C", "D" to "D", "E" to "E")) }
+        val row = MonitorRow(
+            uid = "s_1",
+            nama = "Peserta Uji",
+            asalMadrasah = "MTs Uji",
+            mapelLogin = "IPA",
+            mapel = "IPA",
+            status = "Selesai",
+            isOnline = false,
+            terjawab = 3,
+            total = 4,
+            raguCount = 0,
+            belumTerjawab = 1,
+            sisaDetik = 0L,
+            tambahMenit = 0L,
+            pelanggaran = 0L,
+            darurat = 0L,
+            deviceId = null,
+            mulaiMs = null,
+            selesaiPadaMs = null,
+            lastSeenMs = 0L,
+            nilai = 44.44,
+            maks = 100.0,
+            persen = 44.44,
+            orderedIds = ids,
+            jawaban = answers,
+        )
+        val analysis = CbtAnalyticsEngine.buildItemAnalysis(questions, keys, listOf(row))
+        assertEquals(1, analysis[0].benarCount)
+        assertEquals(1, analysis[1].sebagianCount)
+        assertEquals(1, analysis[2].kosongCount)
+    }
 }
+
+
 

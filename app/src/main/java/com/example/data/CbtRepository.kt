@@ -124,6 +124,51 @@ class CbtRepository(
         }
     }
 
+    suspend fun ensureCloudLinkExamExists(ujian: UjianDoc): Result<UjianDoc> {
+        val firestore = db ?: return Result.failure(cloudUnavailableException())
+        if (!isLinkOrQrStubId(ujian.id)) return Result.success(ujian)
+        val path = "ujian/${ujian.id}"
+        return try {
+            val uRef = firestore.collection("ujian").document(ujian.id)
+            val snap = uRef.get().await()
+            if (snap.exists()) {
+                val existing = snap.toObject(UjianDoc::class.java)
+                if (existing != null) {
+                    return Result.success(existing)
+                }
+            }
+            val cleanUrl = normalizeExamFormUrl(ujian.formUrl).take(500)
+            if (!cleanUrl.startsWith("http://", ignoreCase = true) && !cleanUrl.startsWith("https://", ignoreCase = true)) {
+                return Result.failure(IllegalArgumentException("Tautan ujian tidak valid untuk sinkronisasi Cloud."))
+            }
+            val stubDoc = ujian.copy(
+                bidang = "form",
+                sumber = "form",
+                jumlahSoal = 0L,
+                skema = "persen",
+                aktif = true,
+                formUrl = cleanUrl,
+            )
+            uRef.set(ujianToMap(stubDoc)).await()
+            Result.success(stubDoc)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Re-read in case another student created the exact same stub ID concurrently
+            val retryExisting = runCatching {
+                firestore.collection("ujian").document(ujian.id).get().await()
+                    .takeIf { it.exists() }
+                    ?.toObject(UjianDoc::class.java)
+            }.getOrNull()
+            if (retryExisting != null) {
+                Result.success(retryExisting)
+            } else {
+                handleFirestoreError(e, OperationType.CREATE, path)
+                Result.failure(e)
+            }
+        }
+    }
+
     suspend fun startOrResumeExam(
         identity: StudentIdentity,
         ujian: UjianDoc,
@@ -1032,48 +1077,70 @@ class CbtRepository(
         }
     }
 
-    suspend fun rekapUjian(ujian: UjianDoc): Result<Int> {
+    suspend fun rekapUjian(ujian: UjianDoc, forceRecalculate: Boolean = false): Result<Int> {
         val firestore = db ?: return Result.failure(cloudUnavailableException())
         val ujianId = ujian.id
         return try {
             requireTeacherUid()
             val uRef = firestore.collection("ujian").document(ujianId)
+            val latestUjian = uRef.get().await().toObject(UjianDoc::class.java) ?: ujian
             val participants = uRef.collection("peserta").get().await()
                 .toObjects(PesertaDoc::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
 
             val needGrading = participants.filter { p ->
-                val expired = !p.selesai && calcRemainingMs(p.mulai, ujian.durasi, p.tambahMenit) < -GRACE_MS
-                (p.selesai && p.nilai == null) || expired
+                val expired = !p.selesai && calcRemainingMs(p.mulai, latestUjian.durasi, p.tambahMenit) < -GRACE_MS
+                (p.selesai && (forceRecalculate || p.nilai == null)) || expired
             }
             if (needGrading.isEmpty()) return Result.success(0)
 
             val soalList = uRef.collection("soal").get().await().toObjects(SoalDoc::class.java).sortedBy { it.no }
             val allIds = soalList.map { it.no }
+            val allIdSet = allIds.toSet()
             val kunciMap = firestore.collection("kunci").document(ujianId).get().await()
                 .toObject(KunciDoc::class.java)?.k.orEmpty()
 
+            var updatedCount = 0
             for (p in needGrading) {
-                val participantIds = (p.urutan["ids"] as? List<*>)
+                val rawOrder = (p.urutan["ids"] as? List<*>)
                     ?.mapNotNull { (it as? Number)?.toLong() }
-                    ?.takeIf { it.isNotEmpty() }
+                    .orEmpty()
+                val participantIds = rawOrder
+                    .filter { it in allIdSet }
+                    .takeIf { it.isNotEmpty() }
                     ?: allIds
-                val updateMap = mutableMapOf<String, Any>("selesai" to true)
+                val updateMap = mutableMapOf<String, Any>()
+                var changed = !p.selesai
+                if (!p.selesai) updateMap["selesai"] = true
                 if (participantIds.isNotEmpty()) {
-                    val summary = CbtScoringEngine.hitung(ujian, participantIds, kunciMap, p.jawaban)
-                    updateMap["nilai"] = summary.nilai
-                    updateMap["maks"] = summary.maks
-                    updateMap["persen"] = summary.persen
-                    updateMap["benar"] = summary.benar.toLong()
-                    updateMap["sebagian"] = summary.sebagian.toLong()
-                    updateMap["salah"] = summary.salah.toLong()
-                    updateMap["kosong"] = summary.kosong.toLong()
+                    val summary = CbtScoringEngine.hitung(latestUjian, participantIds, kunciMap, p.jawaban)
+                    val scoreChanged = p.nilai != summary.nilai ||
+                        p.maks != summary.maks ||
+                        p.persen != summary.persen ||
+                        p.benar != summary.benar.toLong() ||
+                        p.sebagian != summary.sebagian.toLong() ||
+                        p.salah != summary.salah.toLong() ||
+                        p.kosong != summary.kosong.toLong()
+                    if (scoreChanged || !p.selesai) {
+                        updateMap["nilai"] = summary.nilai
+                        updateMap["maks"] = summary.maks
+                        updateMap["persen"] = summary.persen
+                        updateMap["benar"] = summary.benar.toLong()
+                        updateMap["sebagian"] = summary.sebagian.toLong()
+                        updateMap["salah"] = summary.salah.toLong()
+                        updateMap["kosong"] = summary.kosong.toLong()
+                        changed = true
+                    }
                 }
                 if (p.selesaiPada == null) {
                     updateMap["selesaiPada"] = FieldValue.serverTimestamp()
+                    changed = true
                 }
-                uRef.collection("peserta").document(p.uid).update(updateMap).await()
+                if (changed && updateMap.isNotEmpty()) {
+                    uRef.collection("peserta").document(p.uid).update(updateMap).await()
+                    updatedCount++
+                }
             }
-            Result.success(needGrading.size)
+            Result.success(updatedCount)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

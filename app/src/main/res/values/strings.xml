@@ -11,4 +11,6 @@
     <string name="ragu_ragu">Ragu-ragu</string>
     <string name="emergency_logout">Logout Darurat</string>
     <string name="finish_exam">Selesaikan Ujian</string>
+    <string name="footer_developer">Developer: pacegondes</string>
+    <string name="footer_app_version">Versi v%1$s (Build %2$d)</string>
 </resources>

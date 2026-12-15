@@ -100,6 +100,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -108,6 +109,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.example.BuildConfig
 import com.example.R
 import com.example.data.DAFTAR_MAPEL
 import com.example.data.MAPEL_FORM_OPTION
@@ -147,6 +149,7 @@ fun LobbyScreen(
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
     onUpdateStudentLoginForm: (mapelId: String?, nama: String?, asalMadrasah: String?, linkUrl: String?) -> Unit,
+    onUpdateStudentLinkMapel: (String) -> Unit = {},
     onEnterStudentPortal: () -> Unit,
     onOpenTeacherEntryForLevel: (level: Int) -> Unit,
     onOpenExamFromQr: (url: String, wasEncrypted: Boolean) -> Unit,
@@ -172,6 +175,7 @@ fun LobbyScreen(
     var exitPasswordInput by remember { mutableStateOf("") }
     var exitPasswordError by remember { mutableStateOf<String?>(null) }
     var linkError by remember { mutableStateOf<String?>(null) }
+    var linkMapelError by remember { mutableStateOf<String?>(null) }
     var identityError by remember { mutableStateOf<String?>(null) }
     var pendingQrExam by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
 
@@ -234,8 +238,15 @@ fun LobbyScreen(
                     linkError = null
                     onUpdateStudentLoginForm(null, null, null, validation.normalizedUrl)
                 }
+                if (uiState.studentLinkMapelInput.trim().length < 2) {
+                    linkMapelError = "Pilih atau isi mata pelajaran untuk soal link ini."
+                    canProceed = false
+                } else {
+                    linkMapelError = null
+                }
             } else {
                 linkError = null
+                linkMapelError = null
             }
         }
 
@@ -501,11 +512,17 @@ fun LobbyScreen(
                             errorMessage = linkError,
                             enabled = !uiState.isBusy,
                             title = "Tempel Link Soal",
-                            description = "Tempel tautan ujian di sini. Tautan akan disembunyikan saat ujian dimulai.",
+                            description = "Tempel tautan ujian lalu pilih atau isi mapel agar terpantau oleh Admin, Pengawas, dan Pembimbing.",
                             showPrimaryAction = false,
                             onLinkChange = {
                                 onUpdateStudentLoginForm(null, null, null, it)
                                 linkError = null
+                            },
+                            mapelValue = uiState.studentLinkMapelInput,
+                            mapelError = linkMapelError,
+                            onMapelChange = {
+                                onUpdateStudentLinkMapel(it)
+                                linkMapelError = null
                             },
                             onPasteFeedback = { msg ->
                                 scope.launch { snackbarHostState.showSnackbar(msg) }
@@ -1092,7 +1109,7 @@ fun LobbyScreen(
                                     shape = RoundedCornerShape(999.dp),
                                 ) {
                                     Text(
-                                        text = "UJIAN BERBASIS KOMPUTER",
+                                        text = "Tsamaco Berbasis Computer",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = Color.White,
@@ -1250,6 +1267,45 @@ fun LobbyScreen(
                                 modifier = Modifier.weight(1f),
                             )
                         }
+                    }
+
+                    // Developer & automatic GitHub release version footer
+                    val displayVersionName = remember {
+                        BuildConfig.VERSION_NAME.removePrefix("v").ifBlank { "1.0" }
+                    }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp, bottom = 4.dp)
+                            .testTag("lobby_version_footer"),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        HorizontalDivider(
+                            modifier = Modifier
+                                .fillMaxWidth(0.45f)
+                                .padding(bottom = 6.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                        )
+                        Text(
+                            text = stringResource(R.string.footer_developer),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.footer_app_version,
+                                displayVersionName,
+                                BuildConfig.VERSION_CODE,
+                            ),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = IbmPlexMonoFamily,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 }
             }

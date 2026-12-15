@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,11 +18,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.data.DAFTAR_MAPEL
 import com.example.data.extractFirstUrlFromRawText
 import com.example.data.validateAndCleanExamLink
 
@@ -86,11 +92,16 @@ fun StudentLinkInputCard(
     onLinkChange: (String) -> Unit,
     onPasteFeedback: (String) -> Unit,
     onPrimaryAction: () -> Unit = {},
+    mapelValue: String = "",
+    mapelError: String? = null,
+    onMapelChange: (String) -> Unit = {},
+    showMapelField: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var clipboardMayHaveContent by remember { mutableStateOf(hasClipboardContentSafe(context)) }
+    var showMapelDropdown by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
@@ -256,6 +267,60 @@ fun StudentLinkInputCard(
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (showMapelField) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = mapelValue,
+                        onValueChange = onMapelChange,
+                        enabled = enabled,
+                        label = { Text("Mata Pelajaran Soal Link") },
+                        placeholder = { Text("Pilih atau ketik mapel (misal: Matematika)") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.MenuBook,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                        trailingIcon = {
+                            IconButton(
+                                onClick = { if (enabled) showMapelDropdown = !showMapelDropdown },
+                                enabled = enabled,
+                                modifier = Modifier.testTag("student_link_mapel_dropdown_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ArrowDropDown,
+                                    contentDescription = "Pilih mata pelajaran",
+                                )
+                            }
+                        },
+                        isError = mapelError != null,
+                        supportingText = mapelError?.let { err ->
+                            { Text(err, color = MaterialTheme.colorScheme.error) }
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("student_link_mapel_input"),
+                    )
+                    DropdownMenu(
+                        expanded = showMapelDropdown,
+                        onDismissRequest = { showMapelDropdown = false },
+                    ) {
+                        DAFTAR_MAPEL.forEach { opt ->
+                            DropdownMenuItem(
+                                text = { Text(opt.nama) },
+                                onClick = {
+                                    onMapelChange(opt.nama)
+                                    showMapelDropdown = false
+                                },
                             )
                         }
                     }
