@@ -1756,7 +1756,7 @@ class CbtViewModel(
             return
         }
         if (!isCloudTeacherActive()) {
-            showMessage("Hubungkan akun Google Admin (mtsstamaco@gmail.com) terlebih dahulu.")
+            showMessage("Hubungkan akun Google Admin (mtstsamaco@gmail.com) terlebih dahulu.")
             return
         }
         viewModelScope.launch {

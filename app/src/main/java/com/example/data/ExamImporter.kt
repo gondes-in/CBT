@@ -196,7 +196,9 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
             }
         }
 
-        val docExtraction = extractBlocksFromDocumentXml(documentXml, rIdToImageId)
+        val numberingXml = entries["word/numbering.xml"]?.toString(Charsets.UTF_8).orEmpty()
+        val numberingSpec = parseNumberingXml(numberingXml)
+        val docExtraction = extractBlocksFromDocumentXml(documentXml, rIdToImageId, numberingSpec)
         globalWarnings.addAll(docExtraction.warnings)
 
         val questions = parseWordLines(docExtraction.lines, globalWarnings)
@@ -248,10 +250,15 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
 
     fun parseCsvText(rawText: String, fileName: String = "soal.csv"): ImportedExamBundle {
         val cleanText = rawText.removePrefix("\uFEFF")
-        val firstLine = cleanText.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
-        val commaCount = firstLine.count { it == ',' }
-        val semiCount = firstLine.count { it == ';' }
-        val delimiter = if (semiCount > commaCount) ';' else ','
+        val sampleLines = cleanText.lineSequence().filter { it.isNotBlank() }.take(5).toList()
+        val tabCount = sampleLines.sumOf { line -> line.count { it == '\t' } }
+        val commaCount = sampleLines.sumOf { line -> line.count { it == ',' } }
+        val semiCount = sampleLines.sumOf { line -> line.count { it == ';' } }
+        val delimiter = when {
+            tabCount > commaCount && tabCount > semiCount -> '\t'
+            semiCount > commaCount -> ';'
+            else -> ','
+        }
         val rows = parseDelimitedRows(cleanText, delimiter)
         return buildBundleFromTabularRows(rows, fileName.ifBlank { "Impor Excel (.csv)" }, fileName)
     }
@@ -506,9 +513,40 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
             throw IllegalArgumentException("File Excel kosong. Pastikan sheet pertama berisi tabel soal.")
         }
 
-        val firstRowNorm = rows.first().map { it.trim().lowercase() }
-        val hasHeader = firstRowNorm.any { cell ->
-            cell in setOf("soal", "pertanyaan", "teks", "question", "kunci", "jawaban", "opsi a", "pilihan a")
+        fun normalizeHeaderCell(raw: String): String {
+            return raw.trim().lowercase()
+                .replace(Regex("\\([^)]*\\)"), " ")
+                .replace(Regex("[:.*_\\-]+"), " ")
+                .replace(Regex("\\s+"), " ")
+                .trim()
+        }
+
+        fun matchHeaderRole(clean: String): String? = when {
+            clean in setOf("no", "nomor", "no soal", "number", "num", "urut") -> "no"
+            clean in setOf("wacana", "bacaan", "teks wacana", "teks bacaan", "passage", "stimulus", "narasi") -> "wacana"
+            clean in setOf("soal", "pertanyaan", "teks", "teks soal", "teks pertanyaan", "butir soal", "question", "question text", "isi soal") ||
+                clean.startsWith("soal ") || clean.startsWith("pertanyaan ") -> "soal"
+            clean in setOf("a", "opsi a", "pilihan a", "jawaban a", "opt a", "option a", "pil a") -> "a"
+            clean in setOf("b", "opsi b", "pilihan b", "jawaban b", "opt b", "option b", "pil b") -> "b"
+            clean in setOf("c", "opsi c", "pilihan c", "jawaban c", "opt c", "option c", "pil c") -> "c"
+            clean in setOf("d", "opsi d", "pilihan d", "jawaban d", "opt d", "option d", "pil d") -> "d"
+            clean in setOf("e", "opsi e", "pilihan e", "jawaban e", "opt e", "option e", "pil e") -> "e"
+            clean in setOf("kunci", "jawaban", "kunci jawaban", "jawaban benar", "answer", "key", "answer key", "kj") -> "kunci"
+            else -> null
+        }
+
+        // Pindai hingga 8 baris pertama agar Google Sheets yang memiliki baris judul tetap terbaca sebagai header.
+        val maxHeaderScan = minOf(8, rows.size)
+        var bestHeaderRowIdx = -1
+        var bestHeaderScore = 0
+        for (rowIdx in 0 until maxHeaderScan) {
+            val roles = rows[rowIdx].mapNotNull { matchHeaderRole(normalizeHeaderCell(it)) }.toSet()
+            val hasCoreQuestion = "soal" in roles
+            val score = roles.size + if (hasCoreQuestion) 2 else 0
+            if (hasCoreQuestion && roles.size >= 3 && score > bestHeaderScore) {
+                bestHeaderScore = score
+                bestHeaderRowIdx = rowIdx
+            }
         }
 
         var idxNo = -1
@@ -521,25 +559,25 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
         var idxE = -1
         var idxKunci = -1
 
-        val dataRows = if (hasHeader) {
-            firstRowNorm.forEachIndexed { idx, h ->
-                val clean = h.replace(Regex("\\s+"), " ")
-                when {
-                    clean in setOf("no", "nomor", "no.", "no soal") -> idxNo = idx
-                    clean in setOf("wacana", "bacaan", "teks wacana", "passage") -> idxWacana = idx
-                    clean in setOf("soal", "pertanyaan", "teks", "teks soal", "question") -> idxSoal = idx
-                    clean in setOf("a", "opsi a", "pilihan a", "jawaban a", "opt_a") -> idxA = idx
-                    clean in setOf("b", "opsi b", "pilihan b", "jawaban b", "opt_b") -> idxB = idx
-                    clean in setOf("c", "opsi c", "pilihan c", "jawaban c", "opt_c") -> idxC = idx
-                    clean in setOf("d", "opsi d", "pilihan d", "jawaban d", "opt_d") -> idxD = idx
-                    clean in setOf("e", "opsi e", "pilihan e", "jawaban e", "opt_e") -> idxE = idx
-                    clean in setOf("kunci", "jawaban", "kunci jawaban", "answer", "key") -> idxKunci = idx
+        val dataRows = if (bestHeaderRowIdx >= 0) {
+            val headerRow = rows[bestHeaderRowIdx]
+            headerRow.forEachIndexed { idx, h ->
+                when (matchHeaderRole(normalizeHeaderCell(h))) {
+                    "no" -> if (idxNo < 0) idxNo = idx
+                    "wacana" -> if (idxWacana < 0) idxWacana = idx
+                    "soal" -> if (idxSoal < 0) idxSoal = idx
+                    "a" -> if (idxA < 0) idxA = idx
+                    "b" -> if (idxB < 0) idxB = idx
+                    "c" -> if (idxC < 0) idxC = idx
+                    "d" -> if (idxD < 0) idxD = idx
+                    "e" -> if (idxE < 0) idxE = idx
+                    "kunci" -> if (idxKunci < 0) idxKunci = idx
                 }
             }
-            rows.drop(1)
+            rows.drop(bestHeaderRowIdx + 1)
         } else {
             // Positional fallback: No | Soal | A | B | C | D | [E] | Kunci
-            val colCount = rows.first().size
+            val colCount = rows.maxOfOrNull { it.size } ?: 0
             when {
                 colCount >= 9 -> {
                     idxNo = 0; idxWacana = 1; idxSoal = 2; idxA = 3; idxB = 4; idxC = 5; idxD = 6; idxE = 7; idxKunci = 8
@@ -691,7 +729,145 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
 
     private data class DocExtraction(val lines: List<String>, val warnings: List<String>)
 
-    private fun extractBlocksFromDocumentXml(xml: String, rIdToImageId: Map<String, String>): DocExtraction {
+    private data class NumberingLevel(
+        val format: String,
+        val lvlText: String,
+        val start: Int = 1,
+    )
+
+    private class NumberingSpec(
+        private val numToAbstract: Map<String, String>,
+        private val abstractLevels: Map<String, Map<Int, NumberingLevel>>,
+    ) {
+        private val counters = mutableMapOf<String, MutableMap<Int, Int>>()
+
+        fun nextPrefix(numId: String, ilvl: Int): String {
+            if (numId.isBlank() || numId == "0") return ""
+            val abstractId = numToAbstract[numId] ?: return ""
+            val level = abstractLevels[abstractId]?.get(ilvl) ?: return ""
+            if (level.format == "bullet" || level.format == "none") return ""
+
+            val levelMap = counters.getOrPut(numId) { mutableMapOf() }
+            // Reset sub-level counters ketika parent level naik.
+            val deeperLevels = levelMap.keys.filter { it > ilvl }
+            for (d in deeperLevels) levelMap.remove(d)
+
+            val nextVal = (levelMap[ilvl] ?: (level.start - 1)) + 1
+            levelMap[ilvl] = nextVal
+
+            val formatted = formatCounter(nextVal, level.format)
+            val template = level.lvlText.ifBlank { "%${ilvl + 1}." }
+            val prefix = template.replace("%${ilvl + 1}", formatted).trim()
+            return if (prefix.isNotEmpty()) "$prefix " else ""
+        }
+
+        private fun formatCounter(value: Int, format: String): String = when (format) {
+            "lowerLetter" -> {
+                val idx = ((value - 1).coerceAtLeast(0)) % 26
+                ('a' + idx).toString()
+            }
+            "upperLetter" -> {
+                val idx = ((value - 1).coerceAtLeast(0)) % 26
+                ('A' + idx).toString()
+            }
+            "lowerRoman" -> toRoman(value).lowercase()
+            "upperRoman" -> toRoman(value)
+            else -> value.toString()
+        }
+
+        private fun toRoman(num: Int): String {
+            val map = listOf(1000 to "M", 900 to "CM", 500 to "D", 400 to "CD", 100 to "C", 90 to "XC", 50 to "L", 40 to "XL", 10 to "X", 9 to "IX", 5 to "V", 4 to "IV", 1 to "I")
+            var n = num.coerceIn(1, 3999)
+            val sb = StringBuilder()
+            for ((v, s) in map) {
+                while (n >= v) {
+                    sb.append(s)
+                    n -= v
+                }
+            }
+            return sb.toString()
+        }
+    }
+
+    private fun parseNumberingXml(xml: String): NumberingSpec {
+        if (xml.isBlank()) return NumberingSpec(emptyMap(), emptyMap())
+        val numToAbstract = mutableMapOf<String, String>()
+        val abstractLevels = mutableMapOf<String, MutableMap<Int, NumberingLevel>>()
+
+        runCatching {
+            val parser = XmlPullParserFactory.newInstance().apply { isNamespaceAware = false }.newPullParser()
+            parser.setInput(StringReader(xml))
+            var curAbstractId: String? = null
+            var curIlvl: Int? = null
+            var curFormat = "decimal"
+            var curLvlText = ""
+            var curStart = 1
+            var curNumId: String? = null
+
+            var ev = parser.eventType
+            while (ev != XmlPullParser.END_DOCUMENT) {
+                when (ev) {
+                    XmlPullParser.START_TAG -> {
+                        when (parser.name) {
+                            "w:abstractNum" -> {
+                                curAbstractId = parser.getAttributeValue(null, "w:abstractNumId")
+                            }
+                            "w:lvl" -> {
+                                if (curAbstractId != null) {
+                                    curIlvl = parser.getAttributeValue(null, "w:ilvl")?.toIntOrNull()
+                                    curFormat = "decimal"
+                                    curLvlText = ""
+                                    curStart = 1
+                                }
+                            }
+                            "w:numFmt" -> if (curIlvl != null) {
+                                curFormat = parser.getAttributeValue(null, "w:val").orEmpty().ifBlank { "decimal" }
+                            }
+                            "w:lvlText" -> if (curIlvl != null) {
+                                curLvlText = parser.getAttributeValue(null, "w:val").orEmpty()
+                            }
+                            "w:start" -> if (curIlvl != null) {
+                                curStart = parser.getAttributeValue(null, "w:val")?.toIntOrNull() ?: 1
+                            }
+                            "w:num" -> {
+                                curNumId = parser.getAttributeValue(null, "w:numId")
+                            }
+                            "w:abstractNumId" -> {
+                                val numId = curNumId
+                                if (numId != null) {
+                                    val target = parser.getAttributeValue(null, "w:val").orEmpty()
+                                    if (target.isNotBlank()) numToAbstract[numId] = target
+                                }
+                            }
+                        }
+                    }
+                    XmlPullParser.END_TAG -> {
+                        when (parser.name) {
+                            "w:lvl" -> {
+                                val absId = curAbstractId
+                                val lvl = curIlvl
+                                if (absId != null && lvl != null) {
+                                    abstractLevels.getOrPut(absId) { mutableMapOf() }[lvl] =
+                                        NumberingLevel(curFormat, curLvlText, curStart)
+                                }
+                                curIlvl = null
+                            }
+                            "w:abstractNum" -> curAbstractId = null
+                            "w:num" -> curNumId = null
+                        }
+                    }
+                }
+                ev = parser.next()
+            }
+        }
+        return NumberingSpec(numToAbstract, abstractLevels)
+    }
+
+    private fun extractBlocksFromDocumentXml(
+        xml: String,
+        rIdToImageId: Map<String, String>,
+        numberingSpec: NumberingSpec? = null,
+    ): DocExtraction {
         val parser = XmlPullParserFactory.newInstance().apply { isNamespaceAware = false }.newPullParser()
         parser.setInput(StringReader(xml))
         val lines = mutableListOf<String>()
@@ -701,7 +877,7 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
             if (event == XmlPullParser.START_TAG) {
                 when (parser.name) {
                     "w:p" -> {
-                        val pText = parseParagraph(parser, rIdToImageId, warnings).trim()
+                        val pText = parseParagraph(parser, rIdToImageId, warnings, numberingSpec).trim()
                         if (pText.isNotEmpty()) lines.add(pText)
                     }
                     "w:tbl" -> {
@@ -719,13 +895,29 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
         parser: XmlPullParser,
         rIdToImageId: Map<String, String>,
         warnings: MutableList<String>,
+        numberingSpec: NumberingSpec? = null,
     ): String {
         val sb = StringBuilder()
+        var inNumPr = false
+        var numId = ""
+        var ilvl = 0
         var depth = 1
         while (depth > 0) {
             when (parser.next()) {
                 XmlPullParser.START_TAG -> {
                     when (parser.name) {
+                        "w:numPr" -> {
+                            inNumPr = true
+                            depth++
+                        }
+                        "w:ilvl" -> {
+                            if (inNumPr) ilvl = parser.getAttributeValue(null, "w:val")?.toIntOrNull() ?: 0
+                            depth++
+                        }
+                        "w:numId" -> {
+                            if (inNumPr) numId = parser.getAttributeValue(null, "w:val").orEmpty()
+                            depth++
+                        }
                         "w:t", "m:t" -> sb.append(parser.nextText())
                         "w:tab" -> sb.append(" ")
                         "w:br" -> sb.append("\n")
@@ -750,11 +942,19 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
                         else -> depth++
                     }
                 }
-                XmlPullParser.END_TAG -> depth--
+                XmlPullParser.END_TAG -> {
+                    if (parser.name == "w:numPr") inNumPr = false
+                    depth--
+                }
                 XmlPullParser.END_DOCUMENT -> break
             }
         }
-        return sb.toString()
+        val body = sb.toString()
+        if (body.isBlank()) return ""
+        val prefix = if (numberingSpec != null && numId.isNotBlank()) {
+            numberingSpec.nextPrefix(numId, ilvl)
+        } else ""
+        return prefix + body
     }
 
     private fun parseTable(
@@ -982,12 +1182,28 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
         return result
     }
 
+    private fun expandInlineOptions(lines: List<String>): List<String> {
+        val inlineOptMarker = Regex("(?<=\\s)(?=(?:[A-Ea-e][.)]|\\([A-Ea-e]\\))\\s+)")
+        val out = mutableListOf<String>()
+        for (line in lines) {
+            val trimmed = line.trim()
+            if (trimmed.isEmpty()) continue
+            val parts = inlineOptMarker.split(trimmed).map { it.trim() }.filter { it.isNotEmpty() }
+            if (parts.size >= 2 && parts.count { Regex("^(?:[A-Ea-e][.)]|\\([A-Ea-e]\\))\\s+").containsMatchIn(it) } >= 2) {
+                out.addAll(parts)
+            } else {
+                out.add(trimmed)
+            }
+        }
+        return out
+    }
+
     private fun parseNumberedWordQuestions(lines: List<String>): List<ImportedQuestionItem> {
         val result = mutableListOf<ImportedQuestionItem>()
         val wacanaTagRegex = Regex("^\\[(WACANA|/WACANA)]\\s*(.*)$", RegexOption.IGNORE_CASE)
-        val questionStartRegex = Regex("^(\\d{1,3})[.)]\\s+(.+)$")
-        val optionRegex = Regex("^([A-Ea-e])[.)]\\s+(.+)$")
-        val keyRegex = Regex("^(?:kunci|jawaban|kunci\\s+jawaban|answer)\\s*[:\\-=]?\\s*(.+)$", RegexOption.IGNORE_CASE)
+        val questionStartRegex = Regex("^(?:soal\\s*(?:no\\.?\\s*)?|no\\.?\\s*)?(\\d{1,3})[.):]\\s+(.+)$", RegexOption.IGNORE_CASE)
+        val optionRegex = Regex("^(?:\\(([A-Ea-e])\\)|\\[([A-Ea-e])]|([A-Ea-e])[.)])\\s+(.+)$")
+        val keyRegex = Regex("^(?:kunci|jawaban|kunci\\s+jawaban|jawaban\\s+benar|answer|ans|kj)\\s*[:\\-=]?\\s*(.+)$", RegexOption.IGNORE_CASE)
 
         var currentWacana = ""
         var inWacana = false
@@ -1026,7 +1242,7 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
             currentNo = null
         }
 
-        for (rawLine in lines) {
+        for (rawLine in expandInlineOptions(lines)) {
             val line = rawLine.trim()
             if (line.isEmpty()) continue
             val wMatch = wacanaTagRegex.matchEntire(line)
@@ -1061,9 +1277,11 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
                     teksBuf.append(qMatch.groupValues[2].trim())
                 }
                 oMatch != null && currentNo != null -> {
-                    val letter = oMatch.groupValues[1].uppercase()
+                    val letter = (oMatch.groupValues[1].ifEmpty {
+                        oMatch.groupValues[2].ifEmpty { oMatch.groupValues[3] }
+                    }).uppercase()
                     activeOption = letter
-                    opsiMap.getOrPut(letter) { StringBuilder() }.append(oMatch.groupValues[2].trim())
+                    opsiMap.getOrPut(letter) { StringBuilder() }.append(oMatch.groupValues[4].trim())
                 }
                 kMatch != null && currentNo != null -> {
                     kunciList = parseKeyString(kMatch.groupValues[1])

@@ -257,16 +257,23 @@ jobs:
 
       - name: Prepare Automatic Build Version
         shell: bash
+        env:
+          VERSION_CODE_OFFSET: ${{ vars.VERSION_CODE_OFFSET }}
         run: |
           set -euo pipefail
           RUN_NUM="${{ github.run_number }}"
           RUN_ATTEMPT="${{ github.run_attempt }}"
-          APP_VERSION_CODE=$((100 + RUN_NUM))
+          OFFSET="${VERSION_CODE_OFFSET:-100}"
+          if ! [[ "$OFFSET" =~ ^[0-9]+$ ]]; then
+            echo "::warning::VERSION_CODE_OFFSET ('$OFFSET') bukan angka valid, menggunakan default 100."
+            OFFSET=100
+          fi
+          APP_VERSION_CODE=$((OFFSET + RUN_NUM))
           APP_VERSION_NAME="1.0.${RUN_NUM}"
           echo "APP_VERSION_CODE=${APP_VERSION_CODE}" >> "$GITHUB_ENV"
           echo "APP_VERSION_NAME=${APP_VERSION_NAME}" >> "$GITHUB_ENV"
           echo "BUILD_LABEL=#${RUN_NUM}.${RUN_ATTEMPT}" >> "$GITHUB_ENV"
-          echo "Versi APK otomatis: v${APP_VERSION_NAME} (versionCode ${APP_VERSION_CODE}, Build #${RUN_NUM}.${RUN_ATTEMPT})"
+          echo "Versi APK otomatis: v${APP_VERSION_NAME} (versionCode ${APP_VERSION_CODE}, offset ${OFFSET}, Build #${RUN_NUM}.${RUN_ATTEMPT})"
 
       - name: Build Signed Release APK
         shell: bash
@@ -281,10 +288,11 @@ jobs:
             -PappVersionCode="${APP_VERSION_CODE}" \
             -PappVersionName="${APP_VERSION_NAME}"
 
-      - name: Collect Generated Release APK
+      - name: Collect Generated Release APK & Checksum
         shell: bash
         run: |
           set -euo pipefail
+          rm -rf build-release-apks
           mkdir -p build-release-apks
           FOUND_APK=$(find app/build/outputs/apk/release -type f -name "*.apk" | head -n 1 || true)
 
@@ -295,7 +303,12 @@ jobs:
           fi
 
           cp -v "$FOUND_APK" build-release-apks/cbt-tsamaco-release.apk
+          (
+            cd build-release-apks
+            sha256sum cbt-tsamaco-release.apk > cbt-tsamaco-release.apk.sha256
+          )
           ls -lh build-release-apks/
+          cat build-release-apks/cbt-tsamaco-release.apk.sha256
 
       - name: Show Signing Certificate (SHA-256)
         shell: bash
@@ -329,7 +342,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: cbt-tsamaco-release-apk
-          path: build-release-apks/*.apk
+          path: |
+            build-release-apks/cbt-tsamaco-release.apk
+            build-release-apks/cbt-tsamaco-release.apk.sha256
           if-no-files-found: error
           overwrite: true
           retention-days: 30
@@ -344,6 +359,10 @@ jobs:
           set -euo pipefail
 
           if [ "${USING_TEMP_KEYSTORE:-false}" = "true" ]; then
+            if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+              echo "::error::Rilis dibatalkan: APK ditandatangani keystore sementara. Isi Secrets keystore terlebih dahulu."
+              exit 1
+            fi
             echo "::warning::Publikasi GitHub Releases dilewati karena RELEASE_KEYSTORE_BASE64 belum diisi (APK masih tersedia di Artifacts)."
             {
               echo "### Publikasi GitHub Releases Dilewati"
@@ -361,36 +380,43 @@ jobs:
           fi
 
           APK_FILE="build-release-apks/cbt-tsamaco-release.apk"
+          SHA_FILE="build-release-apks/cbt-tsamaco-release.apk.sha256"
           APK_SIZE_BYTES=$(stat -c '%s' "$APK_FILE")
           APK_SIZE_MB=$(LC_ALL=C awk "BEGIN {printf \"%.2f\", $APK_SIZE_BYTES / 1048576}")
-          APK_SHA256=$(sha256sum "$APK_FILE" | awk '{print $1}')
+          APK_SHA256=$(awk '{print $1}' "$SHA_FILE")
 
-          TAG="release-build-${{ github.run_number }}-${{ github.run_attempt }}"
-          TITLE="CBT TSAMACO v${APP_VERSION_NAME} (Build #${{ github.run_number }}.${{ github.run_attempt }})"
+          # Tag waktu WIB sesuai panduan rilis (contoh: v2026.12.15-0930)
+          BASE_TAG="v$(TZ='Asia/Jakarta' date +'%Y.%m.%d-%H%M')"
+          TAG="$BASE_TAG"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            TAG="${BASE_TAG}-r${{ github.run_number }}"
+          fi
+
+          TITLE="CBT TSAMACO v${APP_VERSION_NAME} (${TAG} WIB)"
           RELEASE_URL="https://github.com/${{ github.repository }}/releases/tag/${TAG}"
           DIRECT_URL="https://github.com/${{ github.repository }}/releases/latest/download/cbt-tsamaco-release.apk"
+          DIRECT_SHA_URL="https://github.com/${{ github.repository }}/releases/latest/download/cbt-tsamaco-release.apk.sha256"
 
           NOTES=$(printf '%s\n' \
             "Signed Release APK untuk **CBT TSAMACO** (\`com.aistudio.cbttsamaco.kxrmvq\`)." \
             "" \
             "- **Versi Aplikasi**: \`v${APP_VERSION_NAME}\` (versionCode \`${APP_VERSION_CODE}\` · GitHub Build \`#${{ github.run_number }}.${{ github.run_attempt }}\`)" \
             "- **File APK**: \`cbt-tsamaco-release.apk\` (siap instal langsung, tanpa ekstrak ZIP)" \
+            "- **Checksum**: \`cbt-tsamaco-release.apk.sha256\`" \
             "- **Ukuran**: ${APK_SIZE_BYTES} bytes (${APK_SIZE_MB} MB)" \
             "- **SHA-256 File APK**: \`${APK_SHA256}\`" \
             "- **SHA-256 Sertifikat**: \`${CERT_SHA256:-tidak tersedia}\`" \
-            "- **Link Unduh Terbaru**: ${DIRECT_URL}")
+            "- **Link Unduh Terbaru**: ${DIRECT_URL}" \
+            "- **Link Checksum Terbaru**: ${DIRECT_SHA_URL}")
 
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK_FILE#cbt-tsamaco-release.apk" --repo "$GITHUB_REPOSITORY" --clobber
-          else
-            gh release create "$TAG" \
-              "$APK_FILE#cbt-tsamaco-release.apk" \
-              --repo "$GITHUB_REPOSITORY" \
-              --target "$GITHUB_SHA" \
-              --title "$TITLE" \
-              --notes "$NOTES" \
-              --latest
-          fi
+          gh release create "$TAG" \
+            "$APK_FILE#cbt-tsamaco-release.apk" \
+            "$SHA_FILE#cbt-tsamaco-release.apk.sha256" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$TITLE" \
+            --notes "$NOTES" \
+            --latest
 
           {
             echo "## Ringkasan Rilis Release APK"
@@ -399,24 +425,33 @@ jobs:
             echo "| --- | --- |"
             echo "| **Aplikasi** | CBT TSAMACO (\`com.aistudio.cbttsamaco.kxrmvq\`) |"
             echo "| **Versi & Build** | \`v${APP_VERSION_NAME}\` (versionCode \`${APP_VERSION_CODE}\`, Build \`#${{ github.run_number }}.${{ github.run_attempt }}\`) |"
-            echo "| **Tag Rilis** | \`${TAG}\` |"
+            echo "| **Tag Rilis (WIB)** | \`${TAG}\` |"
             echo "| **Ukuran** | ${APK_SIZE_MB} MB |"
             echo "| **SHA-256 File** | \`${APK_SHA256}\` |"
             echo "| **SHA-256 Sertifikat** | \`${CERT_SHA256:-tidak tersedia}\` |"
             echo "| **Halaman Rilis** | ${RELEASE_URL} |"
-            echo "| **Link Unduh Langsung (Tanpa ZIP)** | ${DIRECT_URL} |"
+            echo "| **Link Unduh Langsung (APK)** | ${DIRECT_URL} |"
+            echo "| **Link Checksum (SHA-256)** | ${DIRECT_SHA_URL} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Print Build Diagnostics on Failure
         if: failure()
         shell: bash
+        env:
+          HAS_KS: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' }}
+          HAS_SP: ${{ secrets.STORE_PASSWORD != '' }}
+          HAS_KP: ${{ secrets.KEY_PASSWORD != '' }}
         run: |
           ls -la
           ls -la gradle/wrapper || true
           ls -la app || true
+          echo "Secret RELEASE_KEYSTORE_BASE64 terisi: $HAS_KS"
+          echo "Secret STORE_PASSWORD terisi: $HAS_SP"
+          echo "Secret KEY_PASSWORD terisi: $HAS_KP"
           test -f ".env" && echo ".env: ada" || echo ".env: tidak ada"
           test -f "my-upload-key.jks" && echo "my-upload-key.jks: ada" || echo "my-upload-key.jks: tidak ada"
           test -f "app/google-services.json" && echo "app/google-services.json: ada" || echo "app/google-services.json: tidak ada"
+          echo "Catatan: Jika muncul 'Resource not accessible by integration', ubah Settings > Actions > General > Workflow permissions menjadi Read and write."
 
       - name: Cleanup Temporary Keystores
         if: always()

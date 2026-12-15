@@ -10,7 +10,7 @@ const PROJECT_ID = process.env.GCP_PROJECT || 'demo-no-project';
 const [emulatorHost, emulatorPortStr] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8085').split(':');
 const emulatorPort = parseInt(emulatorPortStr, 10);
 
-const GURU_EMAIL = 'mtsstamaco@gmail.com';
+const GURU_EMAIL = 'mtstsamaco@gmail.com';
 const SAMPLE_UID = 's_0123456789abcdef01234567';
 
 let testEnv;
@@ -39,7 +39,7 @@ beforeEach(async () => {
   }
 });
 
-test('Only verified mtsstamaco@gmail.com can manage ujian, soal, wacana, gambar, and kunci', async () => {
+test('Only verified mtstsamaco@gmail.com can manage ujian, soal, wacana, gambar, and kunci', async () => {
   const guruCtx = testEnv.authenticatedContext('guru_1', {
     email: GURU_EMAIL,
     email_verified: true,

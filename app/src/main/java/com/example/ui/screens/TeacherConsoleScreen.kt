@@ -877,7 +877,7 @@ fun TeacherConsoleScreen(
                             )
                             Text(
                                 text = if (isAdmin) {
-                                    "Mode Lokal (Offline) — soal saat ini hanya tersimpan di HP ini. Hubungkan Google Admin (mtsstamaco@gmail.com) agar soal & nilai langsung sinkron online ke semua HP siswa."
+                                    "Mode Lokal (Offline) — soal saat ini hanya tersimpan di HP ini. Hubungkan Google Admin (mtstsamaco@gmail.com) agar soal & nilai langsung sinkron online ke semua HP siswa."
                                 } else {
                                     "Mode Lokal (Offline) — Admin belum menautkan Database Online (Cloud) di perangkat ini."
                                 },

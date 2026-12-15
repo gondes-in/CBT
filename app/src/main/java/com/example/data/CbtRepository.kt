@@ -490,7 +490,7 @@ class CbtRepository(
         }
     }
 
-    // ==================== TEACHER OPERATIONS (mtsstamaco@gmail.com ONLY) ====================
+    // ==================== TEACHER OPERATIONS (mtstsamaco@gmail.com ONLY) ====================
 
     fun observeAllExams(): Flow<List<UjianDoc>> {
         val firestore = db ?: return flowOf(emptyList())

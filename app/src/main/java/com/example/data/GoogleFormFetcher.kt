@@ -53,7 +53,7 @@ object GoogleFormFetcher {
             // 1. Google Drive folder guard & file download support
             if (isGoogleDriveFolderUrl(normalizedUrl)) {
                 throw IllegalArgumentException(
-                    "Tautan berupa folder Google Drive. Salin tautan langsung ke file soal (.docx, .xlsx, .csv, .txt, atau .json)."
+                    "Tautan berupa folder Google Drive. Salin tautan langsung ke file soal (.pdf, .docx, .xlsx, .csv, .txt, atau .json)."
                 )
             }
             val driveDownloadUrl = resolveGoogleDriveDownloadUrl(normalizedUrl)
@@ -65,61 +65,21 @@ object GoogleFormFetcher {
                 return@runCatching parseFetchedResource(fetched, "Google Drive")
             }
 
-            // 2. Google Sheets link
-            val sheetExportUrl = resolveGoogleSheetExportUrl(normalizedUrl)
-            if (sheetExportUrl != null) {
-                val fetched = httpGetResourceFollowingRedirects(sheetExportUrl)
-                if (looksLikeSignInResponse(fetched.finalUrl, fetched.bytes)) {
-                    return@runCatching signInRequiredResult(fetched.finalUrl, "Google Sheets")
-                }
-                val bundle = if (isZipBytes(fetched.bytes)) {
-                    ExamImporter.parseXlsxBytes(fetched.bytes, "Google Sheets")
-                } else {
-                    val text = fetched.bytes.toString(Charsets.UTF_8)
-                    if (looksLikeHtmlPage(text)) {
-                        throw IllegalArgumentException(
-                            "Google Sheets belum dibuka untuk publik. Ubah akses berbagi menjadi 'Siapa saja yang memiliki link dapat melihat'."
-                        )
-                    }
-                    ExamImporter.parseCsvText(text, "Google Sheets")
-                }
-                return@runCatching bundleToParsedExam(bundle, fetched.finalUrl)
+            // 2. Google Sheets link (CSV + fallback XLSX)
+            val sheetExportUrls = resolveGoogleSheetExportUrls(normalizedUrl)
+            if (sheetExportUrls.isNotEmpty()) {
+                return@runCatching fetchAndParseGoogleSheetUrls(sheetExportUrls)
             }
 
-            // 3. Google Docs link
+            // 3. Google Docs link (.docx with numbering.xml + fallback .txt)
             val docExportUrls = resolveGoogleDocExportUrls(normalizedUrl)
             if (docExportUrls.isNotEmpty()) {
-                var lastErr: Throwable? = null
-                for (exportUrl in docExportUrls) {
-                    val fetchedRes = runCatching { httpGetResourceFollowingRedirects(exportUrl) }
-                    if (fetchedRes.isFailure) {
-                        lastErr = fetchedRes.exceptionOrNull()
-                        continue
-                    }
-                    val fetched = fetchedRes.getOrThrow()
-                    if (looksLikeSignInResponse(fetched.finalUrl, fetched.bytes)) {
-                        return@runCatching signInRequiredResult(fetched.finalUrl, "Google Docs")
-                    }
-                    val parsedBundle = runCatching {
-                        if (isZipBytes(fetched.bytes)) {
-                            ExamImporter.parseDocxBytes(fetched.bytes, "Google Docs")
-                        } else {
-                            parseGoogleDocTextOrHtmlToBundle(fetched.bytes.toString(Charsets.UTF_8), fetched.finalUrl)
-                        }
-                    }
-                    if (parsedBundle.isSuccess) {
-                        return@runCatching bundleToParsedExam(parsedBundle.getOrThrow(), fetched.finalUrl)
-                    }
-                    lastErr = parsedBundle.exceptionOrNull()
-                }
-                throw (lastErr ?: IllegalArgumentException(
-                    "Gagal mengambil soal dari tautan Google Docs. Pastikan akses dokumen disetel publik dan gunakan format [SOAL] atau penomoran 1. A-D."
-                ))
+                return@runCatching fetchAndParseGoogleDocUrls(docExportUrls)
             }
 
-            // 4. Direct .xlsx / .docx / .csv / .txt / .json URLs
+            // 4. Direct .pdf / .xlsx / .docx / .csv / .txt / .json URLs
             val lowerPath = uri.path?.lowercase().orEmpty()
-            if (lowerPath.endsWith(".xlsx") || lowerPath.endsWith(".docx") ||
+            if (lowerPath.endsWith(".pdf") || lowerPath.endsWith(".xlsx") || lowerPath.endsWith(".docx") ||
                 lowerPath.endsWith(".csv") || lowerPath.endsWith(".txt") || lowerPath.endsWith(".json")
             ) {
                 val fetched = httpGetResourceFollowingRedirects(normalizedUrl)
@@ -129,7 +89,7 @@ object GoogleFormFetcher {
                 return@runCatching parseFetchedResource(fetched, "Tautan Soal")
             }
 
-            // 5. Google Forms (including forms.gle redirects), Drive redirects, or extensionless JSON/CSV/TXT/DOCX/XLSX links
+            // 5. Google Forms (including forms.gle redirects), Drive redirects, or extensionless JSON/CSV/TXT/DOCX/XLSX/PDF links
             val fetched = httpGetResourceFollowingRedirects(normalizedUrl)
             if (looksLikeSignInResponse(fetched.finalUrl, fetched.bytes)) {
                 return@runCatching signInRequiredResult(fetched.finalUrl)
@@ -143,25 +103,95 @@ object GoogleFormFetcher {
                 }
                 return@runCatching parseFetchedResource(driveFetched, "Google Drive")
             }
-            val redirectedSheet = resolveGoogleSheetExportUrl(fetched.finalUrl)
-            if (redirectedSheet != null) {
-                val sheetFetched = httpGetResourceFollowingRedirects(redirectedSheet)
-                if (looksLikeSignInResponse(sheetFetched.finalUrl, sheetFetched.bytes)) {
-                    return@runCatching signInRequiredResult(sheetFetched.finalUrl, "Google Sheets")
-                }
-                return@runCatching parseFetchedResource(sheetFetched, "Google Sheets")
+            val redirectedSheets = resolveGoogleSheetExportUrls(fetched.finalUrl)
+            if (redirectedSheets.isNotEmpty()) {
+                return@runCatching fetchAndParseGoogleSheetUrls(redirectedSheets)
             }
             val redirectedDocs = resolveGoogleDocExportUrls(fetched.finalUrl)
             if (redirectedDocs.isNotEmpty()) {
-                val docFetched = httpGetResourceFollowingRedirects(redirectedDocs.first())
-                if (looksLikeSignInResponse(docFetched.finalUrl, docFetched.bytes)) {
-                    return@runCatching signInRequiredResult(docFetched.finalUrl, "Google Docs")
-                }
-                return@runCatching parseFetchedResource(docFetched, "Google Docs")
+                return@runCatching fetchAndParseGoogleDocUrls(redirectedDocs)
             }
 
             parseFetchedResource(fetched, "Tautan Soal")
         }
+    }
+
+    private fun fetchAndParseGoogleSheetUrls(sheetExportUrls: List<String>): ParsedGoogleFormExam {
+        var lastErr: Throwable? = null
+        for (exportUrl in sheetExportUrls) {
+            val fetchedRes = runCatching { httpGetResourceFollowingRedirects(exportUrl) }
+            if (fetchedRes.isFailure) {
+                lastErr = fetchedRes.exceptionOrNull()
+                continue
+            }
+            val fetched = fetchedRes.getOrThrow()
+            if (looksLikeSignInResponse(fetched.finalUrl, fetched.bytes)) {
+                return signInRequiredResult(fetched.finalUrl, "Google Sheets")
+            }
+            val bundleRes = runCatching {
+                if (isZipBytes(fetched.bytes)) {
+                    ExamImporter.parseXlsxBytes(fetched.bytes, "Google Sheets")
+                } else {
+                    val text = fetched.bytes.toString(Charsets.UTF_8)
+                    if (looksLikeHtmlPage(text)) {
+                        throw IllegalArgumentException(
+                            "Google Sheets belum dibuka untuk publik. Ubah akses berbagi menjadi 'Siapa saja yang memiliki link dapat melihat'."
+                        )
+                    }
+                    ExamImporter.parseCsvText(text, "Google Sheets")
+                }
+            }
+            if (bundleRes.isSuccess) {
+                return bundleToParsedExam(bundleRes.getOrThrow(), fetched.finalUrl)
+            }
+            lastErr = bundleRes.exceptionOrNull()
+        }
+        throw (lastErr ?: IllegalArgumentException(
+            "Gagal membaca soal dari Google Sheets. Pastikan sheet disetel publik dan memiliki kolom Soal, A, B, C, D, Kunci."
+        ))
+    }
+
+    private fun fetchAndParseGoogleDocUrls(docExportUrls: List<String>): ParsedGoogleFormExam {
+        var lastErr: Throwable? = null
+        for (exportUrl in docExportUrls) {
+            val fetchedRes = runCatching { httpGetResourceFollowingRedirects(exportUrl) }
+            if (fetchedRes.isFailure) {
+                lastErr = fetchedRes.exceptionOrNull()
+                continue
+            }
+            val fetched = fetchedRes.getOrThrow()
+            if (looksLikeSignInResponse(fetched.finalUrl, fetched.bytes)) {
+                return signInRequiredResult(fetched.finalUrl, "Google Docs")
+            }
+            val parsedBundle = runCatching {
+                when {
+                    isZipBytes(fetched.bytes) -> ExamImporter.parseDocxBytes(fetched.bytes, "Google Docs")
+                    PdfTextExtractor.isPdfBytes(fetched.bytes) -> parsePdfBytesToBundle(fetched.bytes, "Google Docs", fetched.finalUrl)
+                    else -> parseGoogleDocTextOrHtmlToBundle(fetched.bytes.toString(Charsets.UTF_8), fetched.finalUrl)
+                }
+            }
+            if (parsedBundle.isSuccess) {
+                return bundleToParsedExam(parsedBundle.getOrThrow(), fetched.finalUrl)
+            }
+            lastErr = parsedBundle.exceptionOrNull()
+        }
+        throw (lastErr ?: IllegalArgumentException(
+            "Gagal mengambil soal dari tautan Google Docs. Pastikan akses dokumen disetel publik dan gunakan format [SOAL] atau penomoran 1. A-D."
+        ))
+    }
+
+    private fun parsePdfBytesToBundle(bytes: ByteArray, title: String, sourceLabel: String): ImportedExamBundle {
+        val extracted = PdfTextExtractor.extractText(bytes)
+        if (!PdfTextExtractor.hasReadableText(extracted)) {
+            throw IllegalArgumentException(
+                "PDF berupa gambar/hasil scan tanpa teks yang bisa dibaca. Gunakan PDF berbasis teks, Google Docs, Google Sheets, atau Word (.docx)."
+            )
+        }
+        return ExamImporter.parsePlainTextQuestions(
+            rawText = extracted,
+            title = title,
+            sourceLabel = sourceLabel,
+        )
     }
 
     fun parseGoogleSheetCsv(csvText: String, resolvedUrl: String = "Google Sheets"): ParsedGoogleFormExam {
@@ -246,7 +276,7 @@ object GoogleFormFetcher {
 
     private fun fetchGoogleDriveResource(downloadUrl: String): FetchedResource {
         val initial = httpGetResourceFollowingRedirects(downloadUrl)
-        if (isZipBytes(initial.bytes)) return initial
+        if (isZipBytes(initial.bytes) || PdfTextExtractor.isPdfBytes(initial.bytes)) return initial
         val preview = initial.bytes.take(12_000).toByteArray().toString(Charsets.UTF_8)
         if (!looksLikeHtmlPage(preview)) return initial
         // Handle Google Drive virus-scan / large file confirmation page
@@ -293,6 +323,17 @@ object GoogleFormFetcher {
         val lowerName = fetched.fileName.lowercase()
         val lowerPath = runCatching { URI(fetched.finalUrl).path?.lowercase().orEmpty() }.getOrDefault("")
         val lowerType = fetched.contentType.lowercase()
+
+        // 0. PDF file (.pdf, application/pdf, or %PDF- header)
+        if (PdfTextExtractor.isPdfBytes(fetched.bytes) ||
+            lowerName.endsWith(".pdf") ||
+            lowerPath.endsWith(".pdf") ||
+            lowerType.contains("application/pdf")
+        ) {
+            val pdfTitle = fetched.fileName.substringBeforeLast('.').takeIf { it.isNotBlank() } ?: "$sourceLabel (PDF)"
+            val bundle = parsePdfBytesToBundle(fetched.bytes, pdfTitle, fetched.finalUrl)
+            return bundleToParsedExam(bundle, fetched.finalUrl)
+        }
 
         // 1. ZIP-based Office formats (.docx / .xlsx)
         if (isZipBytes(fetched.bytes)) {
@@ -390,12 +431,15 @@ object GoogleFormFetcher {
             (firstLine.contains("a") && firstLine.contains("b") && firstLine.contains("c"))
     }
 
-    internal fun resolveGoogleSheetExportUrl(rawUrl: String): String? {
-        val uri = runCatching { URI(rawUrl) }.getOrNull() ?: return null
+    internal fun resolveGoogleSheetExportUrl(rawUrl: String): String? =
+        resolveGoogleSheetExportUrls(rawUrl).firstOrNull()
+
+    internal fun resolveGoogleSheetExportUrls(rawUrl: String): List<String> {
+        val uri = runCatching { URI(rawUrl) }.getOrNull() ?: return emptyList()
         val host = uri.host?.lowercase().orEmpty()
-        if (!host.contains("docs.google.com")) return null
+        if (!host.contains("docs.google.com")) return emptyList()
         val path = uri.path.orEmpty()
-        if (!path.contains("/spreadsheets/")) return null
+        if (!path.contains("/spreadsheets/")) return emptyList()
 
         val gid = Regex("(?:^|[?&#])gid=(\\d+)")
             .find(rawUrl)
@@ -405,7 +449,7 @@ object GoogleFormFetcher {
         val pubMatch = Regex("/spreadsheets/(?:u/\\d+/)?d/e/([^/?#]+)").find(path)
         if (pubMatch != null) {
             val pubId = pubMatch.groupValues[1]
-            return buildString {
+            val csvUrl = buildString {
                 append("https://docs.google.com/spreadsheets/d/e/")
                 append(pubId)
                 append("/pub?output=csv")
@@ -414,12 +458,13 @@ object GoogleFormFetcher {
                     append(gid)
                 }
             }
+            return listOf(csvUrl)
         }
 
-        val idMatch = Regex("/spreadsheets/(?:u/\\d+/)?d/([^/?#]+)").find(path) ?: return null
+        val idMatch = Regex("/spreadsheets/(?:u/\\d+/)?d/([^/?#]+)").find(path) ?: return emptyList()
         val sheetId = idMatch.groupValues[1]
-        if (sheetId == "e" || sheetId.isBlank()) return null
-        return buildString {
+        if (sheetId == "e" || sheetId.isBlank()) return emptyList()
+        val csvUrl = buildString {
             append("https://docs.google.com/spreadsheets/d/")
             append(sheetId)
             append("/export?format=csv")
@@ -428,6 +473,8 @@ object GoogleFormFetcher {
                 append(gid)
             }
         }
+        val xlsxUrl = "https://docs.google.com/spreadsheets/d/$sheetId/export?format=xlsx"
+        return listOf(csvUrl, xlsxUrl)
     }
 
     internal fun resolveGoogleDocExportUrls(rawUrl: String): List<String> {
@@ -1078,17 +1125,35 @@ object GoogleFormFetcher {
 
     private fun httpGetResourceFollowingRedirects(initialUrl: String): FetchedResource {
         var currentUrl = initialUrl
-        repeat(6) {
+        val cookieMap = linkedMapOf<String, String>()
+        repeat(10) {
             val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 15_000
-                readTimeout = 15_000
+                readTimeout = 20_000
                 instanceFollowRedirects = false
                 setRequestProperty("User-Agent", MOBILE_USER_AGENT)
                 setRequestProperty("Accept-Language", "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7")
+                if (cookieMap.isNotEmpty()) {
+                    setRequestProperty(
+                        "Cookie",
+                        cookieMap.entries.joinToString("; ") { (k, v) -> "$k=$v" },
+                    )
+                }
             }
             try {
                 val code = conn.responseCode
+                conn.headerFields
+                    ?.filterKeys { it != null && it.equals("Set-Cookie", ignoreCase = true) }
+                    ?.values
+                    ?.flatten()
+                    ?.forEach { rawCookie ->
+                        val pair = rawCookie.substringBefore(';').trim()
+                        val eq = pair.indexOf('=')
+                        if (eq > 0) {
+                            cookieMap[pair.substring(0, eq).trim()] = pair.substring(eq + 1).trim()
+                        }
+                    }
                 if (code in 300..399) {
                     val location = conn.getHeaderField("Location")?.trim()
                     if (location.isNullOrBlank()) {

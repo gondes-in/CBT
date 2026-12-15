@@ -816,7 +816,7 @@ fun TeacherAuthScreen(
                                         text = if (isCloudAdminSignedIn) {
                                             "Terhubung ($signedInEmail) — soal & nilai langsung sinkron online"
                                         } else {
-                                            "Tautkan akun Google resmi (mtsstamaco@gmail.com) agar soal otomatis tersinkron ke semua HP siswa"
+                                            "Tautkan akun Google resmi (mtstsamaco@gmail.com) agar soal otomatis tersinkron ke semua HP siswa"
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = if (isCloudAdminSignedIn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,

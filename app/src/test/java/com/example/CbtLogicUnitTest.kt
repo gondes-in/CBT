@@ -552,8 +552,9 @@ class CbtLogicUnitTest {
 
     @Test
     fun `authorizedCloudEmailAndResumeQuestionIndexBehaveCorrectly`() {
-        assertTrue(isAuthorizedCloudEmail("mtsstamaco@gmail.com"))
-        assertTrue(isAuthorizedCloudEmail("  MTSSTAMACO@GMAIL.COM "))
+        assertTrue(isAuthorizedCloudEmail("mtstsamaco@gmail.com"))
+        assertTrue(isAuthorizedCloudEmail("  MTSTSAMACO@GMAIL.COM "))
+        assertFalse(isAuthorizedCloudEmail("mtsstamaco@gmail.com"))
         assertFalse(isAuthorizedCloudEmail("kelasdokumen7@gmail.com"))
         assertFalse(isAuthorizedCloudEmail("siswa@gmail.com"))
         assertFalse(isAuthorizedCloudEmail(null))
@@ -690,4 +691,77 @@ class CbtLogicUnitTest {
             GoogleFormFetcher.resolveGoogleDriveDownloadUrl("https://docs.google.com/forms/d/1FormId/viewform"),
         )
     }
+
+    @Test
+    fun `pdf text extractor parses flatedecode pdf with inline options into native questions`() {
+        val pdfContentStream = """
+            BT
+            /F1 12 Tf
+            72 720 Td
+            (Soal No. 1: Ibu kota Indonesia adalah...) Tj
+            0 -18 Td
+            [(A. Jakarta) -300 (B. Bandung) -300 (C. Surabaya) -300 (D. Medan)] TJ
+            0 -18 Td
+            (Kunci: A) Tj
+            0 -24 Td
+            (2. Tahun berdirinya NU adalah...) Tj
+            0 -18 Td
+            ((A) 1924 (B) 1925 (C) 1926 (D) 1927) Tj
+            0 -18 Td
+            (Jawaban: C) Tj
+            ET
+        """.trimIndent().toByteArray(Charsets.ISO_8859_1)
+
+        val baos = java.io.ByteArrayOutputStream()
+        java.util.zip.DeflaterOutputStream(baos).use { it.write(pdfContentStream) }
+        val compressed = baos.toByteArray()
+
+        val pdfOut = java.io.ByteArrayOutputStream()
+        pdfOut.write("%PDF-1.4\n1 0 obj\n<< /Length ${compressed.size} /Filter /FlateDecode >>\nstream\n".toByteArray(Charsets.ISO_8859_1))
+        pdfOut.write(compressed)
+        pdfOut.write("\nendstream\nendobj\n%%EOF".toByteArray(Charsets.ISO_8859_1))
+        val pdfBytes = pdfOut.toByteArray()
+
+        assertTrue(com.example.data.PdfTextExtractor.isPdfBytes(pdfBytes))
+        val extracted = com.example.data.PdfTextExtractor.extractText(pdfBytes)
+        assertTrue(com.example.data.PdfTextExtractor.hasReadableText(extracted))
+
+        val bundle = ExamImporter.parsePlainTextQuestions(extracted, title = "Soal PDF")
+        assertEquals(2, bundle.questions.size)
+        assertTrue(bundle.questions[0].teks.contains("Ibu kota Indonesia"))
+        assertEquals("Jakarta", bundle.questions[0].opsi["A"])
+        assertEquals("Medan", bundle.questions[0].opsi["D"])
+        assertEquals(listOf("A"), bundle.questions[0].kunci)
+        assertEquals("1926", bundle.questions[1].opsi["C"])
+        assertEquals(listOf("C"), bundle.questions[1].kunci)
+    }
+
+    @Test
+    fun `google sheets with title rows custom headers and xlsx fallback parse cleanly`() {
+        val urls = GoogleFormFetcher.resolveGoogleSheetExportUrls(
+            "https://docs.google.com/spreadsheets/d/1SheetDemo/edit?usp=sharing"
+        )
+        assertEquals(2, urls.size)
+        assertTrue(urls[0].contains("/export?format=csv"))
+        assertTrue(urls[1].contains("/export?format=xlsx"))
+
+        val sheetWithTitle = """
+            BANK SOAL UTS TSAMACO 2026,,,,,,,
+            Mata Pelajaran: Ke-NU-an,,,,,,,
+            No.,Teks Bacaan,Butir Soal,Pilihan A,Pilihan B,Pilihan C,Pilihan D,Kunci Jawaban (A-D)
+            1,Sejarah Singkat,Siapa pendiri NU?,KH. Hasyim Asy'ari,KH. Wahab,KH. Bisri,KH. Ahmad,A
+        """.trimIndent()
+        val parsed = GoogleFormFetcher.parseGoogleSheetCsv(sheetWithTitle)
+        assertEquals(1, parsed.questions.size)
+        assertEquals("Sejarah Singkat", parsed.questions[0].wacana)
+        assertEquals("Siapa pendiri NU?", parsed.questions[0].teks)
+        assertEquals("KH. Hasyim Asy'ari", parsed.questions[0].opsi[0].teks)
+        assertEquals(listOf("A"), parsed.importedItems[0].kunci)
+
+        val tsvSheet = "No\tSoal\tA\tB\tC\tD\tKunci\n1\tRukun Islam berjumlah?\t3\t4\t5\t6\tC"
+        val tsvParsed = ExamImporter.parseCsvText(tsvSheet, "soal.tsv")
+        assertEquals(1, tsvParsed.questions.size)
+        assertEquals(listOf("C"), tsvParsed.questions[0].kunci)
+    }
 }
+

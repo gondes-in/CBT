@@ -36,6 +36,8 @@ local.properties
 debug.keystore
 *.jks
 *.keystore
+RELEASE_KEYSTORE_BASE64.txt
+/build-release-apks/
 
 # Logs & Node test dependencies
 *-debug.log
