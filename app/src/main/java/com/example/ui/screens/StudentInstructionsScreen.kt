@@ -2,29 +2,38 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Assignment
+import androidx.compose.material.icons.rounded.Grading
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -38,6 +47,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -45,6 +60,14 @@ import com.example.data.DEFAULT_PETUNJUK
 import com.example.data.StudentIdentity
 import com.example.data.UjianDoc
 import com.example.ui.components.DayNightToggleButton
+import com.example.ui.theme.HeaderGradientEndDark
+import com.example.ui.theme.HeaderGradientEndLight
+import com.example.ui.theme.HeaderGradientMidDark
+import com.example.ui.theme.HeaderGradientMidLight
+import com.example.ui.theme.HeaderGradientStartDark
+import com.example.ui.theme.HeaderGradientStartLight
+import com.example.ui.theme.MadrasahBrassDark
+import com.example.ui.theme.MadrasahBrassLight
 import com.example.ui.viewmodel.CbtUiState
 
 @Composable
@@ -62,7 +85,7 @@ fun StudentInstructionsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
 
     BackHandler(enabled = true) {
-        // Hardware back button locked after student login; use explicit Kembali button if needed
+        // Hardware back button locked after student login
     }
 
     LaunchedEffect(uiState.snackbarMessage) {
@@ -79,28 +102,30 @@ fun StudentInstructionsScreen(
             title = { Text("Sesi Terkunci di Perangkat Lain") },
             text = { Text(uiState.deviceLockedMessage) },
             confirmButton = {
-                TextButton(onClick = onDismissDeviceLocked) {
-                    Text("Mengerti")
-                }
+                TextButton(onClick = onDismissDeviceLocked) { Text("Mengerti") }
             },
         )
     }
 
     val instructions = ujian.petunjuk.ifEmpty { DEFAULT_PETUNJUK }
-    val schemeDescription = if (ujian.skema == "poin") {
-        "Skema Poin (Benar +${ujian.poin.benar}, Salah ${ujian.poin.salah}, Kosong ${ujian.poin.kosong})"
-    } else {
-        "Skema Persen (0–100)"
+    val isGoogleFormOnly = ujian.jumlahSoal == 0L && ujian.formUrl.isNotBlank()
+    val schemeLabel = if (ujian.skema == "poin") "Poin (+${ujian.poin.benar}/${ujian.poin.salah})" else "Persen (0–100)"
+
+    val headerBrush = remember(isDarkTheme) {
+        if (isDarkTheme) {
+            Brush.linearGradient(listOf(HeaderGradientStartDark, HeaderGradientMidDark, HeaderGradientEndDark))
+        } else {
+            Brush.linearGradient(listOf(HeaderGradientStartLight, HeaderGradientMidLight, HeaderGradientEndLight))
+        }
     }
 
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
-    ) { innerPadding ->
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    ) { _ ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
@@ -108,137 +133,215 @@ fun StudentInstructionsScreen(
                     .widthIn(max = 600.dp)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .navigationBarsPadding()
+                    .padding(bottom = 24.dp),
             ) {
+                // Clean Modern Light Header (unified with LobbyScreen)
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.weight(1f),
                     ) {
-                        IconButton(
+                        Surface(
                             onClick = onBack,
-                            modifier = Modifier.testTag("instructions_back_button"),
+                            color = MaterialTheme.colorScheme.surface,
+                            shape = CircleShape,
+                            shadowElevation = if (isDarkTheme) 0.dp else 1.dp,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("instructions_back_button"),
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali pilih mapel")
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = "Kembali pilih mapel",
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
                         }
-                        Text(
-                            text = "Petunjuk Ujian",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
+                        Column {
+                            Text(
+                                text = "Petunjuk Ujian",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground,
+                            )
+                            Text(
+                                text = "${identity.nama} • ${identity.asalMadrasah.ifBlank { "-" }}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
                     }
                     DayNightToggleButton(
                         isDark = isDarkTheme,
                         onToggle = onToggleTheme,
+                        showLabel = false,
+                        onDarkSurface = false,
                     )
                 }
 
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    modifier = Modifier.fillMaxWidth(),
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    // Exam Info Summary Card
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(18.dp),
+                        shadowElevation = 1.dp,
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(
-                            text = ujian.judul.ifBlank { ujian.mapel },
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = "Peserta: ${identity.nama}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-
-                        InfoKeyValueRow("Asal Madrasah", identity.asalMadrasah.ifBlank { "-" })
-                        InfoKeyValueRow("Mata Pelajaran", ujian.mapel.ifBlank { ujian.judul })
-                        InfoKeyValueRow(
-                            "Jumlah Soal",
-                            if (ujian.jumlahSoal > 0L) "${ujian.jumlahSoal} soal" else "Diambil dari tautan (Tampilan CBT)"
-                        )
-                        InfoKeyValueRow("Durasi Waktu", "${ujian.durasi} menit")
-                        InfoKeyValueRow("Penilaian", schemeDescription)
-                        InfoKeyValueRow(
-                            "Pengawasan",
-                            if (ujian.antiCurang) "Aktif (maks ${ujian.batas} pelanggaran)" else "Standar"
-                        )
-
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-
-                        Text(
-                            text = "Tata Tertib & Petunjuk",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            instructions.forEachIndexed { idx, rule ->
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.Top,
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    shape = RoundedCornerShape(999.dp),
                                 ) {
                                     Text(
-                                        text = "${idx + 1}.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.primary,
+                                        text = ujian.mapel.ifBlank { "Ujian CBT" },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                     )
-                                    Text(
-                                        text = rule,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                }
+                                Text(
+                                    text = ujian.judul.ifBlank { ujian.mapel },
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+
+                            // 2x2 Compact Metric Grid
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    MetricChipCard(
+                                        icon = Icons.Rounded.Assignment,
+                                        label = "Jumlah Soal",
+                                        value = if (ujian.jumlahSoal > 0L) "${ujian.jumlahSoal} Soal" else "Tautan CBT",
+                                        modifier = Modifier.weight(1f),
                                     )
+                                    MetricChipCard(
+                                        icon = Icons.Rounded.Schedule,
+                                        label = "Durasi",
+                                        value = "${ujian.durasi} Menit",
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    MetricChipCard(
+                                        icon = Icons.Rounded.Grading,
+                                        label = "Penilaian",
+                                        value = schemeLabel,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    MetricChipCard(
+                                        icon = Icons.Rounded.Shield,
+                                        label = "Pengawasan",
+                                        value = if (ujian.antiCurang) "Maks ${ujian.batas}x" else "Standar",
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
+
+                            Text(
+                                text = "Tata Tertib Peserta",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                instructions.forEachIndexed { idx, rule ->
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalAlignment = Alignment.Top,
+                                    ) {
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.primaryContainer,
+                                            shape = CircleShape,
+                                            modifier = Modifier.size(26.dp),
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text(
+                                                    text = "${idx + 1}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            text = rule,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.padding(top = 2.dp),
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
-                }
 
-                val isGoogleFormOnly = ujian.jumlahSoal == 0L && ujian.formUrl.isNotBlank()
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    OutlinedButton(
-                        onClick = onBack,
-                        enabled = !uiState.isBusy,
-                        shape = RoundedCornerShape(6.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(50.dp),
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text("Kembali")
-                    }
-                    Button(
-                        onClick = onStartExam,
-                        enabled = !uiState.isBusy,
-                        shape = RoundedCornerShape(6.dp),
-                        modifier = Modifier
-                            .weight(1.6f)
-                            .height(50.dp)
-                            .testTag("start_exam_button"),
-                    ) {
-                        if (uiState.isBusy) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                strokeWidth = 2.dp,
-                            )
-                        } else {
-                            Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.size(6.dp))
-                            Text(if (isGoogleFormOnly) "Mulai / Buka Ujian" else "Mulai / Lanjutkan Ujian")
+                        OutlinedButton(
+                            onClick = onBack,
+                            enabled = !uiState.isBusy,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(52.dp),
+                        ) {
+                            Text("Kembali")
+                        }
+                        Button(
+                            onClick = onStartExam,
+                            enabled = !uiState.isBusy,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .weight(1.7f)
+                                .height(52.dp)
+                                .testTag("start_exam_button"),
+                        ) {
+                            if (uiState.isBusy) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    strokeWidth = 2.dp,
+                                )
+                            } else {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(22.dp))
+                                Spacer(Modifier.size(6.dp))
+                                Text(
+                                    text = if (isGoogleFormOnly) "Mulai Ujian" else "Mulai / Lanjutkan",
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
                         }
                     }
                 }
@@ -248,24 +351,42 @@ fun StudentInstructionsScreen(
 }
 
 @Composable
-private fun InfoKeyValueRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top,
+private fun MetricChipCard(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        shape = RoundedCornerShape(14.dp),
+        modifier = modifier,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(0.4f),
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(0.6f),
-        )
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+            Column {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }

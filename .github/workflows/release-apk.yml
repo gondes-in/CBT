@@ -1,0 +1,423 @@
+name: Build & Publish Release APK
+
+on:
+  push:
+    branches: [ main, master ]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.aistudio/**'
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Terbitkan cbt-tsamaco-release.apk ke GitHub Releases setelah build berhasil?'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build CBT TSAMACO Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK Environment & Licenses
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Menyiapkan environment Android SDK..."
+          SDK_DIR="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK_DIR"
+          export ANDROID_SDK_ROOT="$SDK_DIR"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+
+          mkdir -p "$ANDROID_HOME/licenses"
+
+          SDKMANAGER_BIN=""
+          if [ -f "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER_BIN="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          elif command -v sdkmanager >/dev/null 2>&1; then
+            SDKMANAGER_BIN="$(command -v sdkmanager)"
+          else
+            SDKMANAGER_BIN="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
+          fi
+
+          if [ -n "$SDKMANAGER_BIN" ]; then
+            yes | "$SDKMANAGER_BIN" --sdk_root="$ANDROID_HOME" --licenses >/dev/null 2>&1 || true
+          else
+            echo "::warning::sdkmanager tidak ditemukan di $ANDROID_HOME/cmdline-tools."
+          fi
+
+      - name: Prepare .env and Keystores
+        shell: bash
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          SECRET_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          write_github_env() {
+            local key="$1"
+            local val="$2"
+            local delim
+            delim="EOF_$(openssl rand -hex 8)"
+            {
+              echo "${key}<<${delim}"
+              printf '%s\n' "$val"
+              echo "$delim"
+            } >> "$GITHUB_ENV"
+          }
+
+          if [ ! -f ".env" ]; then
+            if [ -f ".env.example" ]; then
+              cp .env.example .env
+            else
+              touch .env
+            fi
+          fi
+
+          if [ ! -f "debug.keystore" ]; then
+            if [ -f "debug.keystore.base64" ]; then
+              tr -d ' \r\n\t' < debug.keystore.base64 | base64 -d > debug.keystore
+            else
+              keytool -J-Duser.language=en -genkeypair \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
+
+          rm -f my-upload-key.jks /tmp/release_keytool_err.log
+
+          CLEAN_B64=$(printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d ' \r\n\t')
+          CLEAN_STORE_PASS="${SECRET_STORE_PASSWORD//$'\r'/}"
+          CLEAN_KEY_PASS="${SECRET_KEY_PASSWORD//$'\r'/}"
+
+          if [ -n "$CLEAN_B64" ]; then
+            if [ -z "$CLEAN_STORE_PASS" ] && [ -z "$CLEAN_KEY_PASS" ]; then
+              echo "::error::RELEASE_KEYSTORE_BASE64 sudah diisi, tetapi STORE_PASSWORD dan KEY_PASSWORD masih kosong. Tambahkan keduanya di Settings > Secrets and variables > Actions."
+              exit 1
+            fi
+
+            if [ -z "$CLEAN_STORE_PASS" ]; then
+              echo "::warning::STORE_PASSWORD kosong — menggunakan nilai KEY_PASSWORD."
+              CLEAN_STORE_PASS="$CLEAN_KEY_PASS"
+            fi
+            if [ -z "$CLEAN_KEY_PASS" ]; then
+              echo "::warning::KEY_PASSWORD kosong — menggunakan nilai STORE_PASSWORD."
+              CLEAN_KEY_PASS="$CLEAN_STORE_PASS"
+            fi
+
+            echo "::add-mask::$CLEAN_STORE_PASS"
+            echo "::add-mask::$CLEAN_KEY_PASS"
+
+            if ! printf '%s' "$CLEAN_B64" | base64 -d > my-upload-key.jks 2>/tmp/release_keytool_err.log; then
+              echo "::error::Secret RELEASE_KEYSTORE_BASE64 tidak valid (gagal decode Base64). Pastikan seluruh isi RELEASE_KEYSTORE_BASE64.txt disalin utuh."
+              cat /tmp/release_keytool_err.log || true
+              rm -f /tmp/release_keytool_err.log
+              exit 1
+            fi
+            rm -f /tmp/release_keytool_err.log
+
+            if [ ! -s my-upload-key.jks ]; then
+              echo "::error::Hasil decode RELEASE_KEYSTORE_BASE64 kosong."
+              exit 1
+            fi
+
+            # Verifikasi password dan alias 'upload' sebelum memulai build Gradle yang lama.
+            export VERIFY_STORE_PASS="$CLEAN_STORE_PASS"
+            if ! keytool -J-Duser.language=en -list -keystore my-upload-key.jks -alias upload -storepass:env VERIFY_STORE_PASS >/tmp/release_keytool_err.log 2>&1; then
+              echo "::error::Keystore tidak bisa dibuka dengan STORE_PASSWORD atau alias 'upload' tidak ditemukan."
+              cat /tmp/release_keytool_err.log || true
+              rm -f /tmp/release_keytool_err.log
+              exit 1
+            fi
+            rm -f /tmp/release_keytool_err.log
+
+            write_github_env "STORE_PASSWORD" "$CLEAN_STORE_PASS"
+            write_github_env "KEY_PASSWORD" "$CLEAN_KEY_PASS"
+            echo "USING_TEMP_KEYSTORE=false" >> "$GITHUB_ENV"
+            echo "Menggunakan release keystore tetap dari GitHub Secrets (alias 'upload' terverifikasi)."
+          else
+            echo "::warning::RELEASE_KEYSTORE_BASE64 belum diisi. Build memakai keystore SEMENTARA (artifact tetap bisa diunduh, tetapi publikasi GitHub Releases akan dilewati)."
+            CI_PASS="$(openssl rand -hex 16)"
+            echo "::add-mask::$CI_PASS"
+            export TEMP_KEYSTORE_PASS="$CI_PASS"
+            if ! keytool -J-Duser.language=en -genkeypair \
+              -keystore my-upload-key.jks \
+              -storepass:env TEMP_KEYSTORE_PASS \
+              -alias upload \
+              -keypass:env TEMP_KEYSTORE_PASS \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=CBT TSAMACO,O=CBT TSAMACO,C=ID" >/tmp/release_keytool_err.log 2>&1; then
+              echo "::error::Gagal membuat keystore sementara dengan keytool."
+              cat /tmp/release_keytool_err.log || true
+              rm -f /tmp/release_keytool_err.log
+              exit 1
+            fi
+            rm -f /tmp/release_keytool_err.log
+
+            write_github_env "STORE_PASSWORD" "$CI_PASS"
+            write_github_env "KEY_PASSWORD" "$CI_PASS"
+            echo "USING_TEMP_KEYSTORE=true" >> "$GITHUB_ENV"
+          fi
+
+          write_github_env "KEYSTORE_PATH" "$GITHUB_WORKSPACE/my-upload-key.jks"
+
+      - name: Apply Optional Firebase Release Secrets
+        shell: bash
+        env:
+          SECRET_GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          SECRET_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          SECRET_RECAPTCHA_SITE_KEY: ${{ secrets.RECAPTCHA_SITE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -n "$SECRET_GOOGLE_SERVICES_JSON_BASE64" ]; then
+            if ! printf '%s' "$SECRET_GOOGLE_SERVICES_JSON_BASE64" | tr -d ' \r\n\t' | base64 -d > app/google-services.json; then
+              echo "::error::Secret GOOGLE_SERVICES_JSON_BASE64 gagal di-decode."
+              exit 1
+            fi
+            echo "Menggunakan app/google-services.json dari GitHub Secret (GOOGLE_SERVICES_JSON_BASE64)."
+          elif [ -n "$SECRET_GOOGLE_SERVICES_JSON" ]; then
+            printf '%s\n' "$SECRET_GOOGLE_SERVICES_JSON" > app/google-services.json
+            echo "Menggunakan app/google-services.json dari GitHub Secret (GOOGLE_SERVICES_JSON)."
+          else
+            echo "Menggunakan app/google-services.json bawaan repositori."
+          fi
+
+          if [ -n "$SECRET_RECAPTCHA_SITE_KEY" ]; then
+            ESCAPED_KEY=$(printf '%s' "$SECRET_RECAPTCHA_SITE_KEY" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g; s/'"'"'/\&apos;/g')
+            DB_ID=$(sed -n 's/.*name="firestore_database_id"[^>]*>\([^<]*\)<\/string>.*/\1/p' app/src/main/res/values/firebase_applet_config.xml 2>/dev/null | head -n1 || true)
+            {
+              echo '<?xml version="1.0" encoding="utf-8" standalone="no"?>'
+              echo '<resources>'
+              if [ -n "$DB_ID" ]; then
+                echo "    <string name=\"firestore_database_id\" translatable=\"false\">${DB_ID}</string>"
+              fi
+              echo "    <string name=\"recaptcha_site_key\" translatable=\"false\">${ESCAPED_KEY}</string>"
+              echo '</resources>'
+            } > app/src/main/res/values/firebase_applet_config.xml
+            echo "Menggunakan recaptcha_site_key dari GitHub Secret (RECAPTCHA_SITE_KEY)."
+          fi
+
+      - name: Ensure Gradle Wrapper Executable
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f "./gradlew" ]; then
+            echo "::error::File gradlew tidak ditemukan di root repositori."
+            exit 1
+          fi
+          if [ ! -f "gradle/wrapper/gradle-wrapper.jar" ]; then
+            echo "::error::File gradle/wrapper/gradle-wrapper.jar tidak ditemukan."
+            exit 1
+          fi
+          chmod +x ./gradlew
+          ./gradlew --version
+
+      - name: Cache Robolectric Runtime SDK
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-sdk-v4.16.1-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            robolectric-sdk-v4.16.1-
+
+      - name: Run Unit Tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :app:testDebugUnitTest \
+            --no-daemon \
+            --no-configuration-cache \
+            --stacktrace \
+            -Pandroid.builder.sdkDownload=true
+
+      - name: Prepare Automatic Build Version
+        shell: bash
+        run: |
+          set -euo pipefail
+          RUN_NUM="${{ github.run_number }}"
+          RUN_ATTEMPT="${{ github.run_attempt }}"
+          APP_VERSION_CODE=$((100 + RUN_NUM))
+          APP_VERSION_NAME="1.0.${RUN_NUM}"
+          echo "APP_VERSION_CODE=${APP_VERSION_CODE}" >> "$GITHUB_ENV"
+          echo "APP_VERSION_NAME=${APP_VERSION_NAME}" >> "$GITHUB_ENV"
+          echo "BUILD_LABEL=#${RUN_NUM}.${RUN_ATTEMPT}" >> "$GITHUB_ENV"
+          echo "Versi APK otomatis: v${APP_VERSION_NAME} (versionCode ${APP_VERSION_CODE}, Build #${RUN_NUM}.${RUN_ATTEMPT})"
+
+      - name: Build Signed Release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Menjalankan kompilasi APK Release (:app:assembleRelease)..."
+          ./gradlew :app:assembleRelease \
+            --no-daemon \
+            --no-configuration-cache \
+            --stacktrace \
+            -Pandroid.builder.sdkDownload=true \
+            -PappVersionCode="${APP_VERSION_CODE}" \
+            -PappVersionName="${APP_VERSION_NAME}"
+
+      - name: Collect Generated Release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build-release-apks
+          FOUND_APK=$(find app/build/outputs/apk/release -type f -name "*.apk" | head -n 1 || true)
+
+          if [ -z "$FOUND_APK" ] || [ ! -s "$FOUND_APK" ]; then
+            echo "::error::File APK release tidak ditemukan di app/build/outputs/apk/release"
+            find app/build/outputs -maxdepth 4 -ls 2>/dev/null || true
+            exit 1
+          fi
+
+          cp -v "$FOUND_APK" build-release-apks/cbt-tsamaco-release.apk
+          ls -lh build-release-apks/
+
+      - name: Show Signing Certificate (SHA-256)
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="build-release-apks/cbt-tsamaco-release.apk"
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::warning::apksigner tidak ditemukan, sidik jari sertifikat APK tidak dapat ditampilkan."
+            exit 0
+          fi
+          CERT_RAW=$("$APKSIGNER" verify --print-certs "$APK" 2>/dev/null || true)
+          CERT_SHA256=$(printf '%s\n' "$CERT_RAW" \
+            | grep -m1 'SHA-256 digest' | awk '{print $NF}' \
+            | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//' || true)
+          if [ -n "$CERT_SHA256" ]; then
+            echo "CERT_SHA256=$CERT_SHA256" >> "$GITHUB_ENV"
+          fi
+          {
+            echo "### Sertifikat Penanda Tangan APK"
+            echo ""
+            echo "- **SHA-256 Sertifikat:** \`${CERT_SHA256:-tidak terbaca}\`"
+            echo "- Pastikan nilai ini sama dengan yang terdaftar di Firebase Console."
+            if [ "${USING_TEMP_KEYSTORE:-false}" = "true" ]; then
+              echo ""
+              echo "> ⚠️ **Keystore SEMENTARA.** Publikasi ke GitHub Releases dilewati. Tambahkan Secrets \`RELEASE_KEYSTORE_BASE64\`, \`STORE_PASSWORD\`, dan \`KEY_PASSWORD\` agar rilis resmi diterbitkan otomatis."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Release APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cbt-tsamaco-release-apk
+          path: build-release-apks/*.apk
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+
+      - name: Publish Release APK to GitHub Releases
+        if: github.event_name != 'pull_request' && ((github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')) || (github.event_name == 'workflow_dispatch' && inputs.publish_release))
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXPECTED_CERT_SHA256: ${{ vars.EXPECTED_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+
+          if [ "${USING_TEMP_KEYSTORE:-false}" = "true" ]; then
+            echo "::warning::Publikasi GitHub Releases dilewati karena RELEASE_KEYSTORE_BASE64 belum diisi (APK masih tersedia di Artifacts)."
+            {
+              echo "### Publikasi GitHub Releases Dilewati"
+              echo ""
+              echo "Jalankan workflow **Generate Release Keystore**, lalu tambahkan Secrets \`RELEASE_KEYSTORE_BASE64\`, \`STORE_PASSWORD\`, dan \`KEY_PASSWORD\` di pengaturan repositori."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          EXPECTED=$(printf '%s' "$EXPECTED_CERT_SHA256" | tr 'a-f' 'A-F' | tr -d ': \r\n\t')
+          ACTUAL=$(printf '%s' "${CERT_SHA256:-}" | tr 'a-f' 'A-F' | tr -d ': \r\n\t')
+          if [ -n "$EXPECTED" ] && [ -n "$ACTUAL" ] && [ "$EXPECTED" != "$ACTUAL" ]; then
+            echo "::error::Rilis dibatalkan: SHA-256 sertifikat APK ($CERT_SHA256) tidak sama dengan EXPECTED_CERT_SHA256."
+            exit 1
+          fi
+
+          APK_FILE="build-release-apks/cbt-tsamaco-release.apk"
+          APK_SIZE_BYTES=$(stat -c '%s' "$APK_FILE")
+          APK_SIZE_MB=$(LC_ALL=C awk "BEGIN {printf \"%.2f\", $APK_SIZE_BYTES / 1048576}")
+          APK_SHA256=$(sha256sum "$APK_FILE" | awk '{print $1}')
+
+          TAG="release-build-${{ github.run_number }}-${{ github.run_attempt }}"
+          TITLE="CBT TSAMACO v${APP_VERSION_NAME} (Build #${{ github.run_number }}.${{ github.run_attempt }})"
+          RELEASE_URL="https://github.com/${{ github.repository }}/releases/tag/${TAG}"
+          DIRECT_URL="https://github.com/${{ github.repository }}/releases/latest/download/cbt-tsamaco-release.apk"
+
+          NOTES=$(printf '%s\n' \
+            "Signed Release APK untuk **CBT TSAMACO** (\`com.aistudio.cbttsamaco.kxrmvq\`)." \
+            "" \
+            "- **Versi Aplikasi**: \`v${APP_VERSION_NAME}\` (versionCode \`${APP_VERSION_CODE}\` · GitHub Build \`#${{ github.run_number }}.${{ github.run_attempt }}\`)" \
+            "- **File APK**: \`cbt-tsamaco-release.apk\` (siap instal langsung, tanpa ekstrak ZIP)" \
+            "- **Ukuran**: ${APK_SIZE_BYTES} bytes (${APK_SIZE_MB} MB)" \
+            "- **SHA-256 File APK**: \`${APK_SHA256}\`" \
+            "- **SHA-256 Sertifikat**: \`${CERT_SHA256:-tidak tersedia}\`" \
+            "- **Link Unduh Terbaru**: ${DIRECT_URL}")
+
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_FILE#cbt-tsamaco-release.apk" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" \
+              "$APK_FILE#cbt-tsamaco-release.apk" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "$TITLE" \
+              --notes "$NOTES" \
+              --latest
+          fi
+
+          {
+            echo "## Ringkasan Rilis Release APK"
+            echo ""
+            echo "| Keterangan | Nilai |"
+            echo "| --- | --- |"
+            echo "| **Aplikasi** | CBT TSAMACO (\`com.aistudio.cbttsamaco.kxrmvq\`) |"
+            echo "| **Versi & Build** | \`v${APP_VERSION_NAME}\` (versionCode \`${APP_VERSION_CODE}\`, Build \`#${{ github.run_number }}.${{ github.run_attempt }}\`) |"
+            echo "| **Tag Rilis** | \`${TAG}\` |"
+            echo "| **Ukuran** | ${APK_SIZE_MB} MB |"
+            echo "| **SHA-256 File** | \`${APK_SHA256}\` |"
+            echo "| **SHA-256 Sertifikat** | \`${CERT_SHA256:-tidak tersedia}\` |"
+            echo "| **Halaman Rilis** | ${RELEASE_URL} |"
+            echo "| **Link Unduh Langsung (Tanpa ZIP)** | ${DIRECT_URL} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Print Build Diagnostics on Failure
+        if: failure()
+        shell: bash
+        run: |
+          ls -la
+          ls -la gradle/wrapper || true
+          ls -la app || true
+          test -f ".env" && echo ".env: ada" || echo ".env: tidak ada"
+          test -f "my-upload-key.jks" && echo "my-upload-key.jks: ada" || echo "my-upload-key.jks: tidak ada"
+          test -f "app/google-services.json" && echo "app/google-services.json: ada" || echo "app/google-services.json: tidak ada"
+
+      - name: Cleanup Temporary Keystores
+        if: always()
+        run: rm -f my-upload-key.jks debug.keystore /tmp/release_keytool_err.log

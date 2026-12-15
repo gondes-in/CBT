@@ -49,7 +49,9 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.TableChart
@@ -114,6 +116,7 @@ import com.example.data.performSignOut
 import com.example.data.resolveExamFolderName
 import com.example.data.sha256Hex
 import com.example.ui.components.DayNightToggleButton
+import com.example.ui.components.QrGeneratorDialog
 import com.example.ui.components.RichExamContent
 import com.example.ui.components.TsamacoLogoMark
 import com.example.ui.theme.IbmPlexMonoFamily
@@ -185,6 +188,13 @@ fun TeacherConsoleScreen(
     ) -> Unit,
     onUploadQuestionImage: (dataUri: String, onImageTagReady: (String) -> Unit) -> Unit,
     onDeleteQuestion: (no: Long, docId: String) -> Unit,
+    onUpdateAppSecuritySettings: (
+        appEntryPasswordPlain: String?,
+        clearEntryPassword: Boolean,
+        exitPasswordPlain: String?,
+        clearExitPassword: Boolean,
+        resetOnExit: Boolean,
+    ) -> Unit = { _, _, _, _, _ -> },
     onDismissMessage: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1120,12 +1130,16 @@ fun TeacherConsoleScreen(
                         exam = selectedExam,
                         isAdmin = isAdmin,
                         isBusy = uiState.isBusy,
+                        hasEntryPassword = uiState.appEntryPasswordHash.isNotBlank(),
+                        hasExitPassword = uiState.exitPasswordHash.isNotBlank(),
+                        resetOnExitEnabled = uiState.resetOnExitEnabled,
                         onImportFromFormUrl = onImportFromFormUrl,
                         onVerifyKeys = onVerifyKeys,
                         onValidationError = { msg ->
                             scope.launch { snackbarHostState.showSnackbar(msg) }
                         },
                         onSaveConfig = onSaveUjianConfig,
+                        onUpdateAppSecuritySettings = onUpdateAppSecuritySettings,
                     )
                 }
             }
@@ -1963,16 +1977,40 @@ private fun TeacherSettingsTab(
     exam: UjianDoc?,
     isAdmin: Boolean,
     isBusy: Boolean,
+    hasEntryPassword: Boolean,
+    hasExitPassword: Boolean,
+    resetOnExitEnabled: Boolean,
     onImportFromFormUrl: (String) -> Unit,
     onVerifyKeys: (Boolean) -> Unit,
     onValidationError: (String) -> Unit,
     onSaveConfig: (UjianDoc) -> Unit,
+    onUpdateAppSecuritySettings: (
+        appEntryPasswordPlain: String?,
+        clearEntryPassword: Boolean,
+        exitPasswordPlain: String?,
+        clearExitPassword: Boolean,
+        resetOnExit: Boolean,
+    ) -> Unit,
 ) {
     if (exam == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Pilih mapel terlebih dahulu.")
         }
         return
+    }
+    var showQrGenerator by remember { mutableStateOf(false) }
+    var appEntryPassInput by remember { mutableStateOf("") }
+    var clearEntryPass by remember { mutableStateOf(false) }
+    var appExitPassInput by remember { mutableStateOf("") }
+    var clearExitPass by remember { mutableStateOf(false) }
+    var resetOnExit by remember(resetOnExitEnabled) { mutableStateOf(resetOnExitEnabled) }
+
+    if (showQrGenerator) {
+        QrGeneratorDialog(
+            initialUrl = exam.formUrl,
+            onDismiss = { showQrGenerator = false },
+            onFeedback = onValidationError,
+        )
     }
 
     var judul by remember(exam.id, exam.judul) { mutableStateOf(exam.judul) }
@@ -2261,6 +2299,130 @@ private fun TeacherSettingsTab(
                         .testTag("save_ujian_settings_button"),
                 ) {
                     Text("Simpan Pengaturan Ujian")
+                }
+            }
+        }
+
+        // Security Controls & Encrypted QR Generator Card
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(Icons.Default.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Text(
+                        text = "Keamanan ExamBrowser & QR Enkripsi",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                Text(
+                    text = "Buat kode QR terenkripsi (CBTE1 AES-256) agar tautan ujian tidak terlihat siswa, serta atur password masuk/keluar aplikasi.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedButton(
+                    onClick = { showQrGenerator = true },
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("open_qr_generator_button"),
+                ) {
+                    Icon(Icons.Default.QrCode2, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.size(8.dp))
+                    Text("Buat & Bagikan QR Terenkripsi")
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
+                SettingSwitchRow(
+                    label = "Reset & Kembali ke Login saat Keluar Aplikasi",
+                    subtitle = "Saat siswa meninggalkan aplikasi selama ujian aktif, sesi di-reset ke layar login.",
+                    checked = resetOnExit,
+                    onCheckedChange = { resetOnExit = it },
+                )
+
+                OutlinedTextField(
+                    value = appEntryPassInput,
+                    onValueChange = {
+                        appEntryPassInput = it
+                        if (it.isNotEmpty()) clearEntryPass = false
+                    },
+                    label = {
+                        Text(
+                            if (hasEntryPassword && !clearEntryPass) {
+                                "Ganti Password Masuk Aplikasi (kosongkan jika tetap)"
+                            } else {
+                                "Atur Password Masuk Aplikasi (opsional)"
+                            }
+                        )
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (hasEntryPassword) {
+                    SettingSwitchRow("Nonaktifkan Password Masuk Aplikasi", clearEntryPass) {
+                        clearEntryPass = it
+                        if (it) appEntryPassInput = ""
+                    }
+                }
+
+                OutlinedTextField(
+                    value = appExitPassInput,
+                    onValueChange = {
+                        appExitPassInput = it
+                        if (it.isNotEmpty()) clearExitPass = false
+                    },
+                    label = {
+                        Text(
+                            if (hasExitPassword && !clearExitPass) {
+                                "Ganti Password Keluar Aplikasi (kosongkan jika tetap)"
+                            } else {
+                                "Atur Password Keluar Aplikasi (opsional)"
+                            }
+                        )
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (hasExitPassword) {
+                    SettingSwitchRow("Gunakan Kembali PIN Default Keluar", clearExitPass) {
+                        clearExitPass = it
+                        if (it) appExitPassInput = ""
+                    }
+                }
+
+                Button(
+                    onClick = {
+                        onUpdateAppSecuritySettings(
+                            appEntryPassInput.takeIf { it.isNotBlank() },
+                            clearEntryPass,
+                            appExitPassInput.takeIf { it.isNotBlank() },
+                            clearExitPass,
+                            resetOnExit,
+                        )
+                        appEntryPassInput = ""
+                        appExitPassInput = ""
+                        clearEntryPass = false
+                        clearExitPass = false
+                    },
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("save_app_security_settings_button"),
+                ) {
+                    Text("Simpan Pengaturan Keamanan")
                 }
             }
         }

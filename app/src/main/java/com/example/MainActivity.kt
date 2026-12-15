@@ -31,7 +31,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.CbtRepository
 import com.example.data.DeviceSessionStore
 import com.example.data.LocalCbtStore
+import com.example.data.applyOverlayDefense
+import com.example.data.clearSystemClipboard
 import com.example.data.isAuthorizedCloudEmail
+import com.example.data.setExamDndMode
 import com.example.ui.screens.LobbyScreen
 import com.example.ui.screens.StudentExamScreen
 import com.example.ui.screens.StudentInstructionsScreen
@@ -168,11 +171,23 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
     // On emulators / streaming previews, skip startLockTask() to prevent SystemUI overlay lockups.
     DisposableEffect(hostActivity, shouldLockStudentDevice) {
         val window = hostActivity?.window
+        applyOverlayDefense(hostActivity, shouldLockStudentDevice)
+        if (shouldLockStudentDevice) {
+            clearSystemClipboard(context)
+            setExamDndMode(context, true)
+        } else {
+            setExamDndMode(context, false)
+        }
         if (hostActivity != null && window != null && !shouldLockStudentDevice) {
             val controller = WindowCompat.getInsetsController(window, window.decorView)
             controller.show(WindowInsetsCompat.Type.systemBars())
         }
-        onDispose {}
+        onDispose {
+            if (shouldLockStudentDevice) {
+                applyOverlayDefense(hostActivity, false)
+                setExamDndMode(context, false)
+            }
+        }
     }
 
     LaunchedEffect(hostActivity, shouldLockStudentDevice, isEmulator) {
@@ -228,6 +243,10 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                     onUpdateStudentLoginForm = viewModel::updateStudentLoginForm,
                     onEnterStudentPortal = viewModel::enterStudentPortal,
                     onOpenTeacherEntryForLevel = viewModel::openTeacherEntry,
+                    onOpenExamFromQr = viewModel::openExamFromDecodedQr,
+                    onSetOfflineMode = viewModel::setOfflineModePreferred,
+                    onVerifyEntryPassword = viewModel::verifyAppEntryPassword,
+                    onVerifyExitPassword = { pin -> viewModel.verifyEmergencyPinCode(pin) },
                     onDismissMessage = viewModel::clearSnackbar,
                     onDismissDeviceLocked = viewModel::dismissDeviceLockedDialog,
                 )
@@ -324,6 +343,7 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                         onEmergencyLogout = viewModel::verifyAndEmergencyLogout,
                         onRefreshResult = viewModel::refreshStudentResult,
                         onBackToSubjectPicker = viewModel::backToSubjectPicker,
+                        onResetToLogin = viewModel::resetSessionAndReturnToLogin,
                         onDismissWarning = viewModel::dismissWarningDialog,
                         onDismissSnackbar = viewModel::clearSnackbar,
                     )
@@ -414,6 +434,7 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                             onSaveSingleQuestion = viewModel::saveSingleQuestion,
                             onUploadQuestionImage = viewModel::uploadQuestionImage,
                             onDeleteQuestion = viewModel::deleteQuestion,
+                            onUpdateAppSecuritySettings = viewModel::updateAppSecuritySettings,
                             onDismissMessage = viewModel::clearSnackbar,
                         )
                     }

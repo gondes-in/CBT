@@ -631,4 +631,63 @@ class CbtLogicUnitTest {
         val invalidResult = validateAndCleanExamLink("ini bukan link soal")
         assertFalse(invalidResult.isValid)
     }
+
+    @Test
+    fun `alert volume 95 percent greeting and passcode hashing work correctly`() {
+        assertEquals(14, com.example.data.computeBoostedAlertVolume(15, 0.95f))
+        assertEquals(10, com.example.data.computeBoostedAlertVolume(10, 0.95f))
+        assertEquals(95, com.example.data.computeBoostedAlertVolume(100, 0.95f))
+        assertEquals(1, com.example.data.computeBoostedAlertVolume(1, 0.95f))
+
+        assertEquals("Halo, Selamat Pagi", com.example.data.greetingForHour(7).greeting)
+        assertFalse(com.example.data.greetingForHour(7).isNight)
+        assertEquals("Halo, Selamat Siang", com.example.data.greetingForHour(13).greeting)
+        assertEquals("Halo, Selamat Sore", com.example.data.greetingForHour(16).greeting)
+        assertTrue(com.example.data.greetingForHour(21).isNight)
+
+        val hash = com.example.data.hashSecurityPasscode("Ujian2026", "entry_app")
+        assertTrue(hash.isNotBlank())
+        assertTrue(com.example.data.verifySecurityPasscode("Ujian2026", hash, "entry_app"))
+        assertFalse(com.example.data.verifySecurityPasscode("Salah123", hash, "entry_app"))
+        assertFalse(com.example.data.verifySecurityPasscode("Ujian2026", hash, "exit_app"))
+        assertTrue(com.example.data.verifySecurityPasscode("", "", "entry_app"))
+    }
+
+    @Test
+    fun `google drive links form variants and json array parse cleanly`() {
+        assertEquals(
+            "https://drive.google.com/uc?export=download&id=1AbCdEfGhIj",
+            GoogleFormFetcher.resolveGoogleDriveDownloadUrl("https://drive.google.com/file/d/1AbCdEfGhIj/view?usp=sharing"),
+        )
+        assertEquals(
+            "https://drive.google.com/uc?export=download&id=9XyZ123",
+            GoogleFormFetcher.resolveGoogleDriveDownloadUrl("https://drive.google.com/open?id=9XyZ123"),
+        )
+        assertNull(
+            GoogleFormFetcher.resolveGoogleDriveDownloadUrl("https://drive.google.com/drive/folders/1FolderId"),
+        )
+        assertTrue(
+            GoogleFormFetcher.isGoogleDriveFolderUrl("https://drive.google.com/drive/folders/1FolderId"),
+        )
+
+        assertEquals(
+            "https://docs.google.com/forms/d/e/1FAIpQLSabc/viewform?usp=sf_link",
+            GoogleFormFetcher.normalizeGoogleFormEditUrl("https://docs.google.com/forms/d/e/1FAIpQLSabc/preview?usp=sf_link"),
+        )
+        assertEquals(
+            "https://docs.google.com/forms/d/1FormId/viewform",
+            GoogleFormFetcher.normalizeGoogleFormEditUrl("https://docs.google.com/forms/d/1FormId/edit"),
+        )
+        assertEquals(
+            "https://docs.google.com/forms/d/1FormId/viewform",
+            GoogleFormFetcher.normalizeGoogleFormEditUrl("https://docs.google.com/forms/d/1FormId/prefill"),
+        )
+        assertEquals(
+            "https://drive.google.com/uc?export=download&id=777abc",
+            GoogleFormFetcher.resolveGoogleDriveDownloadUrl("https://drive.usercontent.google.com/download?id=777abc&export=download"),
+        )
+        assertNull(
+            GoogleFormFetcher.resolveGoogleDriveDownloadUrl("https://docs.google.com/forms/d/1FormId/viewform"),
+        )
+    }
 }

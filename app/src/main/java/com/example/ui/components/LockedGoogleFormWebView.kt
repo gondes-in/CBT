@@ -78,10 +78,11 @@ fun LockedGoogleFormWebView(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT,
             )
-            // Prevent long-press text copy or OS "Web Search" menu during locked exam
+            // Prevent long-press text copy, OS "Web Search" menu, and obscured overlay taps during locked exam
             isLongClickable = false
             setOnLongClickListener { true }
             isHapticFeedbackEnabled = false
+            filterTouchesWhenObscured = true
 
             settings.apply {
                 javaScriptEnabled = true
@@ -149,6 +150,28 @@ fun LockedGoogleFormWebView(
 
                 override fun onPageFinished(view: WebView?, url: String?) {
                     isLoading = false
+                    // Disable text selection, context menu, and copy/cut/paste inside exam WebView
+                    runCatching {
+                        view?.evaluateJavascript(
+                            """
+                            (function() {
+                              try {
+                                var style = document.getElementById('cbt_anti_copy_style');
+                                if (!style) {
+                                  style = document.createElement('style');
+                                  style.id = 'cbt_anti_copy_style';
+                                  style.innerHTML = '* { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; } input, textarea { -webkit-user-select: text !important; user-select: text !important; }';
+                                  document.head.appendChild(style);
+                                }
+                                ['copy','cut','paste','contextmenu','dragstart'].forEach(function(evt) {
+                                  document.addEventListener(evt, function(e) { e.preventDefault(); }, true);
+                                });
+                              } catch(e) {}
+                            })();
+                            """.trimIndent(),
+                            null,
+                        )
+                    }
                     if (url != null && url.contains("/formResponse", ignoreCase = true)) {
                         isFormSubmitted = true
                         onFormSubmittedDetected()

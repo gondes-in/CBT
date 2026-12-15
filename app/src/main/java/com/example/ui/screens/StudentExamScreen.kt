@@ -39,9 +39,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.material.icons.filled.BatteryStd
+import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Headset
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
@@ -83,6 +88,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -99,11 +105,17 @@ import com.example.data.CertificatePayload
 import com.example.data.CertificatePrinter
 import com.example.data.ExamSessionData
 import com.example.data.RenderedQuestion
+import com.example.data.clearSystemClipboard
+import com.example.data.exitAppCleanly
 import com.example.data.playViolationAlert
+import com.example.data.rememberAudioPeripheralStatus
+import com.example.data.rememberBatteryStatus
+import com.example.data.rememberLiveClockState
 import com.example.data.showViolationNotification
 import com.example.ui.components.DayNightToggleButton
 import com.example.ui.components.LockedGoogleFormWebView
 import com.example.ui.components.RichExamContent
+import com.example.ui.components.SecurityPasscodeDialog
 import com.example.ui.theme.IbmPlexMonoFamily
 import com.example.ui.viewmodel.CbtUiState
 import kotlinx.coroutines.delay
@@ -126,6 +138,7 @@ fun StudentExamScreen(
     onEmergencyLogout: (pinInput: String, closeAppAfter: Boolean, onCloseApp: () -> Unit, onError: (String) -> Unit) -> Unit,
     onRefreshResult: () -> Unit,
     onBackToSubjectPicker: () -> Unit,
+    onResetToLogin: (String?) -> Unit = {},
     onDismissWarning: () -> Unit,
     onDismissSnackbar: () -> Unit,
 ) {
@@ -153,6 +166,12 @@ fun StudentExamScreen(
     val activity = remember(context) { context.findActivity() }
     val isWindowFocused by windowFocusFlow.collectAsStateWithLifecycle()
     val hasInAppDialog = showNavSheet || showFinishConfirm || showEmergencyDialog || uiState.warningDialogMessage != null
+    val battery by rememberBatteryStatus()
+    val audioStatus by rememberAudioPeripheralStatus()
+    val clockAndGreeting by rememberLiveClockState()
+    val liveClockText = clockAndGreeting.first
+    var pendingResetOnReturn by remember { mutableStateOf(false) }
+    var lastAudioAlertAtMs by remember { mutableLongStateOf(0L) }
 
     val fireViolation: (String, Int) -> Unit = remember(onRecordViolation) {
         { jenis, awaySec ->
@@ -246,6 +265,32 @@ fun StudentExamScreen(
         }
     }
 
+    // Detect wired headset or Bluetooth audio during active exam (#29, #30)
+    LaunchedEffect(audioStatus.wiredHeadsetConnected, audioStatus.bluetoothAudioConnected, session.finished, session.antiCurang) {
+        if (!session.finished && session.antiCurang && audioStatus.hasAnyHeadsetOrBtAudio) {
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastAudioAlertAtMs >= 12_000L) {
+                lastAudioAlertAtMs = now
+                val detail = when {
+                    audioStatus.wiredHeadsetConnected && audioStatus.bluetoothAudioConnected ->
+                        "Terdeteksi headset kabel & Bluetooth terhubung"
+                    audioStatus.bluetoothAudioConnected ->
+                        "Terdeteksi headset Bluetooth terhubung"
+                    else ->
+                        "Terdeteksi headset kabel terhubung"
+                }
+                fireViolation(detail, 1)
+            }
+        }
+    }
+
+    // Clear clipboard immediately upon entering active exam (#28)
+    LaunchedEffect(session.ujianId, session.uid, session.finished) {
+        if (!session.finished && session.antiCurang) {
+            clearSystemClipboard(context)
+        }
+    }
+
     // Block screenshots & screen recordings on physical devices while active anti-cheat exam is running
     // Skip FLAG_SECURE on Android Emulators / Streaming previews so SurfaceFlinger does not black out the display
     val isEmulator = remember { isRunningOnEmulator() }
@@ -299,6 +344,7 @@ fun StudentExamScreen(
             }
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> {
+                    clearSystemClipboard(context)
                     if (!isInPinConfirmationGrace()) {
                         isScreenBlurred = true
                         if (backgroundElapsedAt == 0L) {
@@ -321,13 +367,21 @@ fun StudentExamScreen(
                         reportedCurrentLeave = true
                         fireViolation("Meninggalkan layar ujian", 1)
                     }
+                    if (uiState.resetOnExitEnabled && !isEmulator && !isInPinConfirmationGrace()) {
+                        pendingResetOnReturn = true
+                    }
                 }
                 Lifecycle.Event.ON_START -> {
                     backgroundElapsedAt = 0L
                     pausedElapsedAt = 0L
                     reportedCurrentLeave = false
+                    if (pendingResetOnReturn && !session.finished && session.antiCurang) {
+                        pendingResetOnReturn = false
+                        onResetToLogin("Sesi di-reset otomatis karena terdeteksi keluar dari aplikasi ujian. Silakan login kembali.")
+                    }
                 }
                 Lifecycle.Event.ON_RESUME -> {
+                    clearSystemClipboard(context)
                     if (pausedElapsedAt > 0L) {
                         val awaySec = ((SystemClock.elapsedRealtime() - pausedElapsedAt) / 1000L).toInt()
                         pausedElapsedAt = 0L
@@ -421,33 +475,26 @@ fun StudentExamScreen(
 
     // Zero-TextField Custom 0-9 Keypad Dialog for Emergency Logout / Close App
     if (showEmergencyDialog) {
-        EmergencyLogoutKeypadDialog(
-            daruratUsed = session.darurat,
-            pinCode = pinCodeInput,
+        SecurityPasscodeDialog(
+            title = "Keluar Darurat",
+            badgeText = "${session.darurat}/2",
+            subtitle = "Masukkan kode darurat dari Pengawas untuk keluar sesi atau menutup aplikasi saat error.",
+            codeValue = pinCodeInput,
+            onCodeChange = { next ->
+                if (!isEmergencySubmitting) {
+                    pinCodeInput = next.filter { it.isDigit() }.take(12)
+                    emergencyError = null
+                }
+            },
             errorText = emergencyError,
             isSubmitting = isEmergencySubmitting,
-            onDigit = { digit ->
-                if (!isEmergencySubmitting && pinCodeInput.length < 12) {
-                    pinCodeInput += digit
-                    emergencyError = null
-                }
-            },
-            onBackspace = {
-                if (!isEmergencySubmitting && pinCodeInput.isNotEmpty()) {
-                    pinCodeInput = pinCodeInput.dropLast(1)
-                    emergencyError = null
-                }
-            },
-            onClear = {
-                if (!isEmergencySubmitting) {
-                    pinCodeInput = ""
-                    emergencyError = null
-                }
-            },
-            onLogoutSession = {
-                if (isEmergencySubmitting) return@EmergencyLogoutKeypadDialog
+            allowTextInput = false,
+            secondaryActionLabel = "Keluar Sesi",
+            secondaryButtonTestTag = "confirm_emergency_logout_button",
+            onSecondaryAction = {
+                if (isEmergencySubmitting) return@SecurityPasscodeDialog
                 if (pinCodeInput.isEmpty()) {
-                    emergencyError = "Masukkan kode darurat dari pengawas."
+                    emergencyError = "Masukkan kode darurat dari Pengawas."
                 } else {
                     isEmergencySubmitting = true
                     onEmergencyLogout(pinCodeInput, false, {}) { err ->
@@ -456,8 +503,10 @@ fun StudentExamScreen(
                     }
                 }
             },
-            onCloseApp = {
-                if (isEmergencySubmitting) return@EmergencyLogoutKeypadDialog
+            primaryActionLabel = "Tutup App",
+            primaryButtonTestTag = "confirm_emergency_close_app_button",
+            onPrimaryAction = {
+                if (isEmergencySubmitting) return@SecurityPasscodeDialog
                 if (pinCodeInput.isEmpty()) {
                     emergencyError = "Masukkan kode darurat untuk menutup aplikasi."
                 } else {
@@ -470,8 +519,7 @@ fun StudentExamScreen(
                             showEmergencyDialog = false
                             pinCodeInput = ""
                             val act = context.findActivity()
-                            runCatching { act?.stopLockTask() }
-                            act?.finishAffinity()
+                            exitAppCleanly(act)
                         },
                         { err ->
                             isEmergencySubmitting = false
@@ -556,9 +604,17 @@ fun StudentExamScreen(
                     .focusRequester(focusRequester)
                     .focusable()
                     .onPreviewKeyEvent { keyEvent ->
-                        if (keyEvent.type != KeyEventType.KeyDown || currentQuestion == null) {
+                        if (keyEvent.type != KeyEventType.KeyDown) {
                             return@onPreviewKeyEvent false
                         }
+                        // Block Copy / Paste / Cut / Select-All hardware keyboard shortcuts (#27)
+                        if (keyEvent.isCtrlPressed &&
+                            (keyEvent.key == Key.C || keyEvent.key == Key.V || keyEvent.key == Key.X || keyEvent.key == Key.A)
+                        ) {
+                            clearSystemClipboard(context)
+                            return@onPreviewKeyEvent true
+                        }
+                        if (currentQuestion == null) return@onPreviewKeyEvent false
                         when (keyEvent.key) {
                             Key.DirectionLeft -> {
                                 onPrevQuestion(); true
@@ -591,78 +647,166 @@ fun StudentExamScreen(
             )
 
             Column(modifier = Modifier.fillMaxSize()) {
-                // Slim Top Exam Bar
+                // Slim Top Exam Bar (with Live Clock, Battery, Headset/BT status & Hidden Link Badge)
                 Surface(
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = session.mapel.ifBlank { session.judul },
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                            )
-                            val madrasahPart = if (session.asalMadrasah.isNotBlank()) " (${session.asalMadrasah})" else ""
-                            Text(
-                                text = "${session.nama}$madrasahPart • ${uiState.syncStatusText}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                            )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (isGoogleFormExam) {
+                                        if (uiState.lastExamWasEncryptedQr) "Ujian QR Terenkripsi" else session.mapel.ifBlank { "Ujian Tautan Aman" }
+                                    } else {
+                                        session.mapel.ifBlank { session.judul }
+                                    },
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                )
+                                val madrasahPart = if (session.asalMadrasah.isNotBlank()) " (${session.asalMadrasah})" else ""
+                                Text(
+                                    text = "${session.nama}$madrasahPart • ${uiState.syncStatusText}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                )
+                            }
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                DayNightToggleButton(
+                                    isDark = isDarkTheme,
+                                    onToggle = onToggleTheme,
+                                    showLabel = false,
+                                )
+
+                                Surface(
+                                    color = if (urgent) {
+                                        MaterialTheme.colorScheme.errorContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    },
+                                    shape = RoundedCornerShape(6.dp),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (urgent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
+                                    ),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Schedule,
+                                            contentDescription = "Sisa waktu",
+                                            tint = if (urgent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                        Text(
+                                            text = formatTimer(uiState.sisaDetik),
+                                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = IbmPlexMonoFamily),
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (urgent) {
+                                                MaterialTheme.colorScheme.onErrorContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            },
+                                            modifier = Modifier.testTag("exam_timer_text"),
+                                        )
+                                    }
+                                }
+                            }
                         }
 
+                        // Compact Live Device Status Row: Clock, Battery, Hidden Link, BT/Headset Alerts
                         Row(
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            DayNightToggleButton(
-                                isDark = isDarkTheme,
-                                onToggle = onToggleTheme,
-                                showLabel = false,
-                            )
-
-                            Surface(
-                                color = if (urgent) {
-                                    MaterialTheme.colorScheme.errorContainer
-                                } else {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                },
-                                shape = RoundedCornerShape(6.dp),
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (urgent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
-                                ),
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                ) {
+                                Text(
+                                    text = liveClockText,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.testTag("exam_live_clock_text"),
+                                )
+                                if (battery.percent >= 0) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                        modifier = Modifier.testTag("exam_battery_badge"),
+                                    ) {
+                                        Icon(
+                                            imageVector = if (battery.isCharging) Icons.Default.BatteryChargingFull else Icons.Default.BatteryStd,
+                                            contentDescription = "Baterai ${battery.percent}%",
+                                            tint = if (battery.percent < 20) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(13.dp),
+                                        )
+                                        Text(
+                                            text = "${battery.percent}%",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
+                                            color = if (battery.percent < 20) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                if (isGoogleFormExam) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Lock,
+                                            contentDescription = "Tautan disembunyikan",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(12.dp),
+                                        )
+                                        Text(
+                                            text = "Link Tersembunyi",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                }
+                            }
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                if (audioStatus.wiredHeadsetConnected) {
                                     Icon(
-                                        imageVector = Icons.Default.Schedule,
-                                        contentDescription = "Sisa waktu",
-                                        tint = if (urgent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(16.dp),
+                                        imageVector = Icons.Default.Headset,
+                                        contentDescription = "Headset kabel terdeteksi",
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(15.dp),
                                     )
-                                    Text(
-                                        text = formatTimer(uiState.sisaDetik),
-                                        style = MaterialTheme.typography.labelLarge.copy(fontFamily = IbmPlexMonoFamily),
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (urgent) {
-                                            MaterialTheme.colorScheme.onErrorContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onPrimaryContainer
-                                        },
-                                        modifier = Modifier.testTag("exam_timer_text"),
+                                }
+                                if (audioStatus.bluetoothAudioConnected || audioStatus.bluetoothAdapterEnabled) {
+                                    Icon(
+                                        imageVector = Icons.Default.Bluetooth,
+                                        contentDescription = "Bluetooth terdeteksi",
+                                        tint = if (audioStatus.bluetoothAudioConnected) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(15.dp),
                                     )
                                 }
                             }
@@ -1277,149 +1421,6 @@ private fun QuestionGridSheet(
 }
 
 @Composable
-private fun EmergencyLogoutKeypadDialog(
-    daruratUsed: Int,
-    pinCode: String,
-    errorText: String?,
-    isSubmitting: Boolean = false,
-    onDigit: (String) -> Unit,
-    onBackspace: () -> Unit,
-    onClear: () -> Unit,
-    onLogoutSession: () -> Unit,
-    onCloseApp: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Keluar Darurat ($daruratUsed/2)") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "Masukkan kode darurat dari pengawas menggunakan tombol angka di bawah untuk keluar sesi atau menutup aplikasi saat error.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    shape = RoundedCornerShape(6.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = if (pinCode.isEmpty()) "••••••" else "•".repeat(pinCode.length),
-                        style = MaterialTheme.typography.titleLarge.copy(fontFamily = IbmPlexMonoFamily),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 10.dp),
-                    )
-                }
-
-                val rows = listOf(
-                    listOf("1", "2", "3"),
-                    listOf("4", "5", "6"),
-                    listOf("7", "8", "9"),
-                    listOf("C", "0", "⌫"),
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    rows.forEach { row ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            row.forEach { key ->
-                                OutlinedButton(
-                                    onClick = {
-                                        when (key) {
-                                            "C" -> onClear()
-                                            "⌫" -> onBackspace()
-                                            else -> onDigit(key)
-                                        }
-                                    },
-                                    enabled = !isSubmitting,
-                                    shape = RoundedCornerShape(6.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
-                                        .testTag("keypad_$key"),
-                                ) {
-                                    Text(
-                                        text = key,
-                                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = IbmPlexMonoFamily),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (errorText != null) {
-                    Text(
-                        text = errorText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    OutlinedButton(
-                        onClick = onLogoutSession,
-                        enabled = !isSubmitting,
-                        shape = RoundedCornerShape(6.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .testTag("confirm_emergency_logout_button"),
-                    ) {
-                        Text("Keluar Sesi", maxLines = 1)
-                    }
-                    Button(
-                        onClick = onCloseApp,
-                        enabled = !isSubmitting,
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                        shape = RoundedCornerShape(6.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .testTag("confirm_emergency_close_app_button"),
-                    ) {
-                        if (isSubmitting) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                color = MaterialTheme.colorScheme.onError,
-                                strokeWidth = 2.dp,
-                            )
-                        } else {
-                            Text("Tutup App", maxLines = 1)
-                        }
-                    }
-                }
-                TextButton(
-                    onClick = onDismiss,
-                    enabled = !isSubmitting,
-                    modifier = Modifier
-                        .align(Alignment.End)
-                        .heightIn(min = 40.dp),
-                ) {
-                    Text("Batal")
-                }
-            }
-        },
-        dismissButton = null,
-    )
-}
-
-@Composable
 private fun StudentResultView(
     session: ExamSessionData,
     isBusy: Boolean,
@@ -1457,8 +1458,8 @@ private fun StudentResultView(
 
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
@@ -1544,10 +1545,10 @@ private fun StudentResultView(
                                         printError = err.message ?: "Gagal membuka layanan cetak PDF."
                                     }
                                 },
-                                shape = RoundedCornerShape(6.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(46.dp)
+                                    .height(48.dp)
                                     .testTag("student_print_certificate_button"),
                             ) {
                                 Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -1595,10 +1596,10 @@ private fun StudentResultView(
 
                 Button(
                     onClick = onBackToSubjects,
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .height(50.dp)
                         .testTag("result_back_to_subjects_button"),
                 ) {
                     Text("Kembali ke Daftar Mapel")

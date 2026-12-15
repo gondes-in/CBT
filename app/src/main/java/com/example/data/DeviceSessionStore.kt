@@ -3,6 +3,7 @@ package com.example.data
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -26,6 +27,17 @@ class DeviceSessionStore(context: Context) {
     private val keySupervisedMapelId = stringPreferencesKey("pengawas_supervised_mapel_id")
     private val keyPembimbingMadrasah = stringPreferencesKey("pembimbing_madrasah_filter")
     private val keyThemeMode = stringPreferencesKey("app_theme_mode")
+    private val keyAppEntryPasswordHash = stringPreferencesKey("app_entry_password_hash")
+    private val keyExitPasswordHash = stringPreferencesKey("app_exit_password_hash")
+    private val keyResetOnExitEnabled = booleanPreferencesKey("reset_on_exit_enabled")
+    private val keyOfflineModePreferred = booleanPreferencesKey("offline_mode_preferred")
+
+    data class SecurityPrefs(
+        val appEntryPasswordHash: String = "",
+        val exitPasswordHash: String = "",
+        val resetOnExitEnabled: Boolean = true,
+        val offlineModePreferred: Boolean = false,
+    )
 
     private val safePrefsFlow: Flow<Preferences> = appContext.cbtDataStore.data
         .catch { err ->
@@ -110,6 +122,38 @@ class DeviceSessionStore(context: Context) {
         runCatching {
             appContext.cbtDataStore.edit {
                 it[keyPembimbingMadrasah] = madrasah.trim()
+            }
+        }
+    }
+
+    suspend fun getSecurityPrefs(): SecurityPrefs {
+        val prefs = safePrefsFlow.first()
+        return SecurityPrefs(
+            appEntryPasswordHash = prefs[keyAppEntryPasswordHash].orEmpty(),
+            exitPasswordHash = prefs[keyExitPasswordHash].orEmpty(),
+            resetOnExitEnabled = prefs[keyResetOnExitEnabled] ?: true,
+            offlineModePreferred = prefs[keyOfflineModePreferred] ?: false,
+        )
+    }
+
+    suspend fun saveSecurityPrefs(
+        appEntryPasswordHash: String,
+        exitPasswordHash: String,
+        resetOnExitEnabled: Boolean,
+    ) {
+        runCatching {
+            appContext.cbtDataStore.edit {
+                it[keyAppEntryPasswordHash] = appEntryPasswordHash
+                it[keyExitPasswordHash] = exitPasswordHash
+                it[keyResetOnExitEnabled] = resetOnExitEnabled
+            }
+        }
+    }
+
+    suspend fun setOfflineModePreferred(offline: Boolean) {
+        runCatching {
+            appContext.cbtDataStore.edit {
+                it[keyOfflineModePreferred] = offline
             }
         }
     }

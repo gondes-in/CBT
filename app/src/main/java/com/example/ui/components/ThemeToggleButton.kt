@@ -1,6 +1,5 @@
 package com.example.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,10 +8,11 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -35,40 +35,52 @@ fun DayNightToggleButton(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
     showLabel: Boolean = true,
+    onDarkSurface: Boolean = false,
 ) {
+    val containerColor = when {
+        onDarkSurface -> Color.White.copy(alpha = 0.18f)
+        isDark -> MaterialTheme.colorScheme.surfaceVariant
+        else -> MaterialTheme.colorScheme.surface
+    }
+    val tintColor = when {
+        onDarkSurface -> if (isDark) Color(0xFFFDE68A) else Color.White
+        isDark -> Color(0xFFF3BA4F)
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val textColor = when {
+        onDarkSurface -> Color.White
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+
     Surface(
         onClick = onToggle,
-        color = if (isDark) {
-            MaterialTheme.colorScheme.surfaceVariant
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        color = containerColor,
+        shape = if (showLabel) RoundedCornerShape(999.dp) else CircleShape,
+        shadowElevation = if (onDarkSurface || isDark) 0.dp else 1.dp,
         modifier = modifier
-            .defaultMinSize(minWidth = 44.dp, minHeight = 40.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .testTag("theme_toggle_button"),
     ) {
         Row(
             modifier = Modifier.padding(
-                horizontal = if (showLabel) 12.dp else 10.dp,
-                vertical = 8.dp,
+                horizontal = if (showLabel) 14.dp else 12.dp,
+                vertical = 10.dp,
             ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         ) {
             Icon(
-                imageVector = if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                imageVector = if (isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
                 contentDescription = if (isDark) "Aktifkan Mode Siang" else "Aktifkan Mode Malam",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
+                tint = tintColor,
+                modifier = Modifier.size(20.dp),
             )
             if (showLabel) {
                 Text(
                     text = if (isDark) "Siang" else "Malam",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = textColor,
                 )
             }
         }
@@ -77,13 +89,13 @@ fun DayNightToggleButton(
 
 @Composable
 fun TsamacoLogoMark(
-    size: Dp = 40.dp,
+    size: Dp = 44.dp,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         color = Color.White,
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shape = CircleShape,
+        shadowElevation = 2.dp,
         modifier = modifier.size(size),
     ) {
         Box(

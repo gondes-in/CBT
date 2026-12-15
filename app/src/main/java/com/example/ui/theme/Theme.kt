@@ -45,19 +45,19 @@ private val CbtLightColorScheme = lightColorScheme(
 
 private val CbtDarkColorScheme = darkColorScheme(
     primary = AccentPrimaryDark,
-    onPrimary = Color(0xFF0A192F),
+    onPrimary = Color(0xFF082113),
     primaryContainer = AccentPrimaryContainerDark,
     onPrimaryContainer = AccentOnPrimaryContainerDark,
     secondary = StatusSuccessDark,
-    onSecondary = Color(0xFF022C22),
+    onSecondary = Color(0xFF082113),
     secondaryContainer = StatusSuccessContainerDark,
     onSecondaryContainer = StatusSuccessOnContainerDark,
     tertiary = StatusWarningDark,
-    onTertiary = Color(0xFF451A03),
+    onTertiary = Color(0xFF3E2D0B),
     tertiaryContainer = StatusWarningContainerDark,
     onTertiaryContainer = StatusWarningOnContainerDark,
     error = StatusErrorDark,
-    onError = Color(0xFF450A0A),
+    onError = Color(0xFF451414),
     errorContainer = StatusErrorContainerDark,
     onErrorContainer = StatusErrorOnContainerDark,
     background = DarkBackground,
@@ -71,10 +71,10 @@ private val CbtDarkColorScheme = darkColorScheme(
 )
 
 val CbtShapes = Shapes(
-    small = RoundedCornerShape(6.dp),
-    medium = RoundedCornerShape(8.dp),
-    large = RoundedCornerShape(8.dp),
-    extraLarge = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(18.dp),
+    extraLarge = RoundedCornerShape(22.dp),
 )
 
 @Composable

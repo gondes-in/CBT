@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -76,6 +77,19 @@ import com.example.data.onGoogleSignInClicked
 import com.example.data.performSignOut
 import com.example.ui.components.DayNightToggleButton
 import com.example.ui.components.TsamacoLogoMark
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import com.example.ui.theme.HeaderGradientEndDark
+import com.example.ui.theme.HeaderGradientEndLight
+import com.example.ui.theme.HeaderGradientMidDark
+import com.example.ui.theme.HeaderGradientMidLight
+import com.example.ui.theme.HeaderGradientStartDark
+import com.example.ui.theme.HeaderGradientStartLight
+import com.example.ui.theme.MadrasahBrassDark
+import com.example.ui.theme.MadrasahBrassLight
 import com.example.ui.viewmodel.CbtUiState
 
 @Composable
@@ -146,11 +160,18 @@ fun TeacherAuthScreen(
     val allMapels = remember { DAFTAR_MAPEL + MAPEL_FORM_OPTION }
     val selectedMapel = allMapels.firstOrNull { it.id == uiState.supervisedMapelId } ?: DAFTAR_MAPEL.first()
 
+    val headerBrush = remember(isDarkTheme) {
+        if (isDarkTheme) {
+            Brush.linearGradient(listOf(HeaderGradientStartDark, HeaderGradientMidDark, HeaderGradientEndDark))
+        } else {
+            Brush.linearGradient(listOf(HeaderGradientStartLight, HeaderGradientMidLight, HeaderGradientEndLight))
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -159,59 +180,74 @@ fun TeacherAuthScreen(
                 .widthIn(max = 560.dp)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+            // Clean Modern Light Header (unified with LobbyScreen)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    IconButton(
+                    Surface(
                         onClick = onBackToStudentLobby,
-                        modifier = Modifier.testTag("back_to_student_lobby_button"),
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = CircleShape,
+                        shadowElevation = if (isDarkTheme) 0.dp else 1.dp,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("back_to_student_lobby_button"),
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali ke beranda siswa")
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Kembali ke beranda siswa",
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
                     }
-                    Text(
-                        text = "Kembali ke Portal Siswa",
-                        style = MaterialTheme.typography.titleSmall,
+                    DayNightToggleButton(
+                        isDark = isDarkTheme,
+                        onToggle = onToggleTheme,
+                        showLabel = false,
+                        onDarkSurface = false,
                     )
                 }
-                DayNightToggleButton(isDark = isDarkTheme, onToggle = onToggleTheme)
-            }
 
-            // Header Card with MTs Logo
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
                 Row(
-                    modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    TsamacoLogoMark(size = 56.dp)
+                    TsamacoLogoMark(size = 50.dp)
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "Portal Masuk Staf CBT TSAMACO",
-                            style = MaterialTheme.typography.titleMedium,
+                            text = "Portal Staf",
+                            style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground,
                         )
                         Text(
-                            text = "Pilih peran Anda: Pengawas, Pembimbing Madrasah, atau Admin Utama.",
+                            text = "Masuk sebagai Pengawas, Pembimbing, atau Admin.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
             }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
 
             // Three-Tier Staff Role Switcher
             Row(
@@ -898,6 +934,7 @@ fun TeacherAuthScreen(
                     }
                 }
             }
+            }
         }
     }
 }
@@ -922,7 +959,7 @@ private fun StaffRoleTabButton(
             if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
         ),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(12.dp),
         modifier = modifier
             .height(50.dp)
             .testTag(tag),
@@ -942,7 +979,7 @@ private fun StaffRoleTabButton(
 private fun AuthErrorBox(message: String) {
     Surface(
         color = MaterialTheme.colorScheme.errorContainer,
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(12.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
         modifier = Modifier.fillMaxWidth(),
     ) {

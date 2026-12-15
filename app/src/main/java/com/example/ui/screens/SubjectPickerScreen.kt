@@ -9,30 +9,39 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Inbox
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -49,8 +58,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.FOLDER_SUGGESTIONS
 import com.example.data.MAPEL_FORM_OPTION
@@ -61,7 +76,14 @@ import com.example.data.resolveExamFolderName
 import com.example.data.validateAndCleanExamLink
 import com.example.ui.components.DayNightToggleButton
 import com.example.ui.components.StudentLinkInputCard
-import com.example.ui.components.TsamacoLogoMark
+import com.example.ui.theme.HeaderGradientEndDark
+import com.example.ui.theme.HeaderGradientEndLight
+import com.example.ui.theme.HeaderGradientMidDark
+import com.example.ui.theme.HeaderGradientMidLight
+import com.example.ui.theme.HeaderGradientStartDark
+import com.example.ui.theme.HeaderGradientStartLight
+import com.example.ui.theme.MadrasahBrassDark
+import com.example.ui.theme.MadrasahBrassLight
 import com.example.ui.viewmodel.CbtUiState
 import kotlinx.coroutines.launch
 
@@ -84,7 +106,7 @@ fun SubjectPickerScreen(
     val snackbarHostState = remember { SnackbarHostState() }
 
     BackHandler(enabled = true) {
-        // Hardware back button locked after student login; use explicit Keluar button if needed
+        // Hardware back button locked after student login; use explicit Keluar button
     }
 
     LaunchedEffect(uiState.snackbarMessage) {
@@ -101,23 +123,16 @@ fun SubjectPickerScreen(
             title = { Text("Sesi Terkunci di Perangkat Lain") },
             text = { Text(uiState.deviceLockedMessage) },
             confirmButton = {
-                TextButton(onClick = onDismissDeviceLocked) {
-                    Text("Mengerti")
-                }
+                TextButton(onClick = onDismissDeviceLocked) { Text("Mengerti") }
             },
         )
     }
 
     val isLinkMode = identity.mapelId == MAPEL_FORM_OPTION.id
-
-    // Strictly filter exams to only the subject chosen before student login
     val filteredExams = remember(activeExams, identity.mapelId) {
-        activeExams.filter { exam ->
-            matchesLoginMapel(exam, identity.mapelId)
-        }
+        activeExams.filter { exam -> matchesLoginMapel(exam, identity.mapelId) }
     }
 
-    // Group filtered exams into folders (e.g. TSAMACO 2026, TSAMACO 2023, Tryout 1, LP. Ma'arif)
     val folderGroups = remember(filteredExams) {
         val grouped = filteredExams.groupBy { resolveExamFolderName(it) }
         val priorityOrder = FOLDER_SUGGESTIONS.mapIndexed { idx, name -> name.lowercase() to idx }.toMap()
@@ -137,7 +152,6 @@ fun SubjectPickerScreen(
     }
 
     val folderExpandedState = remember { mutableStateMapOf<String, Boolean>() }
-
     var pasteLinkError by remember(identity.uid) { mutableStateOf<String?>(null) }
 
     val validateAndOpenLink = {
@@ -151,201 +165,265 @@ fun SubjectPickerScreen(
         }
     }
 
+    val headerBrush = remember(isDarkTheme) {
+        if (isDarkTheme) {
+            Brush.linearGradient(listOf(HeaderGradientStartDark, HeaderGradientMidDark, HeaderGradientEndDark))
+        } else {
+            Brush.linearGradient(listOf(HeaderGradientStartLight, HeaderGradientMidLight, HeaderGradientEndLight))
+        }
+    }
+
+    val initials = remember(identity.nama) {
+        identity.nama.trim().split(Regex("\\s+"))
+            .filter { it.isNotBlank() }
+            .take(2)
+            .joinToString("") { it.take(1).uppercase() }
+            .ifBlank { "P" }
+    }
+
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
-    ) { innerPadding ->
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    ) { _ ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
                 .imePadding(),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = 680.dp)
+                    .widthIn(max = 640.dp)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .navigationBarsPadding()
+                    .padding(bottom = 24.dp),
             ) {
-                // Header Bar
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    modifier = Modifier.fillMaxWidth(),
+                // Clean Modern Light Header (unified with LobbyScreen)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = CircleShape,
+                            modifier = Modifier.size(46.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = initials,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                            }
+                        }
+                        Column {
+                            Text(
+                                text = identity.nama,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                maxLines = 1,
+                            )
+                            Text(
+                                text = identity.asalMadrasah.ifBlank { "Peserta Ujian" },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        DayNightToggleButton(
+                            isDark = isDarkTheme,
+                            onToggle = onToggleTheme,
+                            showLabel = false,
+                            onDarkSurface = false,
+                        )
+                        Surface(
+                            onClick = onLogoutToLobby,
+                            color = MaterialTheme.colorScheme.surface,
+                            shape = CircleShape,
+                            shadowElevation = if (isDarkTheme) 0.dp else 1.dp,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("student_logout_button"),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.Logout,
+                                    contentDescription = "Keluar",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    // Subject & Source Summary Card
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(18.dp),
+                        shadowElevation = 1.dp,
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
+                            modifier = Modifier.padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            TsamacoLogoMark(size = 36.dp)
-                            Column {
+                            Surface(
+                                color = if (isCloudExamsActive) {
+                                    MaterialTheme.colorScheme.secondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.size(46.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = if (isCloudExamsActive) Icons.Rounded.CloudDone else Icons.Rounded.CloudOff,
+                                        contentDescription = null,
+                                        tint = if (isCloudExamsActive) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = identity.nama,
+                                    text = identity.mapelNama,
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                 )
                                 Text(
-                                    text = "${identity.asalMadrasah.ifBlank { "-" }} • Mapel: ${identity.mapelNama}",
+                                    text = if (isCloudExamsActive) {
+                                        "Database Online aktif • ${filteredExams.size} paket tersedia"
+                                    } else {
+                                        "Bank soal lokal • ${filteredExams.size} paket tersedia"
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
+                    }
 
+                    if (uiState.isBusy) {
                         Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            DayNightToggleButton(
-                                isDark = isDarkTheme,
-                                onToggle = onToggleTheme,
-                                showLabel = false,
-                            )
-                            OutlinedButton(
-                                onClick = onLogoutToLobby,
-                                shape = RoundedCornerShape(6.dp),
-                                modifier = Modifier
-                                    .height(48.dp)
-                                    .testTag("student_logout_button"),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Logout,
-                                    contentDescription = "Keluar",
-                                    modifier = Modifier.size(16.dp),
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.size(8.dp))
+                            Text("Membuka ujian...", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+
+                    if (isLinkMode) {
+                        StudentLinkInputCard(
+                            linkValue = uiState.studentLinkUrlInput,
+                            errorMessage = pasteLinkError,
+                            enabled = !uiState.isBusy,
+                            title = "Tempel Link Soal dari Pengawas",
+                            description = "Salin tautan Google Form, Sheets, atau Docs lalu tekan Tempel untuk langsung membuka ujian terkunci.",
+                            showPrimaryAction = true,
+                            primaryActionLabel = "Buka Soal Link",
+                            onLinkChange = {
+                                onUpdateStudentLinkUrl(it)
+                                pasteLinkError = null
+                            },
+                            onPasteFeedback = { msg ->
+                                scope.launch { snackbarHostState.showSnackbar(msg) }
+                            },
+                            onPrimaryAction = { validateAndOpenLink() },
+                        )
+                    }
+
+                    if (folderGroups.isNotEmpty()) {
+                        Text(
+                            text = if (isLinkMode) "Paket Tautan Tersedia" else "Folder Soal ${identity.mapelNama}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(start = 4.dp),
+                        )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            folderGroups.forEach { (folderName, examsInFolder) ->
+                                val isExpanded = folderExpandedState[folderName] ?: true
+                                FolderGroupCard(
+                                    folderName = folderName,
+                                    exams = examsInFolder,
+                                    isExpanded = isExpanded,
+                                    isBusy = uiState.isBusy,
+                                    onToggleExpand = { folderExpandedState[folderName] = !isExpanded },
+                                    onSelectExam = onSelectExam,
                                 )
-                                Spacer(Modifier.size(4.dp))
-                                Text("Keluar", style = MaterialTheme.typography.labelMedium)
                             }
                         }
-                    }
-                }
-
-                if (uiState.isBusy) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.size(8.dp))
-                        Text("Membuka ujian...", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-
-                // Selected Subject Scope & Database Source Banner
-                Surface(
-                    color = if (isCloudExamsActive) {
-                        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-                    },
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(
-                        1.dp,
-                        if (isCloudExamsActive) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outline,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = "Paket Soal Mapel: ${identity.mapelNama}",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = if (isCloudExamsActive) {
-                                "Sumber Soal: Database Online (Cloud Firestore) — hanya menampilkan folder & paket soal untuk mapel yang Anda pilih."
-                            } else {
-                                "Sumber Soal: Menunggu sinkronisasi dari Database Online (menampilkan paket lokal mapel ${identity.mapelNama})."
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (isCloudExamsActive) {
-                                MaterialTheme.colorScheme.onSecondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
-                    }
-                }
-
-                // Direct Student Copy-Paste Link Card when "Lainnya / Soal Link" is selected
-                if (isLinkMode) {
-                    StudentLinkInputCard(
-                        linkValue = uiState.studentLinkUrlInput,
-                        errorMessage = pasteLinkError,
-                        enabled = !uiState.isBusy,
-                        title = "Tempel Link Soal dari Pengawas",
-                        description = "Salin tautan Google Form, Google Sheets, atau Google Docs dari Pengawas (boleh seluruh pesan chat), lalu tekan Tempel untuk langsung membuka ujian.",
-                        showPrimaryAction = true,
-                        primaryActionLabel = "Buka Soal Link",
-                        onLinkChange = {
-                            onUpdateStudentLinkUrl(it)
-                            pasteLinkError = null
-                        },
-                        onPasteFeedback = { msg ->
-                            scope.launch { snackbarHostState.showSnackbar(msg) }
-                        },
-                        onPrimaryAction = { validateAndOpenLink() },
-                    )
-                }
-
-                // Folder Groups for the Selected Mapel
-                if (folderGroups.isNotEmpty()) {
-                    SectionTitle(
-                        if (isLinkMode) "Paket Tautan Tersedia dari Pengawas"
-                        else "Folder Soal ${identity.mapelNama}"
-                    )
-
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        folderGroups.forEach { (folderName, examsInFolder) ->
-                            val isExpanded = folderExpandedState[folderName] ?: true
-                            FolderGroupCard(
-                                folderName = folderName,
-                                exams = examsInFolder,
-                                isExpanded = isExpanded,
-                                isBusy = uiState.isBusy,
-                                onToggleExpand = {
-                                    folderExpandedState[folderName] = !isExpanded
-                                },
-                                onSelectExam = onSelectExam,
-                            )
-                        }
-                    }
-                } else if (!isLinkMode) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                    } else if (!isLinkMode) {
+                        // Friendly Empty State Card
+                        Surface(
+                            color = MaterialTheme.colorScheme.surface,
+                            shape = RoundedCornerShape(20.dp),
+                            shadowElevation = 1.dp,
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(
-                                text = "Belum Ada Paket Soal Aktif untuk ${identity.mapelNama}",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                text = "Pengawas atau Admin belum membuka akses ujian untuk mapel ${identity.mapelNama}, atau paket soal masih kosong. Tunggu arahan Pengawas lalu coba muat ulang.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            Column(
+                                modifier = Modifier.padding(28.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    shape = CircleShape,
+                                    modifier = Modifier.size(64.dp),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Inbox,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(32.dp),
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = "Belum Ada Paket Soal Aktif",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                )
+                                Text(
+                                    text = "Pengawas atau Admin belum membuka akses ujian untuk ${identity.mapelNama}. Tunggu arahan Pengawas.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
                         }
                     }
                 }
@@ -365,8 +443,8 @@ private fun FolderGroupCard(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shape = RoundedCornerShape(20.dp),
+        shadowElevation = 1.dp,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("folder_group_${folderName.lowercase().replace(" ", "_")}"),
@@ -374,7 +452,7 @@ private fun FolderGroupCard(
         Column(modifier = Modifier.fillMaxWidth()) {
             Surface(
                 onClick = onToggleExpand,
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("folder_toggle_${folderName.lowercase().replace(" ", "_")}"),
@@ -382,21 +460,29 @@ private fun FolderGroupCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.weight(1f),
                     ) {
-                        Icon(
-                            imageVector = if (isExpanded) Icons.Default.FolderOpen else Icons.Default.Folder,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp),
-                        )
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = if (isExpanded) Icons.Rounded.FolderOpen else Icons.Rounded.Folder,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        }
                         Column {
                             Text(
                                 text = folderName,
@@ -411,7 +497,7 @@ private fun FolderGroupCard(
                         }
                     }
                     Icon(
-                        imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                         contentDescription = if (isExpanded) "Tutup folder" else "Buka folder",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -420,8 +506,8 @@ private fun FolderGroupCard(
 
             AnimatedVisibility(visible = isExpanded) {
                 Column(
-                    modifier = Modifier.padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     exams.forEach { exam ->
                         val hasExternalLink = exam.formUrl.isNotBlank()
@@ -430,15 +516,15 @@ private fun FolderGroupCard(
                             title = exam.judul.ifBlank { exam.mapel },
                             subtitle = when {
                                 exam.jumlahSoal > 0L ->
-                                    "${exam.jumlahSoal} soal • ${exam.durasi} menit • Skema ${exam.skema.uppercase()}"
+                                    "${exam.jumlahSoal} soal • ${exam.durasi} menit • ${exam.skema.uppercase()}"
                                 hasExternalLink ->
-                                    "Tautan Soal • ${exam.durasi} menit (Terkunci di Aplikasi)"
+                                    "Tautan Soal • ${exam.durasi} menit"
                                 else ->
-                                    "Menunggu pengawas mengisi soal"
+                                    "Menunggu soal dari Pengawas"
                             },
-                            isYourMapel = true,
+                            isLink = hasExternalLink && exam.jumlahSoal == 0L,
                             isEnabled = isAvailable && !isBusy,
-                            badgeText = if (!isAvailable) "Belum tersedia" else null,
+                            badgeText = if (!isAvailable) "Belum siap" else "Siap",
                             onClick = { onSelectExam(exam) },
                         )
                     }
@@ -449,45 +535,30 @@ private fun FolderGroupCard(
 }
 
 @Composable
-private fun SectionTitle(title: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-    }
-}
-
-@Composable
 private fun SubjectExamRow(
     title: String,
     subtitle: String,
-    isYourMapel: Boolean,
+    isLink: Boolean,
     isEnabled: Boolean,
-    badgeText: String?,
+    badgeText: String,
     onClick: () -> Unit,
 ) {
-    val borderColor = if (isYourMapel && isEnabled) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.outline
-    }
-
     Surface(
         onClick = onClick,
         enabled = isEnabled,
         color = if (isEnabled) {
             MaterialTheme.colorScheme.surface
         } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
         },
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(if (isYourMapel && isEnabled) 1.5.dp else 1.dp, borderColor),
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(
+            if (isEnabled) 1.25.dp else 1.dp,
+            if (isEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
+        ),
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 64.dp)
             .testTag("subject_row_${title.lowercase().replace(" ", "_")}"),
     ) {
         Row(
@@ -495,11 +566,25 @@ private fun SubjectExamRow(
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Surface(
+                color = if (isEnabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.size(38.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = if (isLink) Icons.Rounded.Link else Icons.Rounded.Quiz,
+                        contentDescription = null,
+                        tint = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -509,27 +594,20 @@ private fun SubjectExamRow(
                         text = title,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (isEnabled) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
+                        color = if (isEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
-                    if (badgeText != null) {
-                        Box(
-                            modifier = Modifier
-                                .background(
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
-                                    shape = RoundedCornerShape(4.dp),
-                                )
-                                .padding(horizontal = 6.dp, vertical = 2.dp),
-                        ) {
-                            Text(
-                                text = badgeText,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                    Surface(
+                        color = if (isEnabled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(999.dp),
+                    ) {
+                        Text(
+                            text = badgeText,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isEnabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
                     }
                 }
                 Text(
@@ -538,17 +616,10 @@ private fun SubjectExamRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-
-            Spacer(Modifier.size(10.dp))
-
             Icon(
-                imageVector = if (isEnabled) Icons.Default.ChevronRight else Icons.Default.Lock,
+                imageVector = if (isEnabled) Icons.Rounded.ChevronRight else Icons.Rounded.Lock,
                 contentDescription = if (isEnabled) "Buka ujian" else "Belum tersedia",
-                tint = if (isEnabled) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
+                tint = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

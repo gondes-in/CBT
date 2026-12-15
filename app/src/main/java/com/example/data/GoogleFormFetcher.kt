@@ -6,12 +6,14 @@ import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
 import java.net.URLEncoder
 import java.util.UUID
+import java.util.zip.ZipInputStream
 
 data class GoogleFormTextEntryMeta(
     val entryId: Long,
@@ -48,17 +50,32 @@ object GoogleFormFetcher {
             }
             val normalizedUrl = normalizeGoogleFormEditUrl(rawNormalized, uri)
 
-            // 1. Google Sheets link
+            // 1. Google Drive folder guard & file download support
+            if (isGoogleDriveFolderUrl(normalizedUrl)) {
+                throw IllegalArgumentException(
+                    "Tautan berupa folder Google Drive. Salin tautan langsung ke file soal (.docx, .xlsx, .csv, .txt, atau .json)."
+                )
+            }
+            val driveDownloadUrl = resolveGoogleDriveDownloadUrl(normalizedUrl)
+            if (driveDownloadUrl != null) {
+                val fetched = fetchGoogleDriveResource(driveDownloadUrl)
+                if (looksLikeSignInResponse(fetched.finalUrl, fetched.bytes)) {
+                    return@runCatching signInRequiredResult(fetched.finalUrl, "Google Drive")
+                }
+                return@runCatching parseFetchedResource(fetched, "Google Drive")
+            }
+
+            // 2. Google Sheets link
             val sheetExportUrl = resolveGoogleSheetExportUrl(normalizedUrl)
             if (sheetExportUrl != null) {
-                val (finalUrl, bytes) = httpGetBytesFollowingRedirects(sheetExportUrl)
-                if (looksLikeSignInResponse(finalUrl, bytes)) {
-                    return@runCatching signInRequiredResult(finalUrl, "Google Sheets")
+                val fetched = httpGetResourceFollowingRedirects(sheetExportUrl)
+                if (looksLikeSignInResponse(fetched.finalUrl, fetched.bytes)) {
+                    return@runCatching signInRequiredResult(fetched.finalUrl, "Google Sheets")
                 }
-                val bundle = if (isZipBytes(bytes)) {
-                    ExamImporter.parseXlsxBytes(bytes, "Google Sheets")
+                val bundle = if (isZipBytes(fetched.bytes)) {
+                    ExamImporter.parseXlsxBytes(fetched.bytes, "Google Sheets")
                 } else {
-                    val text = bytes.toString(Charsets.UTF_8)
+                    val text = fetched.bytes.toString(Charsets.UTF_8)
                     if (looksLikeHtmlPage(text)) {
                         throw IllegalArgumentException(
                             "Google Sheets belum dibuka untuk publik. Ubah akses berbagi menjadi 'Siapa saja yang memiliki link dapat melihat'."
@@ -66,32 +83,32 @@ object GoogleFormFetcher {
                     }
                     ExamImporter.parseCsvText(text, "Google Sheets")
                 }
-                return@runCatching bundleToParsedExam(bundle, finalUrl)
+                return@runCatching bundleToParsedExam(bundle, fetched.finalUrl)
             }
 
-            // 2. Google Docs link
+            // 3. Google Docs link
             val docExportUrls = resolveGoogleDocExportUrls(normalizedUrl)
             if (docExportUrls.isNotEmpty()) {
                 var lastErr: Throwable? = null
                 for (exportUrl in docExportUrls) {
-                    val fetched = runCatching { httpGetBytesFollowingRedirects(exportUrl) }
-                    if (fetched.isFailure) {
-                        lastErr = fetched.exceptionOrNull()
+                    val fetchedRes = runCatching { httpGetResourceFollowingRedirects(exportUrl) }
+                    if (fetchedRes.isFailure) {
+                        lastErr = fetchedRes.exceptionOrNull()
                         continue
                     }
-                    val (finalUrl, bytes) = fetched.getOrThrow()
-                    if (looksLikeSignInResponse(finalUrl, bytes)) {
-                        return@runCatching signInRequiredResult(finalUrl, "Google Docs")
+                    val fetched = fetchedRes.getOrThrow()
+                    if (looksLikeSignInResponse(fetched.finalUrl, fetched.bytes)) {
+                        return@runCatching signInRequiredResult(fetched.finalUrl, "Google Docs")
                     }
                     val parsedBundle = runCatching {
-                        if (isZipBytes(bytes)) {
-                            ExamImporter.parseDocxBytes(bytes, "Google Docs")
+                        if (isZipBytes(fetched.bytes)) {
+                            ExamImporter.parseDocxBytes(fetched.bytes, "Google Docs")
                         } else {
-                            parseGoogleDocTextOrHtmlToBundle(bytes.toString(Charsets.UTF_8), finalUrl)
+                            parseGoogleDocTextOrHtmlToBundle(fetched.bytes.toString(Charsets.UTF_8), fetched.finalUrl)
                         }
                     }
                     if (parsedBundle.isSuccess) {
-                        return@runCatching bundleToParsedExam(parsedBundle.getOrThrow(), finalUrl)
+                        return@runCatching bundleToParsedExam(parsedBundle.getOrThrow(), fetched.finalUrl)
                     }
                     lastErr = parsedBundle.exceptionOrNull()
                 }
@@ -100,32 +117,50 @@ object GoogleFormFetcher {
                 ))
             }
 
-            // 3. Direct .xlsx / .docx / .csv URLs
+            // 4. Direct .xlsx / .docx / .csv / .txt / .json URLs
             val lowerPath = uri.path?.lowercase().orEmpty()
-            if (lowerPath.endsWith(".xlsx") || lowerPath.endsWith(".docx") || lowerPath.endsWith(".csv")) {
-                val (finalUrl, bytes) = httpGetBytesFollowingRedirects(normalizedUrl)
-                if (looksLikeSignInResponse(finalUrl, bytes)) {
-                    return@runCatching signInRequiredResult(finalUrl)
+            if (lowerPath.endsWith(".xlsx") || lowerPath.endsWith(".docx") ||
+                lowerPath.endsWith(".csv") || lowerPath.endsWith(".txt") || lowerPath.endsWith(".json")
+            ) {
+                val fetched = httpGetResourceFollowingRedirects(normalizedUrl)
+                if (looksLikeSignInResponse(fetched.finalUrl, fetched.bytes)) {
+                    return@runCatching signInRequiredResult(fetched.finalUrl)
                 }
-                val bundle = when {
-                    lowerPath.endsWith(".xlsx") -> ExamImporter.parseXlsxBytes(bytes, "Tautan Excel")
-                    lowerPath.endsWith(".docx") -> ExamImporter.parseDocxBytes(bytes, "Tautan Word")
-                    else -> ExamImporter.parseCsvText(bytes.toString(Charsets.UTF_8), "Tautan CSV")
-                }
-                return@runCatching bundleToParsedExam(bundle, finalUrl)
+                return@runCatching parseFetchedResource(fetched, "Tautan Soal")
             }
 
-            // 4. Google Forms HTML or JSON exam link
-            val (finalUrl, bytes) = httpGetBytesFollowingRedirects(normalizedUrl)
-            if (looksLikeSignInResponse(finalUrl, bytes)) {
-                return@runCatching signInRequiredResult(finalUrl)
+            // 5. Google Forms (including forms.gle redirects), Drive redirects, or extensionless JSON/CSV/TXT/DOCX/XLSX links
+            val fetched = httpGetResourceFollowingRedirects(normalizedUrl)
+            if (looksLikeSignInResponse(fetched.finalUrl, fetched.bytes)) {
+                return@runCatching signInRequiredResult(fetched.finalUrl)
             }
-            val body = bytes.toString(Charsets.UTF_8)
-            parseFormOrJsonResponse(
-                body = body,
-                resolvedUrl = finalUrl,
-                imageDownloader = ::downloadAndEncodeImageDataUri,
-            )
+            // If a short link redirected into Google Drive / Sheets / Docs, handle it seamlessly
+            val redirectedDrive = resolveGoogleDriveDownloadUrl(fetched.finalUrl)
+            if (redirectedDrive != null && !fetched.finalUrl.contains("export=download", ignoreCase = true)) {
+                val driveFetched = fetchGoogleDriveResource(redirectedDrive)
+                if (looksLikeSignInResponse(driveFetched.finalUrl, driveFetched.bytes)) {
+                    return@runCatching signInRequiredResult(driveFetched.finalUrl, "Google Drive")
+                }
+                return@runCatching parseFetchedResource(driveFetched, "Google Drive")
+            }
+            val redirectedSheet = resolveGoogleSheetExportUrl(fetched.finalUrl)
+            if (redirectedSheet != null) {
+                val sheetFetched = httpGetResourceFollowingRedirects(redirectedSheet)
+                if (looksLikeSignInResponse(sheetFetched.finalUrl, sheetFetched.bytes)) {
+                    return@runCatching signInRequiredResult(sheetFetched.finalUrl, "Google Sheets")
+                }
+                return@runCatching parseFetchedResource(sheetFetched, "Google Sheets")
+            }
+            val redirectedDocs = resolveGoogleDocExportUrls(fetched.finalUrl)
+            if (redirectedDocs.isNotEmpty()) {
+                val docFetched = httpGetResourceFollowingRedirects(redirectedDocs.first())
+                if (looksLikeSignInResponse(docFetched.finalUrl, docFetched.bytes)) {
+                    return@runCatching signInRequiredResult(docFetched.finalUrl, "Google Docs")
+                }
+                return@runCatching parseFetchedResource(docFetched, "Google Docs")
+            }
+
+            parseFetchedResource(fetched, "Tautan Soal")
         }
     }
 
@@ -177,6 +212,182 @@ object GoogleFormFetcher {
             requiresSignIn = false,
             warnings = bundle.globalWarnings,
         )
+    }
+
+    internal data class FetchedResource(
+        val finalUrl: String,
+        val bytes: ByteArray,
+        val contentType: String = "",
+        val fileName: String = "",
+    )
+
+    internal fun isGoogleDriveFolderUrl(rawUrl: String): Boolean {
+        val uri = runCatching { URI(rawUrl) }.getOrNull() ?: return false
+        val host = uri.host?.lowercase().orEmpty()
+        val path = uri.path?.lowercase().orEmpty()
+        return host.contains("drive.google.com") && path.contains("/drive/folders/")
+    }
+
+    internal fun resolveGoogleDriveDownloadUrl(rawUrl: String): String? {
+        val uri = runCatching { URI(rawUrl) }.getOrNull() ?: return null
+        val host = uri.host?.lowercase().orEmpty()
+        if (!host.contains("drive.google.com") && !host.contains("drive.usercontent.google.com")) {
+            return null
+        }
+        val path = uri.path.orEmpty()
+        if (path.contains("/drive/folders/")) return null
+
+        val fileIdFromPath = Regex("/file/(?:u/\\d+/)?d/([^/?#]+)").find(path)?.groupValues?.getOrNull(1)
+        val fileIdFromQuery = Regex("(?:^|[?&#])id=([^&#]+)").find(rawUrl)?.groupValues?.getOrNull(1)
+        val fileId = (fileIdFromPath ?: fileIdFromQuery)?.trim().orEmpty()
+        if (fileId.isBlank() || fileId.equals("e", ignoreCase = true)) return null
+        return "https://drive.google.com/uc?export=download&id=$fileId"
+    }
+
+    private fun fetchGoogleDriveResource(downloadUrl: String): FetchedResource {
+        val initial = httpGetResourceFollowingRedirects(downloadUrl)
+        if (isZipBytes(initial.bytes)) return initial
+        val preview = initial.bytes.take(12_000).toByteArray().toString(Charsets.UTF_8)
+        if (!looksLikeHtmlPage(preview)) return initial
+        // Handle Google Drive virus-scan / large file confirmation page
+        val confirmUrl = extractDriveConfirmUrl(preview, initial.finalUrl)
+        if (!confirmUrl.isNullOrBlank()) {
+            return httpGetResourceFollowingRedirects(confirmUrl)
+        }
+        return initial
+    }
+
+    private fun extractDriveConfirmUrl(html: String, baseUrl: String): String? {
+        val actionMatch = Regex(
+            "<form[^>]*action=[\"']([^\"']*download[^\"']*)[\"'][^>]*>(.*?)</form>",
+            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+        ).find(html)
+        if (actionMatch != null) {
+            val action = decodeBasicHtmlEntities(actionMatch.groupValues[1])
+            val formBody = actionMatch.groupValues[2]
+            val params = Regex("<input[^>]*name=[\"']([^\"']+)[\"'][^>]*value=[\"']([^\"']*)[\"']", RegexOption.IGNORE_CASE)
+                .findAll(formBody)
+                .map { m ->
+                    "${URLEncoder.encode(m.groupValues[1], "UTF-8")}=${URLEncoder.encode(decodeBasicHtmlEntities(m.groupValues[2]), "UTF-8")}"
+                }
+                .joinToString("&")
+            val resolvedAction = runCatching { URI(baseUrl).resolve(action).toString() }.getOrDefault(action)
+            return if (params.isNotBlank()) {
+                val sep = if (resolvedAction.contains("?")) "&" else "?"
+                "$resolvedAction$sep$params"
+            } else {
+                resolvedAction
+            }
+        }
+        val hrefMatch = Regex(
+            "href=[\"']([^\"']*(?:confirm=|export=download)[^\"']*)[\"']",
+            RegexOption.IGNORE_CASE,
+        ).find(html)?.groupValues?.getOrNull(1)
+        return hrefMatch?.let {
+            val decoded = decodeBasicHtmlEntities(it)
+            runCatching { URI(baseUrl).resolve(decoded).toString() }.getOrDefault(decoded)
+        }
+    }
+
+    private fun parseFetchedResource(fetched: FetchedResource, sourceLabel: String): ParsedGoogleFormExam {
+        val lowerName = fetched.fileName.lowercase()
+        val lowerPath = runCatching { URI(fetched.finalUrl).path?.lowercase().orEmpty() }.getOrDefault("")
+        val lowerType = fetched.contentType.lowercase()
+
+        // 1. ZIP-based Office formats (.docx / .xlsx)
+        if (isZipBytes(fetched.bytes)) {
+            val officeType = detectZipOfficeType(fetched.bytes)
+            val bundle = when {
+                officeType == "xlsx" || lowerName.endsWith(".xlsx") || lowerPath.endsWith(".xlsx") ->
+                    ExamImporter.parseXlsxBytes(fetched.bytes, "$sourceLabel (Excel)")
+                officeType == "docx" || lowerName.endsWith(".docx") || lowerPath.endsWith(".docx") ->
+                    ExamImporter.parseDocxBytes(fetched.bytes, "$sourceLabel (Word)")
+                else -> throw IllegalArgumentException("File ZIP pada tautan bukan dokumen soal .docx atau .xlsx.")
+            }
+            return bundleToParsedExam(bundle, fetched.finalUrl)
+        }
+
+        val body = fetched.bytes.toString(Charsets.UTF_8)
+        val trimmed = body.trimStart()
+
+        // 2. JSON object or array
+        if (trimmed.startsWith("{") || trimmed.startsWith("[") ||
+            lowerName.endsWith(".json") || lowerPath.endsWith(".json") || lowerType.contains("application/json")
+        ) {
+            return parseFormOrJsonResponse(
+                body = body,
+                resolvedUrl = fetched.finalUrl,
+                imageDownloader = ::downloadAndEncodeImageDataUri,
+            )
+        }
+
+        // 3. Google Form HTML or login wall
+        if (body.contains("FB_PUBLIC_LOAD_DATA_") || looksLikeHtmlPage(trimmed)) {
+            if (body.contains("FB_PUBLIC_LOAD_DATA_")) {
+                return parseFormOrJsonResponse(
+                    body = body,
+                    resolvedUrl = fetched.finalUrl,
+                    imageDownloader = ::downloadAndEncodeImageDataUri,
+                )
+            }
+            val looksLikeSignIn = body.contains("ServiceLogin", ignoreCase = true) ||
+                body.contains("accounts.google.com", ignoreCase = true)
+            if (looksLikeSignIn) {
+                return signInRequiredResult(fetched.finalUrl, sourceLabel)
+            }
+            if (sourceLabel == "Google Drive" || sourceLabel == "Google Docs") {
+                val bundle = runCatching { parseGoogleDocTextOrHtmlToBundle(body, fetched.finalUrl) }.getOrNull()
+                if (bundle != null && bundle.questions.isNotEmpty()) {
+                    return bundleToParsedExam(bundle, fetched.finalUrl)
+                }
+                throw IllegalArgumentException(
+                    "$sourceLabel belum dibuka untuk publik atau bukan file soal yang didukung (.docx, .xlsx, .csv, .txt, .json)."
+                )
+            }
+            throw IllegalArgumentException("Halaman tautan tidak memuat struktur soal Google Form atau dokumen soal publik.")
+        }
+
+        // 4. CSV (by extension, MIME, or header sniffing)
+        if (lowerName.endsWith(".csv") || lowerPath.endsWith(".csv") || lowerType.contains("text/csv") || looksLikeCsvExam(trimmed)) {
+            val csvRes = runCatching { ExamImporter.parseCsvText(body, "$sourceLabel (CSV)") }
+            if (csvRes.isSuccess && csvRes.getOrThrow().questions.isNotEmpty()) {
+                return bundleToParsedExam(csvRes.getOrThrow(), fetched.finalUrl)
+            }
+        }
+
+        // 5. Plain text formatted questions (.txt or text/plain)
+        val txtTitle = fetched.fileName.substringBeforeLast('.').takeIf { it.isNotBlank() } ?: sourceLabel
+        val txtBundle = ExamImporter.parsePlainTextQuestions(
+            rawText = body,
+            title = txtTitle,
+            sourceLabel = fetched.finalUrl,
+        )
+        if (txtBundle.questions.isNotEmpty()) {
+            return bundleToParsedExam(txtBundle, fetched.finalUrl)
+        }
+        throw IllegalArgumentException("Isi tautan tidak mengandung format soal yang dikenali (gunakan format 1. A-D, [SOAL], CSV, JSON, atau Google Form publik).")
+    }
+
+    private fun detectZipOfficeType(bytes: ByteArray): String? {
+        return runCatching {
+            ZipInputStream(ByteArrayInputStream(bytes)).use { zis ->
+                var entry = zis.nextEntry
+                while (entry != null) {
+                    val name = entry.name.lowercase()
+                    if (name == "word/document.xml") return@use "docx"
+                    if (name == "xl/workbook.xml") return@use "xlsx"
+                    entry = zis.nextEntry
+                }
+                null
+            }
+        }.getOrNull()
+    }
+
+    private fun looksLikeCsvExam(text: String): Boolean {
+        val firstLine = text.lineSequence().firstOrNull { it.isNotBlank() }?.lowercase().orEmpty()
+        if (!firstLine.contains(",") && !firstLine.contains(";")) return false
+        return firstLine.contains("soal") || firstLine.contains("pertanyaan") ||
+            (firstLine.contains("a") && firstLine.contains("b") && firstLine.contains("c"))
     }
 
     internal fun resolveGoogleSheetExportUrl(rawUrl: String): String? {
@@ -315,6 +526,10 @@ object GoogleFormFetcher {
         val trimmed = body.trimStart()
         if (trimmed.startsWith("{")) {
             return bundleToParsedExam(ExamImporter.parseSeedJson(trimmed, resolvedUrl), resolvedUrl)
+        }
+        if (trimmed.startsWith("[")) {
+            val wrapped = "{\"ujian\":{\"judul\":\"Soal JSON\"},\"soal\":$trimmed}"
+            return bundleToParsedExam(ExamImporter.parseSeedJson(wrapped, resolvedUrl), resolvedUrl)
         }
 
         val fbJson = extractFbPublicLoadDataJson(body)
@@ -459,6 +674,123 @@ object GoogleFormFetcher {
                             )
                         )
                     }
+                }
+
+                // Linear Scale (5)
+                5 -> {
+                    val inputs = item.optJSONArray(4)
+                    val firstInput = inputs?.optJSONArray(0)
+                    val entryId = firstInput?.optLong(0, -1L) ?: -1L
+                    val rawChoices = firstInput?.optJSONArray(1) ?: continue
+                    val optionEntries = linkedMapOf<String, String>()
+                    var letterIdx = 0
+                    for (c in 0 until rawChoices.length()) {
+                        val choiceArr = rawChoices.optJSONArray(c) ?: continue
+                        val label = choiceArr.optCleanString(0)
+                        if (label.isEmpty()) continue
+                        val key = if (letterIdx < 26) ('A' + letterIdx).toString() else "O${letterIdx + 1}"
+                        optionEntries[key] = label
+                        letterIdx++
+                    }
+                    if (optionEntries.size < 2) continue
+                    val questionNo = (renderedList.size + 1).toLong()
+                    val prompt = listOfNotNull(
+                        pendingImageTag.takeIf { it.isNotBlank() },
+                        itemTitle.ifBlank { "Skala $questionNo" },
+                    ).joinToString("\n")
+                    pendingImageTag = ""
+                    renderedList.add(
+                        RenderedQuestion(
+                            no = questionNo,
+                            wacana = activeWacana,
+                            multi = false,
+                            teks = prompt,
+                            opsi = optionEntries.map { (k, teks) -> RenderedOption(key = k, teks = teks) },
+                        )
+                    )
+                    importedList.add(
+                        ImportedQuestionItem(
+                            no = questionNo,
+                            teks = prompt,
+                            wacanaText = activeWacana,
+                            opsi = optionEntries,
+                            kunci = emptyList(),
+                            warnings = listOf("Kunci kosong"),
+                        )
+                    )
+                    if (entryId > 0L) {
+                        bindingsList.add(
+                            GoogleFormQuestionBinding(
+                                questionNo = questionNo,
+                                entryId = entryId,
+                                keyToOptionLabel = optionEntries,
+                            )
+                        )
+                    }
+                }
+
+                // Multiple Choice Grid / Checkbox Grid (7)
+                7 -> {
+                    val rows = item.optJSONArray(4) ?: continue
+                    for (r in 0 until rows.length()) {
+                        val rowArr = rows.optJSONArray(r) ?: continue
+                        val entryId = rowArr.optLong(0, -1L)
+                        val rawCols = rowArr.optJSONArray(1) ?: continue
+                        val rowLabel = rowArr.optJSONArray(3)?.optCleanString(0).orEmpty()
+                        val isMultiRow = rowArr.optInt(11, 0) == 1
+                        val optionEntries = linkedMapOf<String, String>()
+                        var letterIdx = 0
+                        for (c in 0 until rawCols.length()) {
+                            val colArr = rawCols.optJSONArray(c) ?: continue
+                            val label = colArr.optCleanString(0)
+                            if (label.isEmpty()) continue
+                            val key = if (letterIdx < 26) ('A' + letterIdx).toString() else "O${letterIdx + 1}"
+                            optionEntries[key] = label
+                            letterIdx++
+                        }
+                        if (optionEntries.size < 2) continue
+                        val questionNo = (renderedList.size + 1).toLong()
+                        val prompt = buildString {
+                            if (pendingImageTag.isNotBlank()) {
+                                append(pendingImageTag)
+                                append("\n")
+                            }
+                            append(itemTitle.ifBlank { "Pertanyaan Grid" })
+                            if (rowLabel.isNotBlank()) {
+                                append(" — ")
+                                append(rowLabel)
+                            }
+                        }
+                        renderedList.add(
+                            RenderedQuestion(
+                                no = questionNo,
+                                wacana = activeWacana,
+                                multi = isMultiRow,
+                                teks = prompt,
+                                opsi = optionEntries.map { (k, teks) -> RenderedOption(key = k, teks = teks) },
+                            )
+                        )
+                        importedList.add(
+                            ImportedQuestionItem(
+                                no = questionNo,
+                                teks = prompt,
+                                wacanaText = activeWacana,
+                                opsi = optionEntries,
+                                kunci = emptyList(),
+                                warnings = listOf("Kunci kosong"),
+                            )
+                        )
+                        if (entryId > 0L) {
+                            bindingsList.add(
+                                GoogleFormQuestionBinding(
+                                    questionNo = questionNo,
+                                    entryId = entryId,
+                                    keyToOptionLabel = optionEntries,
+                                )
+                            )
+                        }
+                    }
+                    pendingImageTag = ""
                 }
 
                 // Multiple Choice (2), Dropdown (3), Checkboxes (4)
@@ -686,10 +1018,12 @@ object GoogleFormFetcher {
         val parsed = uri ?: runCatching { URI(rawUrl) }.getOrNull() ?: return rawUrl
         val host = parsed.host?.lowercase().orEmpty()
         val path = parsed.path.orEmpty()
-        if (host.contains("docs.google.com") && path.contains("/forms/") && path.endsWith("/edit")) {
-            val idx = rawUrl.indexOf("/edit")
-            if (idx >= 0) {
-                return rawUrl.substring(0, idx) + "/viewform" + rawUrl.substring(idx + 5)
+        if (host.contains("docs.google.com") && path.contains("/forms/")) {
+            val normalizedPath = Regex("/(edit|preview|prefill)$", RegexOption.IGNORE_CASE)
+                .replace(path, "/viewform")
+            if (normalizedPath != path) {
+                val query = parsed.rawQuery?.let { "?$it" }.orEmpty()
+                return "${parsed.scheme ?: "https"}://${parsed.host}$normalizedPath$query"
             }
         }
         return rawUrl
@@ -742,7 +1076,7 @@ object GoogleFormFetcher {
         }
     }
 
-    private fun httpGetBytesFollowingRedirects(initialUrl: String): Pair<String, ByteArray> {
+    private fun httpGetResourceFollowingRedirects(initialUrl: String): FetchedResource {
         var currentUrl = initialUrl
         repeat(6) {
             val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
@@ -762,8 +1096,15 @@ object GoogleFormFetcher {
                     }
                     currentUrl = URI(currentUrl).resolve(location).toString()
                 } else if (code in 200..299) {
+                    val contentType = conn.contentType.orEmpty()
+                    val fileName = extractFileNameFromDisposition(conn.getHeaderField("Content-Disposition").orEmpty())
                     val bytes = conn.inputStream.use { it.readBytes() }
-                    return currentUrl to bytes
+                    return FetchedResource(
+                        finalUrl = currentUrl,
+                        bytes = bytes,
+                        contentType = contentType,
+                        fileName = fileName,
+                    )
                 } else {
                     throw IllegalStateException("Gagal mengakses tautan soal (HTTP $code).")
                 }
@@ -772,6 +1113,16 @@ object GoogleFormFetcher {
             }
         }
         throw IllegalStateException("Terlalu banyak pengalihan tautan.")
+    }
+
+    private fun extractFileNameFromDisposition(header: String): String {
+        if (header.isBlank()) return ""
+        val utf8Match = Regex("filename\\*=UTF-8''([^;]+)", RegexOption.IGNORE_CASE).find(header)?.groupValues?.getOrNull(1)
+        if (!utf8Match.isNullOrBlank()) {
+            return runCatching { java.net.URLDecoder.decode(utf8Match, "UTF-8") }.getOrDefault(utf8Match).trim('"')
+        }
+        return Regex("filename=[\"']?([^\"';]+)[\"']?", RegexOption.IGNORE_CASE)
+            .find(header)?.groupValues?.getOrNull(1)?.trim().orEmpty()
     }
 
     private fun downloadAndEncodeImageDataUri(imageUrl: String): String? {

@@ -67,21 +67,23 @@ suspend fun playViolationAlert(context: Context) {
                 audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC)
             }.getOrNull()
 
-            // Temporarily boost Alarm and Media stream volumes so cheating alert is loud across Android 7-16
+            // Temporarily boost Alarm and Media stream volumes to 95% so cheating alert is loud across Android 7-16
             if (audioManager != null) {
                 if (prevAlarmVolume != null) {
                     runCatching {
                         val maxAlarm = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM).coerceAtLeast(1)
-                        if (prevAlarmVolume < maxAlarm) {
-                            audioManager.setStreamVolume(AudioManager.STREAM_ALARM, maxAlarm, 0)
+                        val targetAlarm = computeBoostedAlertVolume(maxAlarm, 0.95f)
+                        if (prevAlarmVolume < targetAlarm) {
+                            audioManager.setStreamVolume(AudioManager.STREAM_ALARM, targetAlarm, 0)
                         }
                     }
                 }
                 if (prevMusicVolume != null) {
                     runCatching {
                         val maxMusic = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-                        if (prevMusicVolume < maxMusic) {
-                            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, maxMusic, 0)
+                        val targetMusic = computeBoostedAlertVolume(maxMusic, 0.95f)
+                        if (prevMusicVolume < targetMusic) {
+                            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetMusic, 0)
                         }
                     }
                 }

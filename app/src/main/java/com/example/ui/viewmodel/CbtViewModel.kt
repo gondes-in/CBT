@@ -44,6 +44,8 @@ import com.example.data.validateAndCleanExamLink
 import com.example.data.validateExamKeysReadyForVerification
 import com.example.data.validateStudentMadrasah
 import com.example.data.validateStudentName
+import com.example.data.hashSecurityPasscode
+import com.example.data.verifySecurityPasscode
 import com.example.ui.theme.ThemeMode
 import com.google.firebase.auth.FirebaseUser
 import kotlin.random.Random
@@ -106,6 +108,13 @@ data class CbtUiState(
     val selectedTeacherUjianId: String = "tsamaco-ke-nu-an",
     val selectedParticipantUidForLogs: String? = null,
     val importPreviewBundle: ImportedExamBundle? = null,
+    val appEntryPasswordHash: String = "",
+    val isAppEntryUnlocked: Boolean = true,
+    val exitPasswordHash: String = "",
+    val resetOnExitEnabled: Boolean = true,
+    val offlineModePreferred: Boolean = false,
+    val securityPrefsLoaded: Boolean = false,
+    val lastExamWasEncryptedQr: Boolean = false,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -179,18 +188,21 @@ class CbtViewModel(
         .map { it.isNotEmpty() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), false)
 
-    // Merged active exams: Cloud Firestore exams with questions/formUrl take priority per ID, supplemented by LocalCbtStore
+    // Merged active exams: Offline mode forces LocalCbtStore only; Online mode prefers Cloud Firestore supplemented by LocalCbtStore
     val activeExams: StateFlow<List<UjianDoc>> = combine(
         cloudActiveExams,
         localStore.activeExamsFlow,
-    ) { cloud, local ->
+        _uiState.map { it.offlineModePreferred }.distinctUntilChanged(),
+    ) { cloud, local, offlineOnly ->
         val byId = linkedMapOf<String, UjianDoc>()
         local.forEach { byId[it.id] = it }
-        cloud.forEach { c ->
-            val existing = byId[c.id]
-            val cReady = c.jumlahSoal > 0L || c.formUrl.isNotBlank()
-            if (existing == null || cReady) {
-                byId[c.id] = c
+        if (!offlineOnly) {
+            cloud.forEach { c ->
+                val existing = byId[c.id]
+                val cReady = c.jumlahSoal > 0L || c.formUrl.isNotBlank()
+                if (existing == null || cReady) {
+                    byId[c.id] = c
+                }
             }
         }
         byId.values.toList()
@@ -408,6 +420,7 @@ class CbtViewModel(
                 (DAFTAR_MAPEL + MAPEL_FORM_OPTION)
                     .firstOrNull { it.id == savedSupMapel }?.id ?: "ke-nu-an"
             }
+            val secPrefs = sessionStore.getSecurityPrefs()
             _uiState.update {
                 it.copy(
                     deviceId = devId,
@@ -416,6 +429,12 @@ class CbtViewModel(
                     selectedMapelLoginId = validMapelId,
                     supervisedMapelId = validSupId,
                     pembimbingMadrasahFilter = savedPembimbingMadrasah,
+                    appEntryPasswordHash = secPrefs.appEntryPasswordHash,
+                    isAppEntryUnlocked = secPrefs.appEntryPasswordHash.isBlank(),
+                    exitPasswordHash = secPrefs.exitPasswordHash,
+                    resetOnExitEnabled = secPrefs.resetOnExitEnabled,
+                    offlineModePreferred = secPrefs.offlineModePreferred,
+                    securityPrefsLoaded = true,
                 )
             }
         }
@@ -437,8 +456,149 @@ class CbtViewModel(
     }
 
     fun verifyEmergencyPinCode(pinInput: String, customPinHash: String = ""): Boolean {
+        val globalExitHash = _uiState.value.exitPasswordHash
         return matchesConfiguredSecret(pinInput, BuildConfig.EMERGENCY_CODE_SHA256) ||
-            matchesConfiguredSecret(pinInput, customPinHash)
+            matchesConfiguredSecret(pinInput, customPinHash) ||
+            (globalExitHash.isNotBlank() && verifySecurityPasscode(pinInput, globalExitHash, "exit_app"))
+    }
+
+    fun verifyAppEntryPassword(input: String): Boolean {
+        val savedHash = _uiState.value.appEntryPasswordHash
+        val ok = verifySecurityPasscode(input, savedHash, "entry_app") ||
+            matchesConfiguredSecret(input, BuildConfig.ADMIN_CODE_SHA256)
+        if (ok) {
+            _uiState.update { it.copy(isAppEntryUnlocked = true) }
+        }
+        return ok
+    }
+
+    fun setOfflineModePreferred(offline: Boolean) {
+        _uiState.update {
+            it.copy(
+                offlineModePreferred = offline,
+                snackbarMessage = if (offline) {
+                    "Mode Ujian OFFLINE aktif (menggunakan bank soal lokal perangkat)."
+                } else {
+                    "Mode Ujian ONLINE aktif (sinkron Cloud Firestore + lokal)."
+                },
+            )
+        }
+        viewModelScope.launch {
+            sessionStore.setOfflineModePreferred(offline)
+        }
+    }
+
+    fun updateAppSecuritySettings(
+        appEntryPasswordPlain: String?,
+        clearEntryPassword: Boolean,
+        exitPasswordPlain: String?,
+        clearExitPassword: Boolean,
+        resetOnExit: Boolean,
+    ) {
+        val current = _uiState.value
+        val nextEntryHash = when {
+            clearEntryPassword -> ""
+            !appEntryPasswordPlain.isNullOrBlank() -> hashSecurityPasscode(appEntryPasswordPlain, "entry_app")
+            else -> current.appEntryPasswordHash
+        }
+        val nextExitHash = when {
+            clearExitPassword -> ""
+            !exitPasswordPlain.isNullOrBlank() -> hashSecurityPasscode(exitPasswordPlain, "exit_app")
+            else -> current.exitPasswordHash
+        }
+        _uiState.update {
+            it.copy(
+                appEntryPasswordHash = nextEntryHash,
+                exitPasswordHash = nextExitHash,
+                resetOnExitEnabled = resetOnExit,
+                snackbarMessage = "Pengaturan keamanan aplikasi tersimpan.",
+            )
+        }
+        viewModelScope.launch {
+            sessionStore.saveSecurityPrefs(
+                appEntryPasswordHash = nextEntryHash,
+                exitPasswordHash = nextExitHash,
+                resetOnExitEnabled = resetOnExit,
+            )
+        }
+    }
+
+    fun resetSessionAndReturnToLogin(message: String? = null) {
+        stopExamLoops()
+        _uiState.update {
+            it.copy(
+                portalMode = PortalMode.LOBBY,
+                studentIdentity = null,
+                selectedExam = null,
+                examSession = null,
+                currentQuestionIndex = 0,
+                jawaban = emptyMap(),
+                ragu = emptyMap(),
+                warningDialogMessage = null,
+                snackbarMessage = message,
+            )
+        }
+    }
+
+    fun openExamFromDecodedQr(url: String, wasEncrypted: Boolean) {
+        val validation = validateAndCleanExamLink(url)
+        if (!validation.isValid) {
+            showMessage(validation.errorMessage ?: "QR tidak berisi tautan ujian yang valid.")
+            return
+        }
+        val st = _uiState.value
+        val nameErr = validateStudentName(st.studentNameInput)
+        if (nameErr != null) {
+            showMessage(nameErr)
+            return
+        }
+        val madrasahErr = validateStudentMadrasah(st.studentMadrasahInput)
+        if (madrasahErr != null) {
+            showMessage(madrasahErr)
+            return
+        }
+        val cleanName = st.studentNameInput.trim().replace(Regex("\\s+"), " ")
+        val cleanMadrasah = st.studentMadrasahInput.trim().replace(Regex("\\s+"), " ")
+        val uid = deriveStudentUid(MAPEL_FORM_OPTION.id, cleanName, cleanMadrasah)
+        val identity = StudentIdentity(
+            uid = uid,
+            nama = cleanName,
+            asalMadrasah = cleanMadrasah,
+            mapelId = MAPEL_FORM_OPTION.id,
+            mapelNama = MAPEL_FORM_OPTION.nama,
+        )
+        viewModelScope.launch {
+            sessionStore.saveLastIdentity(cleanName, cleanMadrasah, MAPEL_FORM_OPTION.id)
+        }
+        val normalized = validation.normalizedUrl
+        val linkExam = UjianDoc(
+            id = "qr-${sha256Hex(normalized).take(10)}",
+            judul = if (wasEncrypted) "Ujian QR Terenkripsi" else "Ujian QR Code",
+            mapel = "Ujian QR",
+            mapelId = MAPEL_FORM_OPTION.id,
+            bidang = "form",
+            sumber = "form",
+            folder = "QR Ujian",
+            durasi = 90L,
+            jumlahSoal = 0L,
+            skema = "persen",
+            acakSoal = true,
+            acakOpsi = true,
+            aktif = true,
+            antiCurang = true,
+            batas = 3L,
+            tampilNilai = true,
+            kunciTerverifikasi = true,
+            formUrl = normalized,
+        )
+        _uiState.update {
+            it.copy(
+                studentIdentity = identity,
+                studentLinkUrlInput = "", // Keep decoded URL hidden from student input box
+                lastExamWasEncryptedQr = wasEncrypted,
+            )
+        }
+        selectSubjectExam(linkExam)
     }
 
     fun toggleDayNight(currentlyDark: Boolean) {
@@ -688,17 +848,23 @@ class CbtViewModel(
                                 )
                             } else if (parsed.requiresSignIn) {
                                 finalSession = rawSession.copy(isWebViewFormMode = true)
-                                linkInfoNotice = "Tautan soal mewajibkan login Google, dibuka dalam mode tampilan terkunci."
+                                linkInfoNotice = "${parsed.title.ifBlank { "Tautan soal" }} mewajibkan login Google, dibuka dalam tampilan terkunci."
                             } else if (parsed.warnings.isNotEmpty()) {
                                 finalSession = rawSession.copy(isWebViewFormMode = true)
-                                linkInfoNotice = "Soal dari tautan dibuka dalam mode tampilan langsung."
+                                linkInfoNotice = "${parsed.warnings.first()} Dibuka dalam tampilan terkunci."
                             } else {
                                 finalSession = rawSession.copy(isWebViewFormMode = true)
+                                linkInfoNotice = "Format soal belum bisa dibaca native, dibuka dalam tampilan terkunci."
                             }
                         }.onFailure { err ->
                             Log.w("CbtViewModel", "Gagal menarik soal dari link, fallback WebView terkunci: ${err.message}")
                             finalSession = rawSession.copy(isWebViewFormMode = true)
-                            linkInfoNotice = "Menampilkan tautan soal langsung (tampilan terkunci)."
+                            val reason = err.message?.takeIf { it.isNotBlank() && it.length <= 140 }
+                            linkInfoNotice = if (reason != null) {
+                                "$reason Dibuka dalam tampilan terkunci."
+                            } else {
+                                "Menampilkan tautan soal langsung (tampilan terkunci)."
+                            }
                         }
                     } else if (!rawSession.finished && rawSession.formUrl.isNotBlank() && rawSession.questions.isEmpty()) {
                         finalSession = rawSession.copy(isWebViewFormMode = true)
