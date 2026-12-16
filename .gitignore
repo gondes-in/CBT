@@ -1,5 +1,6 @@
 # AI Studio chat, artifacts, and temporary files
 /.aistudio/
+/public/assets/aistudio/
 /.build-outputs/
 /build-apks/
 
