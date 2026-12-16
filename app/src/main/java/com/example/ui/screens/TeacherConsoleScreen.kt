@@ -183,6 +183,7 @@ fun TeacherConsoleScreen(
     madrasahRecapRows: List<MadrasahRecapRow>,
     itemAnalysisRows: List<ItemAnalysisRow>,
     pengawasRows: List<PengawasMonitorRow> = emptyList(),
+    participantViolationLogsMap: Map<String, List<PelanggaranLog>> = emptyMap(),
     selectedViolations: List<PelanggaranLog>,
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
@@ -1001,7 +1002,7 @@ fun TeacherConsoleScreen(
             exam = selectedExam,
             questions = questions,
             keysMap = keysMap,
-            logs = selectedViolations,
+            logs = selectedViolations.ifEmpty { participantViolationLogsMap[activeParticipantAction.uid].orEmpty() },
             canResetParticipant = isAdmin,
             canManageParticipant = isAdmin || isPengawas,
             canViewAnswerDetail = isAdmin,
@@ -1641,6 +1642,7 @@ fun TeacherConsoleScreen(
                     ConsoleTab.PANTAU -> TeacherMonitorTab(
                         selectedExam = selectedExam,
                         rows = monitorRows,
+                        violationLogsByUid = participantViolationLogsMap,
                         isReadOnly = isPembimbing,
                         canBroadcast = isAdmin,
                         onBroadcastClick = { showBroadcastDialog = true },
@@ -1921,6 +1923,7 @@ private enum class MonitorFilter(val label: String) {
 private fun TeacherMonitorTab(
     selectedExam: UjianDoc?,
     rows: List<MonitorRow>,
+    violationLogsByUid: Map<String, List<PelanggaranLog>> = emptyMap(),
     isReadOnly: Boolean = false,
     canBroadcast: Boolean = false,
     onBroadcastClick: () -> Unit = {},
@@ -1938,6 +1941,7 @@ private fun TeacherMonitorTab(
     var searchQuery by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(MonitorFilter.SEMUA) }
     val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.forLanguageTag("id-ID")) }
+    val timeSecFmt = remember { SimpleDateFormat("HH:mm:ss", Locale.forLanguageTag("id-ID")) }
 
     val filteredRows = remember(rows, searchQuery, filter) {
         val q = searchQuery.trim().lowercase()
@@ -2337,13 +2341,19 @@ private fun TeacherMonitorTab(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
 
+                            val maxViolationLimit = resolveMaxViolations(selectedExam.antiCurang, selectedExam.batas)
+                            val pelanggaranLabel = if (maxViolationLimit > 0) {
+                                "Pelanggaran: ${row.pelanggaran}/$maxViolationLimit • Darurat: ${row.darurat}/2"
+                            } else {
+                                "Pelanggaran: ${row.pelanggaran} • Darurat: ${row.darurat}/2"
+                            }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = "Pelanggaran: ${row.pelanggaran} • Darurat: ${row.darurat}/2",
+                                    text = pelanggaranLabel,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = if (hasAlert) FontWeight.Bold else FontWeight.Normal,
                                     color = if (hasAlert) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2354,6 +2364,41 @@ private fun TeacherMonitorTab(
                                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
                                         color = MaterialTheme.colorScheme.primary,
                                     )
+                                }
+                            }
+
+                            val cardLogs = violationLogsByUid[row.uid].orEmpty()
+                            if (hasAlert && cardLogs.isNotEmpty()) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+                                    shape = RoundedCornerShape(6.dp),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                                    ) {
+                                        Text(
+                                            text = "Detail Pelanggaran (ketuk kartu untuk riwayat lengkap):",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onErrorContainer,
+                                        )
+                                        val chronological = cardLogs.sortedBy { it.t?.toDate()?.time ?: 0L }
+                                        val visibleLogs = if (chronological.size > 3) chronological.takeLast(3) else chronological
+                                        val startIdx = (chronological.size - visibleLogs.size) + 1
+                                        visibleLogs.forEachIndexed { offset, log ->
+                                            val logTime = log.t?.toDate()?.let { timeSecFmt.format(it) } ?: "-"
+                                            Text(
+                                                text = "#${startIdx + offset} ${log.jenis} (${log.detik} dtk) • $logTime",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }

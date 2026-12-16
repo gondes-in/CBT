@@ -478,6 +478,9 @@ class CbtViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
 
+    private val _participantViolationLogsMap = MutableStateFlow<Map<String, List<PelanggaranLog>>>(emptyMap())
+    val participantViolationLogsMap: StateFlow<Map<String, List<PelanggaranLog>>> = _participantViolationLogsMap.asStateFlow()
+
     private var timerJob: Job? = null
     private var pingJob: Job? = null
     private var autoSaveJob: Job? = null
@@ -488,6 +491,8 @@ class CbtViewModel(
     private var currentPengawasTargetMapelId: String = ""
     private var currentPengawasTargetMapelNama: String = ""
     private var lastAutoRekapMs: Long = 0L
+    private var lastViolationRecordedElapsedMs: Long = 0L
+    private var violationRecordInFlight: Boolean = false
 
     init {
         viewModelScope.launch {
@@ -524,51 +529,102 @@ class CbtViewModel(
         viewModelScope.launch {
             var seededExamId = ""
             val seenCounts = mutableMapOf<String, Long>()
+            val seenEmergencyCounts = mutableMapOf<String, Long>()
             combine(
                 monitorRows,
                 selectedTeacherExam,
                 effectiveTeacherRole,
-            ) { rows, exam, role -> Triple(rows, exam, role) }
-                .collect { (rows, exam, role) ->
-                    if (role != TeacherRole.ADMIN && role != TeacherRole.PENGAWAS) {
+                isCloudTeacherFlow,
+            ) { rows, exam, role, isCloud -> listOf(rows, exam, role, isCloud) }
+                .collect { tuple ->
+                    @Suppress("UNCHECKED_CAST")
+                    val rows = tuple[0] as List<MonitorRow>
+                    val exam = tuple[1] as UjianDoc?
+                    val role = tuple[2] as TeacherRole
+                    val isCloud = tuple[3] as Boolean
+                    if (role != TeacherRole.ADMIN && role != TeacherRole.PENGAWAS && role != TeacherRole.PEMBIMBING) {
                         seededExamId = ""
                         seenCounts.clear()
+                        seenEmergencyCounts.clear()
+                        _participantViolationLogsMap.value = emptyMap()
                         return@collect
                     }
                     val examId = exam?.id.orEmpty()
                     if (examId.isBlank()) return@collect
-                    if (examId != seededExamId) {
-                        // Seed initial historical counts silently so opening an exam never spams alerts
+
+                    val isNewExam = examId != seededExamId
+                    if (isNewExam) {
                         seededExamId = examId
                         seenCounts.clear()
-                        rows.forEach { seenCounts[it.uid] = it.pelanggaran }
-                        return@collect
+                        seenEmergencyCounts.clear()
+                        _participantViolationLogsMap.value = emptyMap()
                     }
+
                     val maxLimit = resolveMaxViolations(exam?.antiCurang ?: true, exam?.batas ?: 3L)
-                    for (row in rows) {
-                        val prev = seenCounts[row.uid]
-                        seenCounts[row.uid] = row.pelanggaran
-                        if (prev != null && row.pelanggaran > prev) {
-                            val nowMs = System.currentTimeMillis()
-                            val alert = StaffViolationAlert(
-                                id = nowMs,
-                                ujianId = examId,
-                                uid = row.uid,
-                                studentName = row.nama,
-                                asalMadrasah = row.asalMadrasah,
-                                mapel = row.mapel.ifBlank { exam?.mapel.orEmpty() },
-                                violationText = "Terdeteksi melakukan pelanggaran #${row.pelanggaran}",
-                                count = row.pelanggaran.toInt(),
-                                maxLimit = maxLimit,
-                                timestampMs = nowMs,
-                            )
-                            _uiState.update {
-                                it.copy(
-                                    activeStaffViolationAlert = alert,
-                                    staffViolationAlertNonce = it.staffViolationAlertNonce + 1,
+                    val flaggedRows = rows.filter { it.pelanggaran > 0L || it.darurat > 0L }
+                    val updatedMap = if (isNewExam) mutableMapOf() else _participantViolationLogsMap.value.toMutableMap()
+
+                    // Clean removed participants
+                    val activeUids = rows.map { it.uid }.toSet()
+                    updatedMap.keys.retainAll(activeUids)
+
+                    for (row in flaggedRows) {
+                        val prevCount = seenCounts[row.uid]
+                        val prevDarurat = seenEmergencyCounts[row.uid]
+                        val needsFetch = isNewExam ||
+                            !updatedMap.containsKey(row.uid) ||
+                            (prevCount != null && row.pelanggaran != prevCount) ||
+                            (prevDarurat != null && row.darurat != prevDarurat)
+                        if (needsFetch) {
+                            val fetched = if (isCloud) {
+                                repository.fetchParticipantViolations(examId, row.uid)
+                            } else {
+                                localStore.getViolations(examId, row.uid)
+                            }
+                            updatedMap[row.uid] = fetched
+                        }
+                    }
+                    _participantViolationLogsMap.value = updatedMap
+
+                    // Emit live WhatsApp-style alert only for new violations after initial seed
+                    if (!isNewExam && (role == TeacherRole.ADMIN || role == TeacherRole.PENGAWAS)) {
+                        for (row in rows) {
+                            val prev = seenCounts[row.uid]
+                            if (prev != null && row.pelanggaran > prev) {
+                                val latestLog = updatedMap[row.uid]?.firstOrNull()
+                                val detailText = if (latestLog != null && latestLog.jenis.isNotBlank()) {
+                                    "${latestLog.jenis} (${latestLog.detik} dtk)"
+                                } else {
+                                    "Terdeteksi melakukan pelanggaran #${row.pelanggaran}"
+                                }
+                                val nowMs = System.currentTimeMillis()
+                                val alert = StaffViolationAlert(
+                                    id = nowMs,
+                                    ujianId = examId,
+                                    uid = row.uid,
+                                    studentName = row.nama,
+                                    asalMadrasah = row.asalMadrasah,
+                                    mapel = row.mapel.ifBlank { exam?.mapel.orEmpty() },
+                                    violationText = detailText,
+                                    count = row.pelanggaran.toInt(),
+                                    maxLimit = maxLimit,
+                                    timestampMs = nowMs,
                                 )
+                                _uiState.update {
+                                    it.copy(
+                                        activeStaffViolationAlert = alert,
+                                        staffViolationAlertNonce = it.staffViolationAlertNonce + 1,
+                                    )
+                                }
                             }
                         }
+                    }
+
+                    seenCounts.clear()
+                    seenEmergencyCounts.clear()
+                    rows.forEach {
+                        seenCounts[it.uid] = it.pelanggaran
+                        seenEmergencyCounts[it.uid] = it.darurat
                     }
                 }
         }
@@ -1416,6 +1472,13 @@ class CbtViewModel(
         val session = st.examSession ?: return
         if (st.portalMode != PortalMode.STUDENT_EXAM || session.finished || !session.antiCurang) return
 
+        val nowElapsed = SystemClock.elapsedRealtime()
+        if (violationRecordInFlight || (lastViolationRecordedElapsedMs > 0L && nowElapsed - lastViolationRecordedElapsedMs < 5_000L)) {
+            return
+        }
+        violationRecordInFlight = true
+        lastViolationRecordedElapsedMs = nowElapsed
+
         // Trigger audible alert tone, vibration, and system notification immediately
         val summary = "Peserta ${session.nama}: $jenis terdeteksi saat ujian ${session.mapel}."
         _uiState.update {
@@ -1427,43 +1490,47 @@ class CbtViewModel(
 
         val limit = resolveMaxViolations(session.antiCurang, session.batasPelanggaran.toLong())
         viewModelScope.launch {
-            val res = if (session.isLocal) {
-                localStore.recordViolation(session.ujianId, session.uid, jenis, awaySeconds)
-            } else {
-                repository.recordViolation(session.ujianId, session.uid, jenis, awaySeconds)
-            }
-            res.onSuccess { newCount ->
-                val countInt = newCount.toInt()
-                _uiState.update { it.copy(pelanggaranCount = countInt) }
-                if (limit > 0 && countInt >= limit) {
-                    submitExam(
-                        reasonNotice = "Batas pelanggaran ($limit/$limit) tercapai. Ujian dianggap selesai dan aplikasi akan keluar otomatis.",
-                        autoExitAfterFinish = true,
-                    )
+            try {
+                val res = if (session.isLocal) {
+                    localStore.recordViolation(session.ujianId, session.uid, jenis, awaySeconds)
                 } else {
-                    val infoLimit = if (limit > 0) " ($countInt/$limit)" else " ($countInt)"
-                    _uiState.update {
-                        it.copy(
-                            warningDialogMessage = "Peringatan Pengawasan$infoLimit: $jenis selama $awaySeconds detik. Tetap berada di layar ujian.",
+                    repository.recordViolation(session.ujianId, session.uid, jenis, awaySeconds)
+                }
+                res.onSuccess { newCount ->
+                    val countInt = newCount.toInt()
+                    _uiState.update { it.copy(pelanggaranCount = countInt) }
+                    if (limit > 0 && countInt >= limit) {
+                        submitExam(
+                            reasonNotice = "Batas pelanggaran ($limit/$limit) tercapai. Ujian dianggap selesai dan aplikasi akan keluar otomatis.",
+                            autoExitAfterFinish = true,
                         )
+                    } else {
+                        val infoLimit = if (limit > 0) " ($countInt/$limit)" else " ($countInt)"
+                        _uiState.update {
+                            it.copy(
+                                warningDialogMessage = "Peringatan Pengawasan$infoLimit: $jenis selama $awaySeconds detik. Tetap berada di layar ujian.",
+                            )
+                        }
+                    }
+                }.onFailure {
+                    val fallbackCount = _uiState.value.pelanggaranCount + 1
+                    _uiState.update { it.copy(pelanggaranCount = fallbackCount) }
+                    if (limit > 0 && fallbackCount >= limit) {
+                        submitExam(
+                            reasonNotice = "Batas pelanggaran ($limit/$limit) tercapai. Ujian dianggap selesai dan aplikasi akan keluar otomatis.",
+                            autoExitAfterFinish = true,
+                        )
+                    } else {
+                        val infoLimit = if (limit > 0) " ($fallbackCount/$limit)" else " ($fallbackCount)"
+                        _uiState.update {
+                            it.copy(
+                                warningDialogMessage = "Peringatan Pengawasan$infoLimit: $jenis selama $awaySeconds detik. Tetap berada di layar ujian.",
+                            )
+                        }
                     }
                 }
-            }.onFailure {
-                val fallbackCount = _uiState.value.pelanggaranCount + 1
-                _uiState.update { it.copy(pelanggaranCount = fallbackCount) }
-                if (limit > 0 && fallbackCount >= limit) {
-                    submitExam(
-                        reasonNotice = "Batas pelanggaran ($limit/$limit) tercapai. Ujian dianggap selesai dan aplikasi akan keluar otomatis.",
-                        autoExitAfterFinish = true,
-                    )
-                } else {
-                    val infoLimit = if (limit > 0) " ($fallbackCount/$limit)" else " ($fallbackCount)"
-                    _uiState.update {
-                        it.copy(
-                            warningDialogMessage = "Peringatan Pengawasan$infoLimit: $jenis selama $awaySeconds detik. Tetap berada di layar ujian.",
-                        )
-                    }
-                }
+            } finally {
+                violationRecordInFlight = false
             }
         }
     }

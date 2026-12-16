@@ -75,6 +75,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -169,7 +170,10 @@ fun StudentExamScreen(
     val isGoogleFormExam = session.isWebViewFormMode || (session.formUrl.isNotBlank() && session.questions.isEmpty())
     val activity = remember(context) { context.findActivity() }
     val isWindowFocused by windowFocusFlow.collectAsStateWithLifecycle()
-    val hasInAppDialog = showNavSheet || showFinishConfirm || showEmergencyDialog || uiState.warningDialogMessage != null
+    val hasInAppDialog = showNavSheet || showFinishConfirm || showEmergencyDialog || uiState.warningDialogMessage != null || session.adminLocked
+    val latestHasInAppDialog by rememberUpdatedState(hasInAppDialog)
+    val latestWarningMessage by rememberUpdatedState(uiState.warningDialogMessage)
+    val latestAdminLocked by rememberUpdatedState(session.adminLocked)
     val battery by rememberBatteryStatus()
     val audioStatus by rememberAudioPeripheralStatus()
     val clockAndGreeting by rememberLiveClockState()
@@ -180,7 +184,7 @@ fun StudentExamScreen(
     val fireViolation: (String, Int) -> Unit = remember(onRecordViolation) {
         { jenis, awaySec ->
             val now = SystemClock.elapsedRealtime()
-            if (now - lastViolationFiredAtMs >= 1_800L) {
+            if (now - lastViolationFiredAtMs >= 6_000L) {
                 lastViolationFiredAtMs = now
                 onRecordViolation(jenis, awaySec)
             }
@@ -247,11 +251,12 @@ fun StudentExamScreen(
                 val elapsedSinceEntryMs = SystemClock.elapsedRealtime() - examEnteredAtElapsedMs
                 val remainingGraceMs = (8_000L - elapsedSinceEntryMs).coerceAtLeast(300L)
                 delay(remainingGraceMs)
-                if (!windowFocusFlow.value && !hasInAppDialog && !session.finished && session.antiCurang) {
+                if (!windowFocusFlow.value && !hasInAppDialog && !session.finished && session.antiCurang && !reportedCurrentLeave) {
                     val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
                     val stillPinned = am != null && am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE
                     if (stillPinned) {
                         isScreenBlurred = true
+                        reportedCurrentLeave = true
                         fireViolation("Membuka panel notifikasi / toggle / jendela lain", 1)
                     } else {
                         isScreenBlurred = false
@@ -259,13 +264,18 @@ fun StudentExamScreen(
                 }
             } else {
                 isScreenBlurred = true
-                delay(280L)
-                if (!windowFocusFlow.value && !hasInAppDialog && !session.finished && session.antiCurang) {
+                delay(1_000L)
+                if (!windowFocusFlow.value && !hasInAppDialog && !session.finished && session.antiCurang && !reportedCurrentLeave) {
+                    reportedCurrentLeave = true
                     fireViolation("Membuka panel notifikasi / toggle / jendela lain", 1)
                 }
             }
         } else if (isWindowFocused && uiState.warningDialogMessage == null && backgroundElapsedAt == 0L) {
             isScreenBlurred = false
+            // Do not unlock the episode while a just-fired violation may still be in-flight to Firestore
+            if (SystemClock.elapsedRealtime() - lastViolationFiredAtMs >= 5_500L) {
+                reportedCurrentLeave = false
+            }
         }
     }
 
@@ -304,12 +314,17 @@ fun StudentExamScreen(
         if (session.finished || !session.antiCurang || isEmulator) return@LaunchedEffect
         while (true) {
             val splitReason = detectSplitOrFloatingWindow(activity)
-            if (splitReason != null && !isInPinConfirmationGrace()) {
-                isScreenBlurred = true
-                val now = SystemClock.elapsedRealtime()
-                if (now - lastSplitReportAt >= 6_000L) {
-                    lastSplitReportAt = now
-                    fireViolation("Menggunakan $splitReason", 1)
+            if (splitReason != null && !isInPinConfirmationGrace() && !latestHasInAppDialog) {
+                // Confirm it persists briefly (avoids single-frame resize / keyboard-close animation false positives)
+                delay(700L)
+                val confirmedReason = detectSplitOrFloatingWindow(activity)
+                if (confirmedReason != null && !isInPinConfirmationGrace() && !latestHasInAppDialog && !session.finished) {
+                    isScreenBlurred = true
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastSplitReportAt >= 15_000L) {
+                        lastSplitReportAt = now
+                        fireViolation("Menggunakan $confirmedReason", 1)
+                    }
                 }
             }
             delay(1_500L)
@@ -400,7 +415,6 @@ fun StudentExamScreen(
                 Lifecycle.Event.ON_START -> {
                     backgroundElapsedAt = 0L
                     pausedElapsedAt = 0L
-                    reportedCurrentLeave = false
                     if (pendingResetOnReturn && !session.finished && session.antiCurang) {
                         pendingResetOnReturn = false
                         onResetToLogin("Sesi di-reset otomatis karena terdeteksi keluar dari aplikasi ujian. Silakan login kembali.")
@@ -411,20 +425,25 @@ fun StudentExamScreen(
                     if (pausedElapsedAt > 0L) {
                         val awaySec = ((SystemClock.elapsedRealtime() - pausedElapsedAt) / 1000L).toInt()
                         pausedElapsedAt = 0L
-                        if (awaySec >= 2 && !isInPinConfirmationGrace()) {
+                        if (awaySec >= 2 && !isInPinConfirmationGrace() && !reportedCurrentLeave) {
                             isScreenBlurred = true
+                            reportedCurrentLeave = true
                             fireViolation("Membuka jendela lain / berpindah fokus", awaySec)
-                        } else if (uiState.warningDialogMessage == null) {
+                        } else if (latestWarningMessage == null) {
                             isScreenBlurred = false
                         }
-                    } else if (uiState.warningDialogMessage == null && (windowFocusFlow.value || isInPinConfirmationGrace())) {
+                    } else if (latestWarningMessage == null && (windowFocusFlow.value || isInPinConfirmationGrace())) {
                         isScreenBlurred = false
                     }
+                    // Reset episode lock only once the student is safely back in focus with no dialog pending
+                    if (windowFocusFlow.value && latestWarningMessage == null && !latestAdminLocked) {
+                        reportedCurrentLeave = false
+                    }
                     val resumeSplit = if (!isEmulator) detectSplitOrFloatingWindow(activity) else null
-                    if (resumeSplit != null && !isInPinConfirmationGrace()) {
+                    if (resumeSplit != null && !isInPinConfirmationGrace() && !latestHasInAppDialog) {
                         isScreenBlurred = true
                         val now = SystemClock.elapsedRealtime()
-                        if (now - lastSplitReportAt >= 6_000L) {
+                        if (now - lastSplitReportAt >= 15_000L) {
                             lastSplitReportAt = now
                             fireViolation("Menggunakan $resumeSplit", 1)
                         }

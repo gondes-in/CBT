@@ -99,6 +99,9 @@ class LocalCbtStore(context: Context) {
             it[ujianId]?.logsMap?.get(uid).orEmpty().sortedByDescending { l -> l.t?.toDate()?.time ?: 0L }
         }
 
+    fun getViolations(ujianId: String, uid: String): List<PelanggaranLog> =
+        bucketsFlow.value[ujianId]?.logsMap?.get(uid).orEmpty().sortedByDescending { l -> l.t?.toDate()?.time ?: 0L }
+
     fun observePengawasList(ujianId: String): Flow<List<PengawasStatusDoc>> =
         bucketsFlow.map { it[ujianId]?.pengawasMap?.values.orEmpty().toList() }
 

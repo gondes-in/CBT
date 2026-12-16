@@ -763,7 +763,36 @@ fun ParticipantActionDialog(
                                         "Kunci Layar Admin",
                                         if (row.adminLocked) "TERKUNCI (Blur & Gembok Aktif)" else "Normal (Terbuka)"
                                     )
-                                    DetailKeyValueRow("Pelanggaran / Darurat", "${row.pelanggaran} pelanggaran • ${row.darurat}/2 darurat")
+                                    val maxLimit = com.example.data.resolveMaxViolations(exam?.antiCurang ?: true, exam?.batas ?: 3L)
+                                    val limitLabel = if (maxLimit > 0) "${row.pelanggaran}/$maxLimit pelanggaran" else "${row.pelanggaran} pelanggaran"
+                                    DetailKeyValueRow("Pelanggaran / Darurat", "$limitLabel • ${row.darurat}/2 darurat")
+                                    val latestViolation = logs.maxByOrNull { it.t?.toDate()?.time ?: 0L }
+                                    if (latestViolation != null) {
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
+                                            shape = RoundedCornerShape(6.dp),
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(8.dp),
+                                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                                            ) {
+                                                Text(
+                                                    text = "Pelanggaran Terakhir",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                                )
+                                                val vTime = latestViolation.t?.toDate()?.let { timeFmt.format(it) } ?: "-"
+                                                Text(
+                                                    text = "${latestViolation.jenis} (${latestViolation.detik} dtk) • $vTime",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
 
@@ -1156,24 +1185,38 @@ fun ParticipantActionDialog(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             } else {
-                                logs.forEach { log ->
+                                val chronologicalLogs = logs.sortedBy { it.t?.toDate()?.time ?: 0L }
+                                val logTimeFmt = remember { java.text.SimpleDateFormat("HH:mm:ss", Locale.forLanguageTag("id-ID")) }
+                                chronologicalLogs.forEachIndexed { idx, log ->
                                     Surface(
-                                        color = MaterialTheme.colorScheme.surfaceVariant,
+                                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
                                         shape = RoundedCornerShape(6.dp),
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(10.dp),
                                             horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.Top,
                                         ) {
-                                            Text(
-                                                text = "${log.jenis} (${log.detik} dtk)",
-                                                style = MaterialTheme.typography.bodySmall,
+                                            Column(
                                                 modifier = Modifier.weight(1f),
-                                            )
+                                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                                            ) {
+                                                Text(
+                                                    text = "Pelanggaran #${idx + 1}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.error,
+                                                )
+                                                Text(
+                                                    text = "${log.jenis} (${log.detik} dtk)",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                )
+                                            }
                                             Text(
-                                                text = log.t?.toDate()?.let { timeFmt.format(it) } ?: "-",
+                                                text = log.t?.toDate()?.let { logTimeFmt.format(it) } ?: "-",
                                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )

@@ -631,6 +631,24 @@ class CbtRepository(
             .unwrapFirestoreError(OperationType.LIST, path)
     }
 
+    suspend fun fetchParticipantViolations(ujianId: String, uid: String): List<PelanggaranLog> {
+        val firestore = db ?: return emptyList()
+        if (ujianId.isBlank() || uid.isBlank()) return emptyList()
+        return try {
+            firestore.collection("ujian").document(ujianId)
+                .collection("peserta").document(uid)
+                .collection("pelanggaran")
+                .get()
+                .await()
+                .toObjects(PelanggaranLog::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                .sortedByDescending { it.t?.toDate()?.time ?: 0L }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
     suspend fun prepareTwelveMapel(): Result<Int> {
         val firestore = db ?: return Result.failure(cloudUnavailableException())
         return try {

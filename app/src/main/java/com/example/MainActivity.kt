@@ -3,6 +3,7 @@ package com.example
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -163,6 +164,7 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
     val madrasahRecapRows by viewModel.madrasahRecapRows.collectAsStateWithLifecycle()
     val itemAnalysisRows by viewModel.itemAnalysisRows.collectAsStateWithLifecycle()
     val pengawasRows by viewModel.pengawasRows.collectAsStateWithLifecycle()
+    val participantViolationLogsMap by viewModel.participantViolationLogsMap.collectAsStateWithLifecycle()
     val selectedViolations by viewModel.selectedParticipantViolations.collectAsStateWithLifecycle()
     val effectiveTeacherRole by viewModel.effectiveTeacherRole.collectAsStateWithLifecycle()
 
@@ -179,7 +181,27 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                 uiState.examSession?.finished != true &&
                 uiState.examSession?.antiCurang == true)
 
+    val keepScreenAwake =
+        uiState.portalMode == PortalMode.SUBJECT_PICKER ||
+            uiState.portalMode == PortalMode.STUDENT_INSTRUCTIONS ||
+            (uiState.portalMode == PortalMode.STUDENT_EXAM &&
+                uiState.examSession?.finished != true)
+
     val isEmulator = isRunningOnEmulator()
+
+    DisposableEffect(hostActivity, keepScreenAwake) {
+        val window = hostActivity?.window
+        if (window != null && keepScreenAwake) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        onDispose {
+            if (window != null && keepScreenAwake) {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+    }
 
     LaunchedEffect(uiState.forceExitAppNonce) {
         if (uiState.forceExitAppNonce > 0) {
@@ -436,6 +458,7 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                             madrasahRecapRows = madrasahRecapRows,
                             itemAnalysisRows = itemAnalysisRows,
                             pengawasRows = pengawasRows,
+                            participantViolationLogsMap = participantViolationLogsMap,
                             selectedViolations = selectedViolations,
                             isDarkTheme = isDark,
                             onToggleTheme = { viewModel.toggleDayNight(isDark) },

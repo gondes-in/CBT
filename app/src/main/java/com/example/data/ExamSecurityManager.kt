@@ -405,10 +405,10 @@ fun detectSplitOrFloatingWindow(activity: Activity?): String? {
 
     // Check if window itself is floating/shrunk relative to physical display.
     // On foldables/tablets, skip only if aspect & width match full screen.
-    if (widthRatio < 0.86f) {
+    if (widthRatio < 0.82f) {
         return "Jendela mengambang / layar diperkecil (Floating Window)"
     }
-    if (!imeVisible && heightRatio < 0.80f) {
+    if (!imeVisible && heightRatio < 0.78f) {
         return "Layar terpisah / jendela mengambang (Floating / Split Screen)"
     }
     return null
