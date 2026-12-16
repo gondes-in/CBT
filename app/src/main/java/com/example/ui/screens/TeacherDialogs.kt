@@ -504,6 +504,7 @@ fun QuestionEditorDialog(
                 ) {
                     OutlinedButton(
                         onClick = {
+                            com.example.data.StaffExternalIntentGuard.markLaunchingExternal()
                             photoPickerLauncher.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
@@ -1680,18 +1681,18 @@ private fun StorageInfoCard(title: String, body: String) {
 @Composable
 fun SendAdminMessageDialog(
     targetLabel: String,
+    titleText: String = "Kirim Pesan ke Peserta",
+    subtitleText: String = "Pesan akan muncul sebagai notifikasi masuk seperti WhatsApp di layar peserta.",
+    presetsList: List<String> = listOf(
+        "Waktu ujian tinggal 15 menit.",
+        "Waktu tinggal 5 menit, segera periksa jawaban.",
+        "Harap tetap fokus di layar ujian.",
+        "Pastikan semua soal sudah terjawab sebelum selesai.",
+    ),
     onSend: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var messageText by remember { mutableStateOf("") }
-    val presets = remember {
-        listOf(
-            "Waktu ujian tinggal 15 menit.",
-            "Waktu tinggal 5 menit, segera periksa jawaban.",
-            "Harap tetap fokus di layar ujian.",
-            "Pastikan semua soal sudah terjawab sebelum selesai.",
-        )
-    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1704,7 +1705,7 @@ fun SendAdminMessageDialog(
         },
         title = {
             Text(
-                text = "Kirim Pesan ke Peserta",
+                text = titleText,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
@@ -1717,7 +1718,7 @@ fun SendAdminMessageDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    text = "Tujuan: $targetLabel\nPesan akan muncul sebagai notifikasi masuk seperti WhatsApp di layar peserta.",
+                    text = "Tujuan: $targetLabel\n$subtitleText",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1737,7 +1738,7 @@ fun SendAdminMessageDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    presets.forEach { preset ->
+                    presetsList.forEach { preset ->
                         FilterChip(
                             selected = messageText == preset,
                             onClick = { messageText = preset },

@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -9,6 +10,9 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -90,12 +94,14 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -119,9 +125,11 @@ import com.example.data.MadrasahRecapRow
 import com.example.data.MapelOption
 import com.example.data.MonitorRow
 import com.example.data.PelanggaranLog
+import com.example.data.PengawasMonitorRow
 import com.example.data.PoinConfig
 import com.example.data.RankingRow
 import com.example.data.SoalDoc
+import com.example.data.StaffExternalIntentGuard
 import com.example.data.TeacherRole
 import com.example.data.TemplateFormat
 import com.example.data.UjianDoc
@@ -132,10 +140,12 @@ import com.example.data.resolveExamFolderName
 import com.example.data.resolveMaxViolations
 import com.example.data.sha256Hex
 import com.example.data.showStaffViolationNotification
+import com.example.data.showStudentAdminMessageNotification
 import com.example.ui.components.DayNightToggleButton
 import com.example.ui.components.QrGeneratorDialog
 import com.example.ui.components.RichExamContent
 import com.example.ui.components.TsamacoLogoMark
+import com.example.ui.components.WhatsAppAdminMessageBanner
 import com.example.ui.theme.IbmPlexMonoFamily
 import com.example.ui.viewmodel.CbtUiState
 import java.text.SimpleDateFormat
@@ -148,6 +158,7 @@ import kotlinx.coroutines.withContext
 
 private enum class ConsoleTab {
     PANTAU,
+    PENGAWAS,
     RANKING,
     MADRASAH,
     ANALISIS,
@@ -171,11 +182,13 @@ fun TeacherConsoleScreen(
     rankingRows: List<RankingRow>,
     madrasahRecapRows: List<MadrasahRecapRow>,
     itemAnalysisRows: List<ItemAnalysisRow>,
+    pengawasRows: List<PengawasMonitorRow> = emptyList(),
     selectedViolations: List<PelanggaranLog>,
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
     onConnectCloudAdmin: () -> Unit,
     onSignOutTeacher: () -> Unit,
+    onAutoLogoutOnMinimize: () -> Unit = {},
     onSelectExam: (String) -> Unit,
     onUpdatePembimbingMadrasahFilter: (String) -> Unit,
     onPrepareTwelveMapel: () -> Unit,
@@ -209,6 +222,10 @@ fun TeacherConsoleScreen(
     onDeleteParticipant: (uid: String) -> Unit = {},
     onSendMessageToParticipant: (uid: String, text: String) -> Unit = { _, _ -> },
     onBroadcastMessage: (text: String) -> Unit = {},
+    onSendMessageToPengawas: (targetAll: Boolean, text: String) -> Unit = { _, _ -> },
+    onSendMessageToPengawasExam: (ujianId: String, text: String) -> Unit = { _, _ -> },
+    onDeletePengawasLog: (ujianId: String, sessionId: String) -> Unit = { _, _ -> },
+    onDismissPengawasMessage: () -> Unit = {},
     onToggleLockParticipant: (uid: String, locked: Boolean) -> Unit = { _, _ -> },
     onForceExitParticipant: (uid: String) -> Unit = {},
     onDeleteExam: (ujianId: String) -> Unit = {},
@@ -234,6 +251,7 @@ fun TeacherConsoleScreen(
         when (teacherRole) {
             TeacherRole.ADMIN -> listOf(
                 ConsoleTab.PANTAU,
+                ConsoleTab.PENGAWAS,
                 ConsoleTab.RANKING,
                 ConsoleTab.MADRASAH,
                 ConsoleTab.ANALISIS,
@@ -267,7 +285,41 @@ fun TeacherConsoleScreen(
     var showDeleteFolderDialog by remember { mutableStateOf(false) }
     var pendingDeleteFolder by remember { mutableStateOf<Pair<String, List<String>>?>(null) }
     var showBroadcastDialog by remember { mutableStateOf(false) }
+    var showMessageRecipientPicker by remember { mutableStateOf(false) }
+    var sendPengawasTargetAll by remember { mutableStateOf<Boolean?>(null) }
+    var messageTargetPengawasRow by remember { mutableStateOf<PengawasMonitorRow?>(null) }
+    var confirmDeletePengawasRow by remember { mutableStateOf<PengawasMonitorRow?>(null) }
     var messageTargetRow by remember { mutableStateOf<MonitorRow?>(null) }
+    var showConfirmExitStaff by remember { mutableStateOf(false) }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val latestAutoLogout by rememberUpdatedState(onAutoLogoutOnMinimize)
+    DisposableEffect(lifecycleOwner, teacherRole) {
+        if (teacherRole == TeacherRole.NONE) {
+            onDispose { }
+        } else {
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_RESUME -> {
+                        StaffExternalIntentGuard.clear()
+                    }
+                    Lifecycle.Event.ON_STOP -> {
+                        val activity = context as? Activity
+                        val isChangingConfig = activity?.isChangingConfigurations == true
+                        val isFinishing = activity?.isFinishing == true
+                        if (!isChangingConfig && !isFinishing && !StaffExternalIntentGuard.consumeIfActive()) {
+                            latestAutoLogout()
+                        }
+                    }
+                    else -> Unit
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+            }
+        }
+    }
 
     LaunchedEffect(visibleTabs) {
         if (selectedTabType !in visibleTabs) {
@@ -276,7 +328,7 @@ fun TeacherConsoleScreen(
     }
 
     BackHandler {
-        onSignOutTeacher()
+        showConfirmExitStaff = true
     }
 
     LaunchedEffect(uiState.snackbarMessage) {
@@ -293,6 +345,13 @@ fun TeacherConsoleScreen(
             showStaffViolationNotification(context, alert)
             delay(7_000L)
             onDismissStaffAlert()
+        }
+    }
+
+    LaunchedEffect(uiState.pengawasAdminMessageNonce) {
+        val msg = uiState.activePengawasAdminMessage
+        if (isPengawas && uiState.pengawasAdminMessageNonce > 0 && msg != null) {
+            showStudentAdminMessageNotification(context, msg)
         }
     }
 
@@ -319,6 +378,7 @@ fun TeacherConsoleScreen(
     }
 
     val launchWordImport = {
+        StaffExternalIntentGuard.markLaunchingExternal()
         documentPickerLauncher.launch(
             arrayOf(
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -329,6 +389,7 @@ fun TeacherConsoleScreen(
     }
 
     val launchExcelImport = {
+        StaffExternalIntentGuard.markLaunchingExternal()
         documentPickerLauncher.launch(
             arrayOf(
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -341,6 +402,7 @@ fun TeacherConsoleScreen(
     }
 
     val launchJsonOrAllImport = {
+        StaffExternalIntentGuard.markLaunchingExternal()
         documentPickerLauncher.launch(
             arrayOf(
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -468,6 +530,7 @@ fun TeacherConsoleScreen(
     if (showExportTemplates) {
         ExportTemplateDialog(
             onShareFormat = { format ->
+                StaffExternalIntentGuard.markLaunchingExternal()
                 ExamTemplateExporter.shareTemplateViaIntent(context, format)
                     .onFailure { err ->
                         scope.launch {
@@ -476,6 +539,7 @@ fun TeacherConsoleScreen(
                     }
             },
             onSaveFormat = { format ->
+                StaffExternalIntentGuard.markLaunchingExternal()
                 when (format) {
                     TemplateFormat.DOCX -> saveDocxLauncher.launch(format.fileName)
                     TemplateFormat.XLSX -> saveXlsxLauncher.launch(format.fileName)
@@ -696,6 +760,7 @@ fun TeacherConsoleScreen(
         } else {
             "Skala 100"
         }
+        StaffExternalIntentGuard.markLaunchingExternal()
         CertificatePrinter.printCertificate(
             context = context,
             payload = CertificatePayload(
@@ -719,6 +784,192 @@ fun TeacherConsoleScreen(
             allExams = allExams,
             onDeleteExam = onDeleteExam,
             onDismiss = { showDeleteMapelDialog = false },
+        )
+    }
+
+    if (showConfirmExitStaff) {
+        val roleTitle = when (teacherRole) {
+            TeacherRole.ADMIN -> "Keluar dari Panel Admin?"
+            TeacherRole.PEMBIMBING -> "Keluar dari Panel Pembimbing?"
+            else -> "Keluar dari Panel Pengawas?"
+        }
+        val roleDesc = when (teacherRole) {
+            TeacherRole.ADMIN -> "Apakah Anda yakin ingin keluar dari akun Admin dan kembali ke halaman utama?"
+            TeacherRole.PEMBIMBING -> "Apakah Anda yakin ingin keluar dari akun Pembimbing dan kembali ke halaman utama?"
+            else -> "Apakah Anda yakin ingin keluar dari akun Pengawas dan kembali ke halaman utama?"
+        }
+        AlertDialog(
+            onDismissRequest = { showConfirmExitStaff = false },
+            icon = {
+                Icon(
+                    Icons.AutoMirrored.Filled.ExitToApp,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            },
+            title = { Text(roleTitle) },
+            text = { Text(roleDesc, style = MaterialTheme.typography.bodyMedium) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showConfirmExitStaff = false
+                        onSignOutTeacher()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                    modifier = Modifier.testTag("confirm_staff_sign_out_button"),
+                ) {
+                    Text("Ya, Keluar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showConfirmExitStaff = false }) {
+                    Text("Batal")
+                }
+            },
+        )
+    }
+
+    if (isAdmin && showMessageRecipientPicker) {
+        AlertDialog(
+            onDismissRequest = { showMessageRecipientPicker = false },
+            icon = {
+                Icon(
+                    Icons.Default.Send,
+                    contentDescription = null,
+                    tint = Color(0xFF00897B),
+                )
+            },
+            title = { Text("Pilih Tujuan Pesan") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Pesan akan muncul sebagai notifikasi masuk seperti WhatsApp di perangkat penerima.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Button(
+                        onClick = {
+                            showMessageRecipientPicker = false
+                            showBroadcastDialog = true
+                        },
+                        enabled = monitorRows.isNotEmpty(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF00897B),
+                            contentColor = Color.White,
+                        ),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("pick_msg_all_students"),
+                    ) {
+                        Text("Semua Peserta (${monitorRows.size})")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            showMessageRecipientPicker = false
+                            sendPengawasTargetAll = false
+                        },
+                        enabled = selectedExam != null,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("pick_msg_selected_pengawas"),
+                    ) {
+                        Text("Pengawas Mapel Ini (${selectedExam?.mapel?.ifBlank { selectedExam.judul } ?: "-"})")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            showMessageRecipientPicker = false
+                            sendPengawasTargetAll = true
+                        },
+                        enabled = allExams.isNotEmpty(),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("pick_msg_all_pengawas"),
+                    ) {
+                        Text("Semua Pengawas (${allExams.size} Mapel)")
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showMessageRecipientPicker = false }) {
+                    Text("Batal")
+                }
+            },
+        )
+    }
+
+    val pengawasTargetAll = sendPengawasTargetAll
+    if (isAdmin && pengawasTargetAll != null) {
+        val label = if (pengawasTargetAll) {
+            "Semua Pengawas (${allExams.size} mapel/paket)"
+        } else {
+            "Pengawas ${selectedExam?.mapel?.ifBlank { selectedExam.judul } ?: "mapel ini"}"
+        }
+        SendAdminMessageDialog(
+            targetLabel = label,
+            titleText = "Kirim Pesan ke Pengawas",
+            subtitleText = "Pesan akan muncul sebagai notifikasi masuk seperti WhatsApp pada panel Pengawas.",
+            presetsList = listOf(
+                "Mohon segera buka akses ujian untuk peserta.",
+                "Pastikan semua peserta sudah masuk ruangan.",
+                "Periksa peserta yang terdeteksi melakukan pelanggaran.",
+                "Segera lakukan rekap nilai setelah ujian selesai.",
+            ),
+            onSend = { text -> onSendMessageToPengawas(pengawasTargetAll, text) },
+            onDismiss = { sendPengawasTargetAll = null },
+        )
+    }
+
+    val directPengawasTarget = messageTargetPengawasRow
+    if (isAdmin && directPengawasTarget != null) {
+        SendAdminMessageDialog(
+            targetLabel = "${directPengawasTarget.label} • ${directPengawasTarget.mapel}",
+            titleText = "Kirim Pesan ke Pengawas",
+            subtitleText = "Pesan akan muncul sebagai notifikasi masuk seperti WhatsApp pada panel Pengawas.",
+            presetsList = listOf(
+                "Mohon segera buka akses ujian untuk peserta.",
+                "Pastikan semua peserta sudah masuk ruangan.",
+                "Periksa peserta yang terdeteksi melakukan pelanggaran.",
+                "Segera lakukan rekap nilai setelah ujian selesai.",
+            ),
+            onSend = { text -> onSendMessageToPengawasExam(directPengawasTarget.ujianId, text) },
+            onDismiss = { messageTargetPengawasRow = null },
+        )
+    }
+
+    val pendingDeletePengawas = confirmDeletePengawasRow
+    if (isAdmin && pendingDeletePengawas != null) {
+        AlertDialog(
+            onDismissRequest = { confirmDeletePengawasRow = null },
+            title = { Text("Hapus Log Pengawas?") },
+            text = {
+                Text(
+                    "Catatan sesi \"${pendingDeletePengawas.label}\" untuk mapel ${pendingDeletePengawas.mapel} akan dihapus dari daftar monitoring."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val target = pendingDeletePengawas
+                        confirmDeletePengawasRow = null
+                        onDeletePengawasLog(target.ujianId, target.sessionId)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                ) {
+                    Text("Hapus Log")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeletePengawasRow = null }) {
+                    Text("Batal")
+                }
+            },
         )
     }
 
@@ -858,6 +1109,7 @@ fun TeacherConsoleScreen(
                                                         onConnectCloudAdmin()
                                                     } else {
                                                         val launchSignIn = {
+                                                            StaffExternalIntentGuard.markLaunchingExternal()
                                                             onGoogleSignInClicked(
                                                                 context = context,
                                                                 credentialManager = credentialManager,
@@ -917,12 +1169,12 @@ fun TeacherConsoleScreen(
                                     showLabel = false,
                                 )
                                 IconButton(
-                                    onClick = onSignOutTeacher,
+                                    onClick = { showConfirmExitStaff = true },
                                     modifier = Modifier.testTag("teacher_sign_out_button"),
                                 ) {
                                     Icon(
                                         Icons.AutoMirrored.Filled.ExitToApp,
-                                        contentDescription = "Keluar akun pengawas",
+                                        contentDescription = "Keluar akun staf",
                                         tint = MaterialTheme.colorScheme.error,
                                     )
                                 }
@@ -1175,8 +1427,8 @@ fun TeacherConsoleScreen(
                                         Text("Hapus Folder", style = MaterialTheme.typography.labelSmall, maxLines = 1)
                                     }
                                     OutlinedButton(
-                                        onClick = { showBroadcastDialog = true },
-                                        enabled = !uiState.isBusy && monitorRows.isNotEmpty(),
+                                        onClick = { showMessageRecipientPicker = true },
+                                        enabled = !uiState.isBusy && allExams.isNotEmpty(),
                                         colors = ButtonDefaults.outlinedButtonColors(
                                             contentColor = Color(0xFF00897B),
                                         ),
@@ -1235,6 +1487,7 @@ fun TeacherConsoleScreen(
                                 TextButton(
                                     onClick = {
                                         val launchSignIn = {
+                                            StaffExternalIntentGuard.markLaunchingExternal()
                                             onGoogleSignInClicked(
                                                 context = context,
                                                 credentialManager = credentialManager,
@@ -1359,6 +1612,7 @@ fun TeacherConsoleScreen(
                     visibleTabs.forEach { tab ->
                         val title = when (tab) {
                             ConsoleTab.PANTAU -> "Pantau (${monitorRows.size})"
+                            ConsoleTab.PENGAWAS -> "Pengawas (${pengawasRows.size})"
                             ConsoleTab.RANKING -> "Ranking (${rankingRows.size})"
                             ConsoleTab.MADRASAH -> "Madrasah (${madrasahRecapRows.size})"
                             ConsoleTab.ANALISIS -> "Analisis (${itemAnalysisRows.size})"
@@ -1374,6 +1628,7 @@ fun TeacherConsoleScreen(
                 }
 
                 val shareCsv: (String, String, String) -> Unit = { subject, chooserTitle, csvContent ->
+                    StaffExternalIntentGuard.markLaunchingExternal()
                     val sendIntent = Intent(Intent.ACTION_SEND).apply {
                         type = "text/csv"
                         putExtra(Intent.EXTRA_SUBJECT, subject)
@@ -1403,6 +1658,13 @@ fun TeacherConsoleScreen(
                             onSelectParticipantForLogs(row.uid)
                             participantActionRow = row
                         },
+                    )
+
+                    ConsoleTab.PENGAWAS -> TeacherPengawasTab(
+                        selectedExam = selectedExam,
+                        pengawasRows = pengawasRows,
+                        onMessagePengawas = { row -> messageTargetPengawasRow = row },
+                        onDeleteLog = { row -> confirmDeletePengawasRow = row },
                     )
 
                     ConsoleTab.RANKING -> TeacherRankingTab(
@@ -1622,6 +1884,26 @@ fun TeacherConsoleScreen(
                             }
                         }
                     }
+                }
+            }
+
+            // WhatsApp-style incoming Admin message banner for Pengawas
+            val pengawasMsg = uiState.activePengawasAdminMessage
+            AnimatedVisibility(
+                visible = isPengawas && pengawasMsg != null && activeAlert == null,
+                enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .zIndex(11f)
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .fillMaxWidth(),
+            ) {
+                if (pengawasMsg != null) {
+                    WhatsAppAdminMessageBanner(
+                        message = pengawasMsg,
+                        onDismiss = onDismissPengawasMessage,
+                    )
                 }
             }
         }
@@ -3095,4 +3377,263 @@ private fun resolveFileName(context: Context, uri: Uri): String {
         }
     }
     return uri.lastPathSegment.orEmpty()
+}
+
+@Composable
+private fun TeacherPengawasTab(
+    selectedExam: UjianDoc?,
+    pengawasRows: List<PengawasMonitorRow>,
+    onMessagePengawas: (PengawasMonitorRow) -> Unit,
+    onDeleteLog: (PengawasMonitorRow) -> Unit,
+) {
+    var filterThisExamOnly by remember { mutableStateOf(false) }
+    val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+    val timeSecFmt = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
+    val filteredRows = remember(pengawasRows, filterThisExamOnly, selectedExam?.id) {
+        if (filterThisExamOnly && selectedExam != null) {
+            pengawasRows.filter { it.ujianId == selectedExam.id }
+        } else {
+            pengawasRows
+        }
+    }
+    val onlineCount = filteredRows.count { it.isOnline }
+    val offlineCount = filteredRows.size - onlineCount
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item {
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = "${filteredRows.size}",
+                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = IbmPlexMonoFamily),
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text("Total Sesi", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = Color(0xFFDCFCE7),
+                    border = BorderStroke(1.dp, Color(0xFF16A34A)),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = "$onlineCount",
+                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = IbmPlexMonoFamily),
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF166534),
+                        )
+                        Text("Online", style = MaterialTheme.typography.labelSmall, color = Color(0xFF166534))
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = "$offlineCount",
+                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = IbmPlexMonoFamily),
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                        Text("Offline", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                    }
+                }
+            }
+        }
+
+        item {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilterChip(
+                    selected = !filterThisExamOnly,
+                    onClick = { filterThisExamOnly = false },
+                    label = { Text("Semua Mapel") },
+                    modifier = Modifier.testTag("pengawas_filter_all"),
+                )
+                FilterChip(
+                    selected = filterThisExamOnly,
+                    onClick = { filterThisExamOnly = true },
+                    label = { Text("Mapel Ini") },
+                    enabled = selectedExam != null,
+                    modifier = Modifier.testTag("pengawas_filter_current"),
+                )
+            }
+        }
+
+        if (filteredRows.isEmpty()) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            Icons.Default.Security,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(32.dp),
+                        )
+                        Text(
+                            text = "Belum ada aktivitas Pengawas",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "Pengawas yang masuk memantau ujian akan otomatis tampil di sini beserta status online, waktu login, dan aktivitas terakhirnya.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        } else {
+            items(
+                items = filteredRows,
+                key = { "${it.ujianId}::${it.sessionId}" },
+            ) { row ->
+                val dotColor = if (row.isOnline) Color(0xFF16A34A) else Color(0xFF9CA3AF)
+                val badgeBg = if (row.isOnline) Color(0xFFDCFCE7) else MaterialTheme.colorScheme.surfaceVariant
+                val badgeFg = if (row.isOnline) Color(0xFF166534) else MaterialTheme.colorScheme.onSurfaceVariant
+                val loginStr = if (row.loginAtMs > 0L) timeFmt.format(Date(row.loginAtMs)) else "-"
+                val lastSeenStr = if (row.lastSeenMs > 0L) timeSecFmt.format(Date(row.lastSeenMs)) else "-"
+
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(
+                        1.dp,
+                        if (row.isOnline) Color(0xFF16A34A).copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .background(dotColor)
+                                )
+                                Text(
+                                    text = row.label,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = badgeBg,
+                            ) {
+                                Text(
+                                    text = if (row.isOnline) "Online" else row.status,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = badgeFg,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "Mapel: ${row.mapel}",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = "Masuk $loginStr • Aktif $lastSeenStr",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = "Aktivitas: ${row.lastAction}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            OutlinedButton(
+                                onClick = { onMessagePengawas(row) },
+                                shape = RoundedCornerShape(6.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("pengawas_send_msg_${row.sessionId}"),
+                            ) {
+                                Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.size(6.dp))
+                                Text("Kirim Pesan", maxLines = 1)
+                            }
+                            IconButton(
+                                onClick = { onDeleteLog(row) },
+                                modifier = Modifier.testTag("pengawas_delete_log_${row.sessionId}"),
+                            ) {
+                                Icon(
+                                    Icons.Default.Delete,
+                                    contentDescription = "Hapus log pengawas",
+                                    tint = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item { Spacer(Modifier.height(24.dp)) }
+    }
 }

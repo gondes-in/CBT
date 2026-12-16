@@ -53,6 +53,33 @@ internal fun computeBoostedAlertVolume(maxVolume: Int, ratio: Float = 0.95f): In
 }
 
 /**
+ * Tracks legitimate external Android flows launched by Pengawas, Pembimbing, or Admin
+ * (file pickers, share sheets, print dialogs, Google Sign-In) so ON_STOP does not
+ * mistakenly treat them as minimizing the app.
+ */
+object StaffExternalIntentGuard {
+    @Volatile
+    private var activeUntilMs: Long = 0L
+
+    fun markLaunchingExternal(graceMs: Long = 60_000L) {
+        activeUntilMs = System.currentTimeMillis() + graceMs.coerceAtLeast(5_000L)
+    }
+
+    fun consumeIfActive(): Boolean {
+        val now = System.currentTimeMillis()
+        val active = now <= activeUntilMs
+        if (active) {
+            activeUntilMs = 0L
+        }
+        return active
+    }
+
+    fun clear() {
+        activeUntilMs = 0L
+    }
+}
+
+/**
  * Pure helper returning a time-based ExamBro greeting & motivational quote.
  */
 data class TimeGreeting(

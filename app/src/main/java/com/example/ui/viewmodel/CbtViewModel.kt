@@ -26,6 +26,8 @@ import com.example.data.MadrasahRecapRow
 import com.example.data.MapelOption
 import com.example.data.MonitorRow
 import com.example.data.PelanggaranLog
+import com.example.data.PengawasMonitorRow
+import com.example.data.PengawasStatusDoc
 import com.example.data.PesertaDoc
 import com.example.data.RankingRow
 import com.example.data.SoalDoc
@@ -35,6 +37,7 @@ import com.example.data.StudentIdentity
 import com.example.data.TeacherRole
 import com.example.data.UjianDoc
 import com.example.data.authStateFlow
+import com.example.data.derivePengawasSessionId
 import com.example.data.deriveStudentUid
 import com.example.data.findMatchingExamByUrl
 import com.example.data.friendlyFirestoreMessage
@@ -58,6 +61,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -66,6 +70,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -127,6 +132,8 @@ data class CbtUiState(
     val staffViolationAlertNonce: Int = 0,
     val activeStudentAdminMessage: StudentAdminMessage? = null,
     val studentAdminMessageNonce: Int = 0,
+    val activePengawasAdminMessage: StudentAdminMessage? = null,
+    val pengawasAdminMessageNonce: Int = 0,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -247,6 +254,61 @@ class CbtViewModel(
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+
+    private val pengawasClockFlow: Flow<Long> = flow {
+        while (true) {
+            emit(System.currentTimeMillis())
+            delay(10_000L)
+        }
+    }
+
+    val pengawasRows: StateFlow<List<PengawasMonitorRow>> = combine(
+        allExams,
+        isCloudTeacherFlow,
+        effectiveTeacherRole,
+        pengawasClockFlow,
+    ) { exams, isCloud, role, nowMs ->
+        Triple(exams, isCloud to role, nowMs)
+    }.flatMapLatest { (exams, cloudRole, nowMs) ->
+        val (isCloud, role) = cloudRole
+        if (role != TeacherRole.ADMIN || exams.isEmpty()) {
+            flowOf(emptyList())
+        } else {
+            val perExamFlows: List<Flow<List<PengawasMonitorRow>>> = exams.map { exam ->
+                val src = if (isCloud) {
+                    repository.observePengawasList(exam.id).catch { emit(emptyList()) }
+                } else {
+                    localStore.observePengawasList(exam.id)
+                }
+                src.map { docs ->
+                    docs.map { d ->
+                        val onlineNow = d.online && d.status == "Aktif" && (nowMs - d.lastSeenMs) < 45_000L
+                        PengawasMonitorRow(
+                            ujianId = exam.id,
+                            sessionId = d.sessionId,
+                            deviceId = d.deviceId,
+                            label = d.label.ifBlank { "Pengawas" },
+                            mapelId = d.mapelId.ifBlank { exam.mapelId },
+                            mapel = d.mapel.ifBlank { exam.mapel.ifBlank { exam.judul } },
+                            examJudul = exam.judul,
+                            status = d.status.ifBlank { "Aktif" },
+                            isOnline = onlineNow,
+                            lastAction = d.lastAction.ifBlank { if (onlineNow) "Memantau ujian" else "Tidak aktif" },
+                            loginAtMs = d.loginAtMs,
+                            lastSeenMs = d.lastSeenMs,
+                        )
+                    }
+                }
+            }
+            combine(perExamFlows) { arrays ->
+                arrays.flatMap { it }
+                    .sortedWith(
+                        compareByDescending<PengawasMonitorRow> { it.isOnline }
+                            .thenByDescending { it.lastSeenMs }
+                    )
+            }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
 
     private val selectedTeacherUjianIdFlow = _uiState
         .map { it.selectedTeacherUjianId }
@@ -420,6 +482,11 @@ class CbtViewModel(
     private var pingJob: Job? = null
     private var autoSaveJob: Job? = null
     private var studentParticipantJob: Job? = null
+    private var pengawasHeartbeatJob: Job? = null
+    private var currentPengawasLoginAtMs: Long = 0L
+    private var currentPengawasTargetUjianId: String = ""
+    private var currentPengawasTargetMapelId: String = ""
+    private var currentPengawasTargetMapelNama: String = ""
     private var lastAutoRekapMs: Long = 0L
 
     init {
@@ -504,6 +571,102 @@ class CbtViewModel(
                         }
                     }
                 }
+        }
+        viewModelScope.launch {
+            var seededForPengawas = false
+            val seenStaffNonces = mutableMapOf<String, Long>()
+            combine(
+                allExams,
+                selectedTeacherExam,
+                effectiveTeacherRole,
+            ) { exams, selExam, role -> Triple(exams, selExam, role) }
+                .collect { (exams, selExam, role) ->
+                    if (role != TeacherRole.PENGAWAS) {
+                        seededForPengawas = false
+                        seenStaffNonces.clear()
+                        return@collect
+                    }
+                    val targetExam = selExam ?: exams.firstOrNull() ?: return@collect
+                    if (!seededForPengawas) {
+                        seededForPengawas = true
+                        exams.forEach { seenStaffNonces[it.id] = it.staffMessageNonce }
+                        seenStaffNonces[targetExam.id] = targetExam.staffMessageNonce
+                        return@collect
+                    }
+                    val prev = seenStaffNonces[targetExam.id] ?: 0L
+                    seenStaffNonces[targetExam.id] = targetExam.staffMessageNonce
+                    if (targetExam.staffMessageNonce > prev && targetExam.staffMessageText.isNotBlank()) {
+                        val msgAt = if (targetExam.staffMessageAtMs > 0L) targetExam.staffMessageAtMs else System.currentTimeMillis()
+                        val incoming = StudentAdminMessage(
+                            id = msgAt,
+                            sender = targetExam.staffMessageSender.ifBlank { "Admin CBT" },
+                            text = targetExam.staffMessageText,
+                            timestampMs = msgAt,
+                        )
+                        _uiState.update {
+                            it.copy(
+                                activePengawasAdminMessage = incoming,
+                                pengawasAdminMessageNonce = it.pengawasAdminMessageNonce + 1,
+                            )
+                        }
+                    }
+                }
+        }
+        viewModelScope.launch {
+            combine(
+                effectiveTeacherRole,
+                selectedTeacherExam,
+                allExams,
+                _uiState.map { it.deviceId to it.supervisedMapelId }.distinctUntilChanged(),
+            ) { role, selExam, exams, devSup ->
+                listOf(role, selExam, exams, devSup)
+            }.collect { tuple ->
+                @Suppress("UNCHECKED_CAST")
+                val role = tuple[0] as TeacherRole
+                val selExam = tuple[1] as UjianDoc?
+                @Suppress("UNCHECKED_CAST")
+                val exams = tuple[2] as List<UjianDoc>
+                @Suppress("UNCHECKED_CAST")
+                val (devId, supMapelId) = tuple[3] as Pair<String, String>
+                if (role != TeacherRole.PENGAWAS) {
+                    pengawasHeartbeatJob?.cancel()
+                    pengawasHeartbeatJob = null
+                    return@collect
+                }
+                val targetExam = selExam ?: exams.firstOrNull() ?: return@collect
+                val cleanDev = devId.ifBlank { "device" }
+                val effectiveMapelId = targetExam.mapelId.ifBlank { supMapelId }.ifBlank { "umum" }
+                val effectiveMapelNama = targetExam.mapel.ifBlank { targetExam.judul }.ifBlank { "Umum" }
+                if (currentPengawasTargetUjianId != targetExam.id || currentPengawasLoginAtMs == 0L) {
+                    currentPengawasLoginAtMs = System.currentTimeMillis()
+                }
+                currentPengawasTargetUjianId = targetExam.id
+                currentPengawasTargetMapelId = effectiveMapelId
+                currentPengawasTargetMapelNama = effectiveMapelNama
+                val sessionId = derivePengawasSessionId(effectiveMapelId, cleanDev)
+                val deviceLabel = "Pengawas (${cleanDev.takeLast(4).uppercase()})"
+                pengawasHeartbeatJob?.cancel()
+                pengawasHeartbeatJob = viewModelScope.launch {
+                    while (true) {
+                        val now = System.currentTimeMillis()
+                        val status = PengawasStatusDoc(
+                            sessionId = sessionId,
+                            deviceId = cleanDev,
+                            label = deviceLabel,
+                            mapelId = effectiveMapelId,
+                            mapel = effectiveMapelNama,
+                            status = "Aktif",
+                            online = true,
+                            lastAction = "Memantau ujian",
+                            loginAtMs = currentPengawasLoginAtMs,
+                            lastSeenMs = now,
+                        )
+                        runCatching { localStore.upsertPengawasStatus(targetExam.id, status) }
+                        runCatching { repository.upsertPengawasStatus(targetExam.id, status) }
+                        delay(15_000L)
+                    }
+                }
+            }
         }
     }
 
@@ -1714,13 +1877,48 @@ class CbtViewModel(
         }
     }
 
-    fun lockAndExitTeacherToLobby() {
+    fun lockAndExitTeacherToLobby(
+        reason: String? = null,
+        statusAction: String = "Keluar manual",
+    ) {
+        val prevRole = effectiveTeacherRole.value
+        val prevUjianId = currentPengawasTargetUjianId
+        val prevMapelId = currentPengawasTargetMapelId
+        val prevMapelNama = currentPengawasTargetMapelNama
+        val prevLoginAtMs = currentPengawasLoginAtMs
+        val devId = _uiState.value.deviceId.ifBlank { "device" }
+        pengawasHeartbeatJob?.cancel()
+        pengawasHeartbeatJob = null
+        currentPengawasLoginAtMs = 0L
+        currentPengawasTargetUjianId = ""
+        currentPengawasTargetMapelId = ""
+        currentPengawasTargetMapelNama = ""
+        if (prevRole == TeacherRole.PENGAWAS && prevUjianId.isNotBlank()) {
+            val sessionId = derivePengawasSessionId(prevMapelId, devId)
+            val exitStatus = PengawasStatusDoc(
+                sessionId = sessionId,
+                deviceId = devId,
+                label = "Pengawas (${devId.takeLast(4).uppercase()})",
+                mapelId = prevMapelId,
+                mapel = prevMapelNama.ifBlank { "Umum" },
+                status = "Keluar",
+                online = false,
+                lastAction = statusAction,
+                loginAtMs = if (prevLoginAtMs > 0L) prevLoginAtMs else System.currentTimeMillis(),
+                lastSeenMs = System.currentTimeMillis(),
+            )
+            viewModelScope.launch {
+                runCatching { localStore.upsertPengawasStatus(prevUjianId, exitStatus) }
+                runCatching { repository.upsertPengawasStatus(prevUjianId, exitStatus) }
+            }
+        }
         _uiState.update {
             it.copy(
                 isTeacherCodeUnlocked = false,
                 teacherRole = TeacherRole.NONE,
                 preferredAuthLevel = 0,
                 portalMode = PortalMode.LOBBY,
+                snackbarMessage = reason ?: it.snackbarMessage,
             )
         }
     }
@@ -2298,6 +2496,76 @@ class CbtViewModel(
             }
             res.onSuccess { count -> showMessage("Pesan berhasil dikirim ke $count peserta.") }
                 .onFailure { showMessage(friendlyFirestoreMessage(it)) }
+        }
+    }
+
+    fun dismissPengawasAdminMessage() {
+        _uiState.update { it.copy(activePengawasAdminMessage = null) }
+    }
+
+    fun sendMessageToPengawas(targetAll: Boolean, text: String) {
+        if (!isAdminRoleActive()) {
+            showMessage("Mengirim pesan ke Pengawas hanya tersedia untuk Admin.")
+            return
+        }
+        val targetIds = if (targetAll) {
+            allExams.value.map { it.id }
+        } else {
+            listOfNotNull(selectedTeacherExam.value?.id)
+        }
+        if (targetIds.isEmpty()) {
+            showMessage("Belum ada mapel/ujian yang dipilih.")
+            return
+        }
+        viewModelScope.launch {
+            val res = if (isCloudTeacherActive()) {
+                repository.sendMessageToPengawas(targetIds, text, "Admin CBT")
+            } else {
+                localStore.sendMessageToPengawas(targetIds, text, "Admin CBT")
+            }
+            res.onSuccess { count ->
+                val label = if (targetAll) "Pengawas di $count mapel" else "Pengawas mapel ini"
+                showMessage("Pesan berhasil dikirim ke $label.")
+            }.onFailure { showMessage(friendlyFirestoreMessage(it)) }
+        }
+    }
+
+    fun sendMessageToPengawasExam(ujianId: String, text: String) {
+        if (!isAdminRoleActive()) {
+            showMessage("Mengirim pesan ke Pengawas hanya tersedia untuk Admin.")
+            return
+        }
+        if (ujianId.isBlank()) {
+            showMessage("Mapel/ujian pengawas tidak ditemukan.")
+            return
+        }
+        viewModelScope.launch {
+            val res = if (isCloudTeacherActive()) {
+                repository.sendMessageToPengawas(listOf(ujianId), text, "Admin CBT")
+            } else {
+                localStore.sendMessageToPengawas(listOf(ujianId), text, "Admin CBT")
+            }
+            res.onSuccess {
+                showMessage("Pesan berhasil dikirim ke Pengawas.")
+            }.onFailure { showMessage(friendlyFirestoreMessage(it)) }
+        }
+    }
+
+    fun deletePengawasLog(ujianId: String, sessionId: String) {
+        if (!isAdminRoleActive()) {
+            showMessage("Menghapus log Pengawas hanya tersedia untuk Admin.")
+            return
+        }
+        viewModelScope.launch {
+            val res = if (isCloudTeacherActive()) {
+                repository.deletePengawasStatus(ujianId, sessionId)
+            } else {
+                localStore.deletePengawasStatus(ujianId, sessionId)
+            }
+            res.onSuccess {
+                runCatching { localStore.deletePengawasStatus(ujianId, sessionId) }
+                showMessage("Log monitoring Pengawas berhasil dihapus.")
+            }.onFailure { showMessage(friendlyFirestoreMessage(it)) }
         }
     }
 

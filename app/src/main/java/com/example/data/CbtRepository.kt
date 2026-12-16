@@ -16,7 +16,9 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -1391,7 +1393,7 @@ class CbtRepository(
                 }
                 pDoc.reference.delete().await()
             }
-            for (sub in listOf("soal", "wacana", "gambar")) {
+            for (sub in listOf("soal", "wacana", "gambar", "pengawas")) {
                 val snaps = uRef.collection(sub).get().await()
                 snaps.documents.chunked(200).forEach { chunk ->
                     val batch = firestore.batch()
@@ -1428,6 +1430,116 @@ class CbtRepository(
         }
     }
 
+    suspend fun sendMessageToPengawas(
+        ujianIds: List<String>,
+        text: String,
+        sender: String = "Admin CBT",
+    ): Result<Int> {
+        val firestore = db ?: return Result.failure(cloudUnavailableException())
+        val cleanText = text.trim().take(400)
+        if (cleanText.isEmpty()) return Result.failure(IllegalArgumentException("Pesan tidak boleh kosong."))
+        val cleanSender = sender.trim().ifEmpty { "Admin CBT" }.take(80)
+        val targets = ujianIds.distinct().filter { it.isNotBlank() }
+        if (targets.isEmpty()) return Result.failure(IllegalStateException("Belum ada mapel/ujian yang tersedia."))
+        val nowMs = System.currentTimeMillis()
+        return try {
+            requireTeacherUid()
+            val col = firestore.collection("ujian")
+            targets.chunked(200).forEach { chunk ->
+                val batch = firestore.batch()
+                chunk.forEach { id ->
+                    batch.update(
+                        col.document(id),
+                        mapOf(
+                            "staffMessageText" to cleanText,
+                            "staffMessageSender" to cleanSender,
+                            "staffMessageAtMs" to nowMs,
+                            "staffMessageNonce" to FieldValue.increment(1L),
+                        )
+                    )
+                }
+                batch.commit().await()
+            }
+            Result.success(targets.size)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, "ujian")
+            Result.failure(e)
+        }
+    }
+
+    suspend fun upsertPengawasStatus(ujianId: String, status: PengawasStatusDoc): Result<Unit> {
+        val firestore = db ?: return Result.failure(cloudUnavailableException())
+        if (ujianId.isBlank() || status.sessionId.isBlank()) {
+            return Result.failure(IllegalArgumentException("Data sesi pengawas tidak lengkap."))
+        }
+        val path = "ujian/$ujianId/pengawas/${status.sessionId}"
+        val payload = mapOf(
+            "deviceId" to status.deviceId.trim().ifEmpty { "unknown" }.take(128),
+            "label" to status.label.trim().ifEmpty { "Pengawas" }.take(80),
+            "mapelId" to status.mapelId.trim().take(64),
+            "mapel" to status.mapel.trim().ifEmpty { "Umum" }.take(120),
+            "status" to if (status.status == "Keluar") "Keluar" else "Aktif",
+            "online" to status.online,
+            "lastAction" to status.lastAction.trim().take(160),
+            "loginAtMs" to status.loginAtMs,
+            "lastSeenMs" to status.lastSeenMs,
+        )
+        return try {
+            firestore.collection("ujian").document(ujianId)
+                .collection("pengawas").document(status.sessionId)
+                .set(payload)
+                .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Best-effort heartbeat; avoid throwing noisy permission error if cloud unavailable.
+            Result.failure(e)
+        }
+    }
+
+    fun observePengawasList(ujianId: String): Flow<List<PengawasStatusDoc>> = callbackFlow {
+        val firestore = db
+        if (firestore == null || ujianId.isBlank()) {
+            trySend(emptyList())
+            awaitClose { }
+            return@callbackFlow
+        }
+        val reg = firestore.collection("ujian").document(ujianId)
+            .collection("pengawas")
+            .addSnapshotListener { snap, err ->
+                if (err != null) {
+                    trySend(emptyList())
+                    return@addSnapshotListener
+                }
+                val list = snap?.documents?.mapNotNull { doc ->
+                    doc.toObject(PengawasStatusDoc::class.java)?.copy(sessionId = doc.id)
+                }.orEmpty()
+                trySend(list)
+            }
+        awaitClose { reg.remove() }
+    }
+
+    suspend fun deletePengawasStatus(ujianId: String, sessionId: String): Result<Unit> {
+        val firestore = db ?: return Result.failure(cloudUnavailableException())
+        val path = "ujian/$ujianId/pengawas/$sessionId"
+        return try {
+            requireTeacherUid()
+            firestore.collection("ujian").document(ujianId)
+                .collection("pengawas").document(sessionId)
+                .delete()
+                .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            Result.failure(e)
+        }
+    }
+
     private fun ujianToMap(u: UjianDoc): Map<String, Any> = mapOf(
         "judul" to u.judul.trim().ifEmpty { "CBT TSAMACO" }.take(150),
         "mapel" to u.mapel.trim().ifEmpty { u.judul }.take(80),
@@ -1453,6 +1565,10 @@ class CbtRepository(
         "kunciTerverifikasi" to u.kunciTerverifikasi,
         "pinDaruratHash" to u.pinDaruratHash,
         "formUrl" to u.formUrl.trim().take(500),
+        "staffMessageText" to u.staffMessageText.trim().take(400),
+        "staffMessageSender" to u.staffMessageSender.trim().take(80),
+        "staffMessageAtMs" to u.staffMessageAtMs,
+        "staffMessageNonce" to u.staffMessageNonce.coerceAtLeast(0L),
     )
 
     private fun calcRemainingMs(mulai: Timestamp?, durasiMenit: Long, tambahMenit: Long): Long {

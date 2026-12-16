@@ -92,6 +92,10 @@ data class UjianDoc(
     val kunciTerverifikasi: Boolean = false,
     val pinDaruratHash: String = "",
     val formUrl: String = "",
+    val staffMessageText: String = "",
+    val staffMessageSender: String = "",
+    val staffMessageAtMs: Long = 0L,
+    val staffMessageNonce: Long = 0L,
 )
 
 const val DEFAULT_MAX_VIOLATIONS: Int = 3
@@ -120,6 +124,42 @@ data class StudentAdminMessage(
     val text: String,
     val timestampMs: Long,
 )
+
+@Keep
+@IgnoreExtraProperties
+data class PengawasStatusDoc(
+    @DocumentId val sessionId: String = "",
+    val deviceId: String = "",
+    val label: String = "",
+    val mapelId: String = "",
+    val mapel: String = "",
+    val status: String = "Aktif", // "Aktif" | "Keluar"
+    val online: Boolean = false,
+    val lastAction: String = "",
+    val loginAtMs: Long = 0L,
+    val lastSeenMs: Long = 0L,
+)
+
+data class PengawasMonitorRow(
+    val ujianId: String,
+    val sessionId: String,
+    val deviceId: String,
+    val label: String,
+    val mapelId: String,
+    val mapel: String,
+    val examJudul: String,
+    val status: String,
+    val isOnline: Boolean,
+    val lastAction: String,
+    val loginAtMs: Long,
+    val lastSeenMs: Long,
+)
+
+fun derivePengawasSessionId(mapelId: String, deviceId: String): String {
+    val cleanMapel = mapelId.trim().lowercase().ifEmpty { "umum" }
+    val cleanDev = deviceId.trim().ifEmpty { "device" }
+    return "p_" + sha256Hex("pengawas|$cleanMapel|$cleanDev").take(24)
+}
 
 val FOLDER_SUGGESTIONS: List<String> = listOf(
     "TSAMACO 2026",

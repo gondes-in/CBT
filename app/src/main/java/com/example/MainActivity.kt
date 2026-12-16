@@ -162,6 +162,7 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
     val rankingRows by viewModel.rankingRows.collectAsStateWithLifecycle()
     val madrasahRecapRows by viewModel.madrasahRecapRows.collectAsStateWithLifecycle()
     val itemAnalysisRows by viewModel.itemAnalysisRows.collectAsStateWithLifecycle()
+    val pengawasRows by viewModel.pengawasRows.collectAsStateWithLifecycle()
     val selectedViolations by viewModel.selectedParticipantViolations.collectAsStateWithLifecycle()
     val effectiveTeacherRole by viewModel.effectiveTeacherRole.collectAsStateWithLifecycle()
 
@@ -434,12 +435,19 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                             rankingRows = rankingRows,
                             madrasahRecapRows = madrasahRecapRows,
                             itemAnalysisRows = itemAnalysisRows,
+                            pengawasRows = pengawasRows,
                             selectedViolations = selectedViolations,
                             isDarkTheme = isDark,
                             onToggleTheme = { viewModel.toggleDayNight(isDark) },
                             onConnectCloudAdmin = viewModel::openTeacherCloudAuth,
                             onSignOutTeacher = {
                                 viewModel.lockAndExitTeacherToLobby()
+                            },
+                            onAutoLogoutOnMinimize = {
+                                viewModel.lockAndExitTeacherToLobby(
+                                    reason = "Sesi staf otomatis keluar karena aplikasi diminimalisasi.",
+                                    statusAction = "Keluar otomatis (minimalize)",
+                                )
                             },
                             onSelectExam = viewModel::selectTeacherExam,
                             onUpdatePembimbingMadrasahFilter = viewModel::updatePembimbingMadrasahFilter,
@@ -465,6 +473,10 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                             onDeleteParticipant = viewModel::deleteParticipant,
                             onSendMessageToParticipant = viewModel::sendMessageToParticipant,
                             onBroadcastMessage = viewModel::sendMessageToAllParticipants,
+                            onSendMessageToPengawas = viewModel::sendMessageToPengawas,
+                            onSendMessageToPengawasExam = viewModel::sendMessageToPengawasExam,
+                            onDeletePengawasLog = viewModel::deletePengawasLog,
+                            onDismissPengawasMessage = viewModel::dismissPengawasAdminMessage,
                             onToggleLockParticipant = viewModel::setParticipantAdminLocked,
                             onForceExitParticipant = viewModel::triggerParticipantForceExit,
                             onDeleteExam = viewModel::deleteExam,

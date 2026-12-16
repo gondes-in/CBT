@@ -55,7 +55,8 @@ service cloud.firestore {
              d.keys().hasOnly([
                'judul', 'mapel', 'mapelId', 'bidang', 'sumber', 'folder', 'durasi', 'jumlahSoal',
                'skema', 'poin', 'acakSoal', 'acakOpsi', 'aktif', 'antiCurang', 'batas',
-               'tampilNilai', 'petunjuk', 'kunciTerverifikasi', 'pinDaruratHash', 'formUrl'
+               'tampilNilai', 'petunjuk', 'kunciTerverifikasi', 'pinDaruratHash', 'formUrl',
+               'staffMessageText', 'staffMessageSender', 'staffMessageAtMs', 'staffMessageNonce'
              ]) &&
              d.judul is string && d.judul.size() >= 1 && d.judul.size() <= 150 &&
              d.mapel is string && d.mapel.size() >= 1 && d.mapel.size() <= 120 &&
@@ -81,7 +82,11 @@ service cloud.firestore {
              (!('petunjuk' in d) || (d.petunjuk is list && d.petunjuk.size() <= 30)) &&
              (!('kunciTerverifikasi' in d) || d.kunciTerverifikasi is bool) &&
              (!('pinDaruratHash' in d) || (d.pinDaruratHash is string && d.pinDaruratHash.size() <= 64)) &&
-             (!('formUrl' in d) || (d.formUrl is string && d.formUrl.size() <= 500));
+             (!('formUrl' in d) || (d.formUrl is string && d.formUrl.size() <= 500)) &&
+             (!('staffMessageText' in d) || (d.staffMessageText is string && d.staffMessageText.size() <= 400)) &&
+             (!('staffMessageSender' in d) || (d.staffMessageSender is string && d.staffMessageSender.size() <= 80)) &&
+             (!('staffMessageAtMs' in d) || d.staffMessageAtMs is number) &&
+             (!('staffMessageNonce' in d) || (d.staffMessageNonce is int && d.staffMessageNonce >= 0));
     }
 
     function isValidSoal(d) {
@@ -281,6 +286,33 @@ service cloud.firestore {
           allow get, delete: if isValidId(ujianId) && isValidId(uid) && isValidId(pid) && isGuru();
           allow list: if isValidId(ujianId) && isValidId(uid) && isGuru();
         }
+      }
+
+      match /pengawas/{sessionId} {
+        function isValidPengawasStatus(d) {
+          return d.keys().hasAll([
+                   'deviceId', 'mapelId', 'mapel', 'status', 'online', 'loginAtMs', 'lastSeenMs'
+                 ]) &&
+                 d.keys().hasOnly([
+                   'deviceId', 'label', 'mapelId', 'mapel', 'status', 'online', 'lastAction', 'loginAtMs', 'lastSeenMs'
+                 ]) &&
+                 d.deviceId is string && d.deviceId.size() >= 1 && d.deviceId.size() <= 128 &&
+                 (!('label' in d) || (d.label is string && d.label.size() <= 80)) &&
+                 d.mapelId is string && d.mapelId.size() <= 64 &&
+                 d.mapel is string && d.mapel.size() >= 1 && d.mapel.size() <= 120 &&
+                 d.status in ['Aktif', 'Keluar'] &&
+                 d.online is bool &&
+                 (!('lastAction' in d) || (d.lastAction is string && d.lastAction.size() <= 160)) &&
+                 d.loginAtMs is number &&
+                 d.lastSeenMs is number;
+        }
+
+        allow get, list: if isValidId(ujianId) && isGuru();
+        allow create, update: if isValidId(ujianId) &&
+                                 isValidId(sessionId) &&
+                                 sessionId.matches('^p_[a-f0-9]{16,24}$') &&
+                                 isValidPengawasStatus(incoming());
+        allow delete: if isValidId(ujianId) && isValidId(sessionId) && isGuru();
       }
     }
   }

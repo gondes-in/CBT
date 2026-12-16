@@ -37,6 +37,7 @@ class LocalCbtStore(context: Context) {
         val gambarMap: Map<String, String>,
         val pesertaMap: Map<String, PesertaDoc>,
         val logsMap: Map<String, List<PelanggaranLog>>,
+        val pengawasMap: Map<String, PengawasStatusDoc> = emptyMap(),
     )
 
     private val bucketsFlow = MutableStateFlow<Map<String, ExamBucket>>(emptyMap())
@@ -97,6 +98,9 @@ class LocalCbtStore(context: Context) {
         bucketsFlow.map {
             it[ujianId]?.logsMap?.get(uid).orEmpty().sortedByDescending { l -> l.t?.toDate()?.time ?: 0L }
         }
+
+    fun observePengawasList(ujianId: String): Flow<List<PengawasStatusDoc>> =
+        bucketsFlow.map { it[ujianId]?.pengawasMap?.values.orEmpty().toList() }
 
     fun hasExam(ujianId: String): Boolean = bucketsFlow.value.containsKey(ujianId)
 
@@ -495,7 +499,74 @@ class LocalCbtStore(context: Context) {
             val err = validateExamKeysReadyForVerification(ujian, bucket.soalList, bucket.kunciMap)
             if (err != null) return@withStoreLock Result.failure(IllegalStateException(err))
         }
-        updateBucket(ujian.id) { b -> b.copy(ujian = ujian) }
+        updateBucket(ujian.id) { b ->
+            b.copy(
+                ujian = ujian.copy(
+                    staffMessageText = b.ujian.staffMessageText,
+                    staffMessageSender = b.ujian.staffMessageSender,
+                    staffMessageAtMs = b.ujian.staffMessageAtMs,
+                    staffMessageNonce = b.ujian.staffMessageNonce,
+                )
+            )
+        }
+        Result.success(Unit)
+    }
+
+    suspend fun sendMessageToPengawas(
+        ujianIds: List<String>,
+        text: String,
+        sender: String = "Admin CBT",
+    ): Result<Int> = withStoreLock {
+        val cleanText = text.trim().take(400)
+        if (cleanText.isEmpty()) return@withStoreLock Result.failure(IllegalArgumentException("Pesan tidak boleh kosong."))
+        val cleanSender = sender.trim().ifEmpty { "Admin CBT" }.take(80)
+        val targetSet = ujianIds.distinct().filter { it.isNotBlank() }.toSet()
+        if (targetSet.isEmpty()) return@withStoreLock Result.failure(IllegalStateException("Belum ada mapel/ujian yang tersedia."))
+        val nowMs = System.currentTimeMillis()
+        val current = bucketsFlow.value.toMutableMap()
+        var count = 0
+        for (id in targetSet) {
+            val b = current[id] ?: continue
+            current[id] = b.copy(
+                ujian = b.ujian.copy(
+                    staffMessageText = cleanText,
+                    staffMessageSender = cleanSender,
+                    staffMessageAtMs = nowMs,
+                    staffMessageNonce = b.ujian.staffMessageNonce + 1L,
+                )
+            )
+            count++
+        }
+        if (count > 0) {
+            bucketsFlow.value = current
+            persistAsync(current)
+            Result.success(count)
+        } else {
+            Result.failure(IllegalStateException("Mapel/ujian tujuan tidak ditemukan."))
+        }
+    }
+
+    suspend fun upsertPengawasStatus(ujianId: String, status: PengawasStatusDoc): Result<Unit> = withStoreLock {
+        if (!bucketsFlow.value.containsKey(ujianId) || status.sessionId.isBlank()) {
+            return@withStoreLock Result.failure(IllegalStateException("Ujian tidak ditemukan."))
+        }
+        updateBucket(ujianId) { b ->
+            val updated = b.pengawasMap.toMutableMap()
+            updated[status.sessionId] = status
+            b.copy(pengawasMap = updated)
+        }
+        Result.success(Unit)
+    }
+
+    suspend fun deletePengawasStatus(ujianId: String, sessionId: String): Result<Unit> = withStoreLock {
+        if (!bucketsFlow.value.containsKey(ujianId)) {
+            return@withStoreLock Result.failure(IllegalStateException("Ujian tidak ditemukan."))
+        }
+        updateBucket(ujianId) { b ->
+            val updated = b.pengawasMap.toMutableMap()
+            updated.remove(sessionId)
+            b.copy(pengawasMap = updated)
+        }
         Result.success(Unit)
     }
 
@@ -1098,6 +1169,10 @@ class LocalCbtStore(context: Context) {
                 put("kunciTerverifikasi", u.kunciTerverifikasi)
                 put("pinDaruratHash", u.pinDaruratHash)
                 put("formUrl", u.formUrl)
+                put("staffMessageText", u.staffMessageText)
+                put("staffMessageSender", u.staffMessageSender)
+                put("staffMessageAtMs", u.staffMessageAtMs)
+                put("staffMessageNonce", u.staffMessageNonce)
                 put("petunjuk", JSONArray(u.petunjuk))
             }
         )
@@ -1191,6 +1266,27 @@ class LocalCbtStore(context: Context) {
                 }
             }
         )
+        o.put(
+            "pengawas",
+            JSONArray().apply {
+                b.pengawasMap.values.forEach { pw ->
+                    put(
+                        JSONObject().apply {
+                            put("sessionId", pw.sessionId)
+                            put("deviceId", pw.deviceId)
+                            put("label", pw.label)
+                            put("mapelId", pw.mapelId)
+                            put("mapel", pw.mapel)
+                            put("status", pw.status)
+                            put("online", pw.online)
+                            put("lastAction", pw.lastAction)
+                            put("loginAtMs", pw.loginAtMs)
+                            put("lastSeenMs", pw.lastSeenMs)
+                        }
+                    )
+                }
+            }
+        )
         return o
     }
 
@@ -1228,6 +1324,10 @@ class LocalCbtStore(context: Context) {
             kunciTerverifikasi = uObj.optBoolean("kunciTerverifikasi", false),
             pinDaruratHash = uObj.optString("pinDaruratHash", ""),
             formUrl = uObj.optString("formUrl", ""),
+            staffMessageText = uObj.optString("staffMessageText", ""),
+            staffMessageSender = uObj.optString("staffMessageSender", ""),
+            staffMessageAtMs = uObj.optLong("staffMessageAtMs", 0L),
+            staffMessageNonce = uObj.optLong("staffMessageNonce", 0L),
         )
 
         val soalArr = o.optJSONArray("soal") ?: JSONArray()
@@ -1339,6 +1439,27 @@ class LocalCbtStore(context: Context) {
             }
         }
 
+        val pengawasArr = o.optJSONArray("pengawas") ?: JSONArray()
+        val pengawasMap = mutableMapOf<String, PengawasStatusDoc>()
+        for (i in 0 until pengawasArr.length()) {
+            val pw = pengawasArr.getJSONObject(i)
+            val sid = pw.optString("sessionId")
+            if (sid.isNotBlank()) {
+                pengawasMap[sid] = PengawasStatusDoc(
+                    sessionId = sid,
+                    deviceId = pw.optString("deviceId"),
+                    label = pw.optString("label", "Pengawas"),
+                    mapelId = pw.optString("mapelId"),
+                    mapel = pw.optString("mapel"),
+                    status = pw.optString("status", "Aktif"),
+                    online = pw.optBoolean("online", false),
+                    lastAction = pw.optString("lastAction"),
+                    loginAtMs = pw.optLong("loginAtMs", 0L),
+                    lastSeenMs = pw.optLong("lastSeenMs", 0L),
+                )
+            }
+        }
+
         return ExamBucket(
             ujian = ujian,
             soalList = soalList,
@@ -1347,6 +1468,7 @@ class LocalCbtStore(context: Context) {
             gambarMap = gMap,
             pesertaMap = pMap,
             logsMap = logsMap,
+            pengawasMap = pengawasMap,
         )
     }
 
