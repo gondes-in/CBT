@@ -38,6 +38,7 @@ private const val VIOLATION_CHANNEL_ID = "cbt_anti_cheat_alerts_v2"
 private const val VIOLATION_NOTIFICATION_ID = 9271
 private const val STAFF_ALERT_CHANNEL_ID = "cbt_staff_wa_alerts_v1"
 private const val STAFF_ALERT_GROUP_KEY = "com.example.cbt.STAFF_VIOLATION_GROUP"
+private const val STUDENT_MSG_CHANNEL_ID = "cbt_student_admin_msg_v1"
 private val alertAudioMutex = Mutex()
 
 internal data class AlertStreamTarget(
@@ -292,6 +293,90 @@ fun showStaffViolationNotification(
         nm.notify(notifId, notification)
     }.onFailure { err ->
         Log.w("AntiCheatAlert", "Gagal menampilkan notifikasi staf: ${err.message}", err)
+    }
+}
+
+/**
+ * WhatsApp-style heads-up notification for participants when Admin sends a message.
+ */
+fun showStudentAdminMessageNotification(
+    context: Context,
+    message: StudentAdminMessage,
+) {
+    val appContext = context.applicationContext
+    triggerStaffAlertChime(appContext)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val granted = ContextCompat.checkSelfPermission(
+            appContext,
+            Manifest.permission.POST_NOTIFICATIONS,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!granted) return
+    }
+    if (!NotificationManagerCompat.from(appContext).areNotificationsEnabled()) return
+
+    runCatching {
+        val nm = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            val attrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION_COMMUNICATION_INSTANT)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            val channel = NotificationChannel(
+                STUDENT_MSG_CHANNEL_ID,
+                "Pesan Admin CBT",
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = "Notifikasi pesan langsung dari Admin kepada peserta ujian."
+                setSound(soundUri, attrs)
+                enableLights(true)
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0L, 140L, 80L, 160L)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            }
+            nm.createNotificationChannel(channel)
+        }
+
+        val launchIntent = Intent(appContext, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val notifId = 15_000 + ((message.id and 0x3FFF).toInt())
+        val pendingIntent = PendingIntent.getActivity(
+            appContext,
+            notifId,
+            launchIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val senderLabel = message.sender.ifBlank { "Admin CBT" }
+        val senderPerson = androidx.core.app.Person.Builder()
+            .setName(senderLabel)
+            .build()
+        val style = NotificationCompat.MessagingStyle(senderPerson)
+            .setConversationTitle("Pesan CBT TSAMACO")
+            .addMessage(message.text, message.timestampMs, senderPerson)
+
+        val notification = NotificationCompat.Builder(appContext, STUDENT_MSG_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_warning)
+            .setColor(0xFF00897B.toInt())
+            .setContentTitle(senderLabel)
+            .setContentText(message.text)
+            .setStyle(style)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setAutoCancel(true)
+            .setWhen(message.timestampMs)
+            .setShowWhen(true)
+            .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_LIGHTS)
+            .setVibrate(longArrayOf(0L, 140L, 80L, 160L))
+            .setContentIntent(pendingIntent)
+            .build()
+
+        nm.notify(notifId, notification)
+    }.onFailure { err ->
+        Log.w("AntiCheatAlert", "Gagal menampilkan notifikasi pesan admin: ${err.message}", err)
     }
 }
 

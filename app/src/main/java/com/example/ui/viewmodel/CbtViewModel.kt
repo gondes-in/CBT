@@ -30,6 +30,7 @@ import com.example.data.PesertaDoc
 import com.example.data.RankingRow
 import com.example.data.SoalDoc
 import com.example.data.StaffViolationAlert
+import com.example.data.StudentAdminMessage
 import com.example.data.StudentIdentity
 import com.example.data.TeacherRole
 import com.example.data.UjianDoc
@@ -124,6 +125,8 @@ data class CbtUiState(
     val forceExitAppNonce: Int = 0,
     val activeStaffViolationAlert: StaffViolationAlert? = null,
     val staffViolationAlertNonce: Int = 0,
+    val activeStudentAdminMessage: StudentAdminMessage? = null,
+    val studentAdminMessageNonce: Int = 0,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -1399,6 +1402,7 @@ class CbtViewModel(
         stopExamLoops()
 
         studentParticipantJob = viewModelScope.launch {
+            var seenAdminMessageNonce = initialSession.initialAdminMessageNonce
             val flow = if (initialSession.isLocal) {
                 localStore.observeParticipant(ujian.id, initialSession.uid)
             } else {
@@ -1407,6 +1411,22 @@ class CbtViewModel(
             flow.catch { /* keep resilient */ }
                 .collect { peserta ->
                     if (peserta == null) return@collect
+                    if (peserta.adminMessageNonce > seenAdminMessageNonce && peserta.adminMessageText.isNotBlank()) {
+                        seenAdminMessageNonce = peserta.adminMessageNonce
+                        val msgAt = if (peserta.adminMessageAtMs > 0L) peserta.adminMessageAtMs else System.currentTimeMillis()
+                        val incoming = StudentAdminMessage(
+                            id = msgAt,
+                            sender = peserta.adminMessageSender.ifBlank { "Admin CBT" },
+                            text = peserta.adminMessageText,
+                            timestampMs = msgAt,
+                        )
+                        _uiState.update {
+                            it.copy(
+                                activeStudentAdminMessage = incoming,
+                                studentAdminMessageNonce = it.studentAdminMessageNonce + 1,
+                            )
+                        }
+                    }
                     if (peserta.forceExitNonce > initialSession.initialForceExitNonce) {
                         stopExamLoops()
                         _uiState.update {
@@ -2217,6 +2237,66 @@ class CbtViewModel(
                 localStore.resetParticipant(ujianId, uid)
             }
             res.onSuccess { showMessage("Peserta diulang dari awal.") }
+                .onFailure { showMessage(friendlyFirestoreMessage(it)) }
+        }
+    }
+
+    fun deleteParticipant(uid: String) {
+        if (!isAdminRoleActive()) {
+            showMessage("Menghapus peserta hanya tersedia untuk Admin.")
+            return
+        }
+        val ujianId = selectedTeacherExam.value?.id ?: return
+        viewModelScope.launch {
+            val res = if (isCloudTeacherActive()) {
+                repository.deleteParticipant(ujianId, uid)
+            } else {
+                localStore.deleteParticipant(ujianId, uid)
+            }
+            res.onSuccess { showMessage("Peserta berhasil dihapus permanen.") }
+                .onFailure { showMessage(friendlyFirestoreMessage(it)) }
+        }
+    }
+
+    fun dismissStudentAdminMessage() {
+        _uiState.update { it.copy(activeStudentAdminMessage = null) }
+    }
+
+    fun sendMessageToParticipant(uid: String, text: String) {
+        if (!isAdminRoleActive()) {
+            showMessage("Mengirim pesan ke peserta hanya tersedia untuk Admin.")
+            return
+        }
+        val ujianId = selectedTeacherExam.value?.id ?: return
+        viewModelScope.launch {
+            val res = if (isCloudTeacherActive()) {
+                repository.sendMessageToParticipant(ujianId, uid, text, "Admin CBT")
+            } else {
+                localStore.sendMessageToParticipant(ujianId, uid, text, "Admin CBT")
+            }
+            res.onSuccess { showMessage("Pesan berhasil dikirim ke peserta.") }
+                .onFailure { showMessage(friendlyFirestoreMessage(it)) }
+        }
+    }
+
+    fun sendMessageToAllParticipants(text: String) {
+        if (!isAdminRoleActive()) {
+            showMessage("Mengirim pesan siaran hanya tersedia untuk Admin.")
+            return
+        }
+        val ujianId = selectedTeacherExam.value?.id ?: return
+        val uids = monitorRows.value.map { it.uid }
+        if (uids.isEmpty()) {
+            showMessage("Belum ada peserta pada ujian ini.")
+            return
+        }
+        viewModelScope.launch {
+            val res = if (isCloudTeacherActive()) {
+                repository.sendMessageToAllParticipants(ujianId, uids, text, "Admin CBT")
+            } else {
+                localStore.sendMessageToAllParticipants(ujianId, uids, text, "Admin CBT")
+            }
+            res.onSuccess { count -> showMessage("Pesan berhasil dikirim ke $count peserta.") }
                 .onFailure { showMessage(friendlyFirestoreMessage(it)) }
         }
     }

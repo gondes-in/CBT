@@ -200,7 +200,8 @@ service cloud.firestore {
                    'nama', 'asalMadrasah', 'mapelLogin', 'mapel', 'mulai', 'tambahMenit',
                    'urutan', 'jawaban', 'ragu', 'deviceId', 'lastSeenMs', 'pelanggaran',
                    'darurat', 'selesai', 'nilai', 'maks', 'persen', 'benar', 'sebagian',
-                   'salah', 'kosong', 'selesaiPada', 'adminLocked', 'forceExitNonce'
+                   'salah', 'kosong', 'selesaiPada', 'adminLocked', 'forceExitNonce',
+                   'adminMessageText', 'adminMessageSender', 'adminMessageAtMs', 'adminMessageNonce'
                  ]) &&
                  d.nama is string && d.nama.size() >= 3 && d.nama.size() <= 60 &&
                  (!('asalMadrasah' in d) || (d.asalMadrasah is string && d.asalMadrasah.size() <= 80)) &&
@@ -215,6 +216,10 @@ service cloud.firestore {
                  d.selesai is bool &&
                  (!('adminLocked' in d) || d.adminLocked is bool) &&
                  (!('forceExitNonce' in d) || (d.forceExitNonce is int && d.forceExitNonce >= 0)) &&
+                 (!('adminMessageText' in d) || (d.adminMessageText is string && d.adminMessageText.size() <= 400)) &&
+                 (!('adminMessageSender' in d) || (d.adminMessageSender is string && d.adminMessageSender.size() <= 80)) &&
+                 (!('adminMessageAtMs' in d) || d.adminMessageAtMs is number) &&
+                 (!('adminMessageNonce' in d) || (d.adminMessageNonce is int && d.adminMessageNonce >= 0)) &&
                  d.urutan is map &&
                  d.jawaban is map && d.jawaban.size() <= 500 &&
                  d.ragu is map && d.ragu.size() <= 500 &&

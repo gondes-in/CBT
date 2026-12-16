@@ -26,13 +26,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.MarkChatUnread
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PowerSettingsNew
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.TableChart
@@ -640,6 +643,8 @@ fun ParticipantActionDialog(
     onReleaseDeviceLock: () -> Unit,
     onForceSubmit: () -> Unit,
     onResetParticipant: () -> Unit,
+    onDeleteParticipant: () -> Unit = {},
+    onSendMessage: () -> Unit = {},
     onToggleAdminLock: (Boolean) -> Unit = {},
     onForceExitApp: () -> Unit = {},
     onPrintCertificate: () -> Unit,
@@ -648,6 +653,7 @@ fun ParticipantActionDialog(
     val timeFmt = remember { SimpleDateFormat("HH:mm:ss", Locale.forLanguageTag("id-ID")) }
     var activeTab by remember { mutableStateOf(0) }
     var confirmReset by remember { mutableStateOf(false) }
+    var confirmDeleteParticipant by remember { mutableStateOf(false) }
     var confirmForceFinish by remember { mutableStateOf(false) }
     var confirmForceExit by remember { mutableStateOf(false) }
 
@@ -887,7 +893,22 @@ fun ParticipantActionDialog(
                                     }
                                 }
                                 if (canRemoteControl) {
-                                    Text("Kontrol Jarak Jauh Admin", style = MaterialTheme.typography.labelLarge)
+                                    Text("Kontrol & Pesan Admin", style = MaterialTheme.typography.labelLarge)
+                                    Button(
+                                        onClick = onSendMessage,
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = androidx.compose.ui.graphics.Color(0xFF00897B),
+                                            contentColor = androidx.compose.ui.graphics.Color.White,
+                                        ),
+                                        shape = RoundedCornerShape(6.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("participant_send_message_button"),
+                                    ) {
+                                        Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.size(6.dp))
+                                        Text("Kirim Pesan (Notif WhatsApp)")
+                                    }
                                     if (row.adminLocked) {
                                         Button(
                                             onClick = { onToggleAdminLock(false) },
@@ -978,6 +999,41 @@ fun ParticipantActionDialog(
                                             modifier = Modifier.fillMaxWidth(),
                                         ) {
                                             Text("Konfirmasi: Hapus Progres & Ulang Awal")
+                                        }
+                                    }
+                                    if (!confirmDeleteParticipant) {
+                                        OutlinedButton(
+                                            onClick = { confirmDeleteParticipant = true },
+                                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                                            shape = RoundedCornerShape(6.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("participant_delete_button"),
+                                        ) {
+                                            Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.size(6.dp))
+                                            Text("Hapus Peserta Permanen")
+                                        }
+                                    } else {
+                                        Button(
+                                            onClick = {
+                                                confirmDeleteParticipant = false
+                                                onDeleteParticipant()
+                                                onDismiss()
+                                            },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = MaterialTheme.colorScheme.error,
+                                                contentColor = MaterialTheme.colorScheme.onError,
+                                            ),
+                                            shape = RoundedCornerShape(6.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("participant_confirm_delete_button"),
+                                        ) {
+                                            Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.size(6.dp))
+                                            Text("Ya, Hapus Data Peserta Ini")
                                         }
                                     }
                                 }
@@ -1619,3 +1675,238 @@ private fun StorageInfoCard(title: String, body: String) {
         }
     }
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SendAdminMessageDialog(
+    targetLabel: String,
+    onSend: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var messageText by remember { mutableStateOf("") }
+    val presets = remember {
+        listOf(
+            "Waktu ujian tinggal 15 menit.",
+            "Waktu tinggal 5 menit, segera periksa jawaban.",
+            "Harap tetap fokus di layar ujian.",
+            "Pastikan semua soal sudah terjawab sebelum selesai.",
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = Icons.Default.MarkChatUnread,
+                contentDescription = null,
+                tint = androidx.compose.ui.graphics.Color(0xFF00897B),
+            )
+        },
+        title = {
+            Text(
+                text = "Kirim Pesan ke Peserta",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = "Tujuan: $targetLabel\nPesan akan muncul sebagai notifikasi masuk seperti WhatsApp di layar peserta.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = messageText,
+                    onValueChange = { if (it.length <= 400) messageText = it },
+                    label = { Text("Isi Pesan (maks. 400 karakter)") },
+                    minLines = 3,
+                    maxLines = 5,
+                    supportingText = { Text("${messageText.length}/400") },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("admin_message_input"),
+                )
+                Text("Template Cepat:", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    presets.forEach { preset ->
+                        FilterChip(
+                            selected = messageText == preset,
+                            onClick = { messageText = preset },
+                            label = { Text(preset, style = MaterialTheme.typography.labelSmall) },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val clean = messageText.trim()
+                    if (clean.isNotEmpty()) {
+                        onSend(clean)
+                        onDismiss()
+                    }
+                },
+                enabled = messageText.trim().isNotEmpty(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = androidx.compose.ui.graphics.Color(0xFF00897B),
+                    contentColor = androidx.compose.ui.graphics.Color.White,
+                ),
+                shape = RoundedCornerShape(6.dp),
+                modifier = Modifier.testTag("send_admin_message_confirm"),
+            ) {
+                Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.size(6.dp))
+                Text("Kirim Pesan")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Batal")
+            }
+        },
+    )
+}
+
+@Composable
+fun DeleteMapelDialog(
+    allExams: List<UjianDoc>,
+    onDeleteExam: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var pendingDelete by remember { mutableStateOf<UjianDoc?>(null) }
+    val sortedExams = remember(allExams) {
+        allExams.sortedWith(
+            compareBy<UjianDoc> { resolveExamFolderName(it).lowercase() }
+                .thenBy { it.mapel.ifBlank { it.judul }.lowercase() }
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = {
+            pendingDelete = null
+            onDismiss()
+        },
+        icon = {
+            Icon(
+                imageVector = Icons.Default.Delete,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+            )
+        },
+        title = { Text("Hapus Mapel / Paket Soal") },
+        text = {
+            val target = pendingDelete
+            if (target != null) {
+                val isLink = target.bidang == "form" || target.formUrl.isNotBlank()
+                Text(
+                    text = "Mapel \"${target.mapel.ifBlank { target.judul }}\" (${resolveExamFolderName(target)}) " +
+                        "${if (isLink) "beserta tautan soal" else "beserta ${target.jumlahSoal} soal"} dan seluruh data pesertanya akan dihapus permanen. Lanjutkan?",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            } else if (sortedExams.isEmpty()) {
+                Text(
+                    text = "Belum ada mapel atau paket soal yang tersimpan.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = "Pilih mapel atau paket yang ingin dihapus satu per satu:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    sortedExams.forEach { exam ->
+                        val isLink = exam.jumlahSoal == 0L && exam.formUrl.isNotBlank()
+                        val countLabel = if (isLink) "Tautan Soal" else "${exam.jumlahSoal} soal"
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                            shape = RoundedCornerShape(6.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = exam.mapel.ifBlank { exam.judul },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        text = "${resolveExamFolderName(exam)} • ${exam.judul} • $countLabel",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                androidx.compose.material3.IconButton(
+                                    onClick = { pendingDelete = exam },
+                                    modifier = Modifier.testTag("select_delete_mapel_${exam.id}"),
+                                ) {
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = "Hapus mapel ${exam.mapel.ifBlank { exam.judul }}",
+                                        tint = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            val target = pendingDelete
+            if (target != null) {
+                Button(
+                    onClick = {
+                        onDeleteExam(target.id)
+                        pendingDelete = null
+                        if (allExams.size <= 1) onDismiss()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                    modifier = Modifier.testTag("confirm_delete_mapel_button"),
+                ) {
+                    Text("Ya, Hapus Mapel")
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    if (pendingDelete != null) {
+                        pendingDelete = null
+                    } else {
+                        onDismiss()
+                    }
+                },
+            ) {
+                Text(if (pendingDelete != null) "Kembali" else "Tutup")
+            }
+        },
+    )
+}
+

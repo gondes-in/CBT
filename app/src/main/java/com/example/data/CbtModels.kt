@@ -114,6 +114,13 @@ data class StaffViolationAlert(
     val timestampMs: Long,
 )
 
+data class StudentAdminMessage(
+    val id: Long,
+    val sender: String = "Admin CBT",
+    val text: String,
+    val timestampMs: Long,
+)
+
 val FOLDER_SUGGESTIONS: List<String> = listOf(
     "TSAMACO 2026",
     "TSAMACO 2023",
@@ -218,6 +225,10 @@ data class PesertaDoc(
     @ServerTimestamp val selesaiPada: Timestamp? = null,
     val adminLocked: Boolean = false,
     val forceExitNonce: Long = 0L,
+    val adminMessageText: String = "",
+    val adminMessageSender: String = "",
+    val adminMessageAtMs: Long = 0L,
+    val adminMessageNonce: Long = 0L,
 )
 
 @Keep
@@ -320,6 +331,7 @@ data class ExamSessionData(
     val isWebViewFormMode: Boolean = false,
     val adminLocked: Boolean = false,
     val initialForceExitNonce: Long = 0L,
+    val initialAdminMessageNonce: Long = 0L,
 )
 
 data class MonitorRow(

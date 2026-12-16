@@ -19,7 +19,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ExitToApp
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MarkChatUnread
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -27,18 +29,28 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Row
+import com.example.data.StudentAdminMessage
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.delay
 
 @Composable
@@ -275,3 +287,152 @@ fun MaxViolationAutoExitDialog(
         }
     }
 }
+
+@Composable
+fun WhatsAppAdminMessageBanner(
+    message: StudentAdminMessage,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var showFullDialog by remember(message.id) { mutableStateOf(false) }
+    val timeText = remember(message.timestampMs) {
+        SimpleDateFormat("HH:mm", Locale.forLanguageTag("id-ID")).format(Date(message.timestampMs))
+    }
+
+    LaunchedEffect(message.id, showFullDialog) {
+        if (!showFullDialog) {
+            delay(15_000L)
+            onDismiss()
+        }
+    }
+
+    if (showFullDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showFullDialog = false
+                onDismiss()
+            },
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.MarkChatUnread,
+                    contentDescription = null,
+                    tint = Color(0xFF00897B),
+                )
+            },
+            title = {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = message.sender.ifBlank { "Admin CBT" },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "Pesan Masuk • $timeText",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            text = {
+                Text(
+                    text = message.text,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showFullDialog = false
+                        onDismiss()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF00897B),
+                        contentColor = Color.White,
+                    ),
+                    modifier = Modifier.testTag("student_admin_msg_dialog_ok"),
+                ) {
+                    Text("Mengerti")
+                }
+            },
+        )
+    }
+
+    Surface(
+        onClick = { showFullDialog = true },
+        color = MaterialTheme.colorScheme.inverseSurface,
+        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        shape = RoundedCornerShape(16.dp),
+        shadowElevation = 12.dp,
+        border = BorderStroke(1.5.dp, Color(0xFF25D366)),
+        modifier = modifier
+            .widthIn(max = 520.dp)
+            .fillMaxWidth()
+            .testTag("student_admin_wa_banner"),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF00897B)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MarkChatUnread,
+                    contentDescription = "Pesan baru dari Admin",
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = message.sender.ifBlank { "Admin CBT" },
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF69F0AE),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = timeText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.72f),
+                    )
+                }
+                Text(
+                    text = message.text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.inverseOnSurface,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("student_admin_wa_dismiss"),
+            ) {
+                Text(
+                    text = "Tutup",
+                    color = Color(0xFF80CBC4),
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+    }
+}
+

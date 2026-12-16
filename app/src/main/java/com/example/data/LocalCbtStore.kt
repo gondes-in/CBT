@@ -252,6 +252,7 @@ class LocalCbtStore(context: Context) {
                 formUrl = if (isFormOnlyExam) normalizedFormUrl else "",
                 adminLocked = peserta.adminLocked,
                 initialForceExitNonce = peserta.forceExitNonce,
+                initialAdminMessageNonce = peserta.adminMessageNonce,
             )
         )
     }
@@ -806,6 +807,71 @@ class LocalCbtStore(context: Context) {
         Result.success(Unit)
     }
 
+    suspend fun deleteParticipant(ujianId: String, uid: String): Result<Unit> {
+        return resetParticipant(ujianId, uid)
+    }
+
+    suspend fun sendMessageToParticipant(
+        ujianId: String,
+        uid: String,
+        text: String,
+        sender: String = "Admin CBT",
+    ): Result<Unit> = withStoreLock {
+        val cleanText = text.trim().take(400)
+        if (cleanText.isEmpty()) return@withStoreLock Result.failure(IllegalArgumentException("Pesan tidak boleh kosong."))
+        val cleanSender = sender.trim().ifEmpty { "Admin CBT" }.take(80)
+        val nowMs = System.currentTimeMillis()
+        updateBucket(ujianId) { b ->
+            val p = b.pesertaMap[uid] ?: return@updateBucket b
+            b.copy(
+                pesertaMap = b.pesertaMap + (
+                    uid to p.copy(
+                        adminMessageText = cleanText,
+                        adminMessageSender = cleanSender,
+                        adminMessageAtMs = nowMs,
+                        adminMessageNonce = p.adminMessageNonce + 1L,
+                    )
+                )
+            )
+        }
+        Result.success(Unit)
+    }
+
+    suspend fun sendMessageToAllParticipants(
+        ujianId: String,
+        uids: List<String>,
+        text: String,
+        sender: String = "Admin CBT",
+    ): Result<Int> = withStoreLock {
+        val cleanText = text.trim().take(400)
+        if (cleanText.isEmpty()) return@withStoreLock Result.failure(IllegalArgumentException("Pesan tidak boleh kosong."))
+        val cleanSender = sender.trim().ifEmpty { "Admin CBT" }.take(80)
+        val targetSet = uids.toSet()
+        val nowMs = System.currentTimeMillis()
+        var sentCount = 0
+        updateBucket(ujianId) { b ->
+            val nextPeserta = b.pesertaMap.mapValues { (uid, p) ->
+                if (targetSet.isEmpty() || uid in targetSet) {
+                    sentCount++
+                    p.copy(
+                        adminMessageText = cleanText,
+                        adminMessageSender = cleanSender,
+                        adminMessageAtMs = nowMs,
+                        adminMessageNonce = p.adminMessageNonce + 1L,
+                    )
+                } else {
+                    p
+                }
+            }
+            b.copy(pesertaMap = nextPeserta)
+        }
+        if (sentCount == 0) {
+            Result.failure(IllegalStateException("Belum ada peserta pada ujian ini."))
+        } else {
+            Result.success(sentCount)
+        }
+    }
+
     suspend fun deleteExam(ujianId: String): Result<Unit> = withStoreLock {
         val current = bucketsFlow.value.toMutableMap()
         if (current.remove(ujianId) != null) {
@@ -904,6 +970,7 @@ class LocalCbtStore(context: Context) {
             formUrl = if (ujian.jumlahSoal == 0L) normalizeExamFormUrl(ujian.formUrl) else "",
             adminLocked = peserta.adminLocked,
             initialForceExitNonce = peserta.forceExitNonce,
+            initialAdminMessageNonce = peserta.adminMessageNonce,
         )
     }
 
@@ -925,6 +992,7 @@ class LocalCbtStore(context: Context) {
                     for ((_, b) in snapshot) {
                         examsArr.put(bucketToJson(b))
                     }
+                    root.put("seeded", true)
                     root.put("buckets", examsArr)
                     stateFile.writeText(root.toString())
                 }
@@ -933,20 +1001,23 @@ class LocalCbtStore(context: Context) {
     }
 
     private fun loadOrSeedInitial(): Map<String, ExamBucket> {
+        var isAlreadySeeded = false
         val fromDisk = runCatching {
             if (!stateFile.exists()) return@runCatching null
             val root = JSONObject(stateFile.readText())
+            isAlreadySeeded = root.optBoolean("seeded", false)
             val arr = root.optJSONArray("buckets") ?: return@runCatching null
             val out = linkedMapOf<String, ExamBucket>()
             for (i in 0 until arr.length()) {
                 val b = jsonToBucket(arr.getJSONObject(i))
                 out[b.ujian.id] = b
             }
-            if (out.isEmpty()) null else out
+            if (isAlreadySeeded) out else if (out.isEmpty()) null else out
         }.getOrNull()
 
         val seeded = loadBundledKeNuAnMap()
         if (fromDisk != null) {
+            if (isAlreadySeeded) return fromDisk
             val existingSeed = fromDisk["tsamaco-ke-nu-an"]
             return if (existingSeed == null || (existingSeed.soalList.isEmpty() && existingSeed.pesertaMap.isEmpty())) {
                 seeded + fromDisk.filterKeys { it != "tsamaco-ke-nu-an" || existingSeed != null && existingSeed.soalList.isNotEmpty() }
@@ -1077,6 +1148,10 @@ class LocalCbtStore(context: Context) {
                             put("selesai", p.selesai)
                             put("adminLocked", p.adminLocked)
                             put("forceExitNonce", p.forceExitNonce)
+                            put("adminMessageText", p.adminMessageText)
+                            put("adminMessageSender", p.adminMessageSender)
+                            put("adminMessageAtMs", p.adminMessageAtMs)
+                            put("adminMessageNonce", p.adminMessageNonce)
                             p.nilai?.let { put("nilai", it) }
                             p.maks?.let { put("maks", it) }
                             p.persen?.let { put("persen", it) }
@@ -1234,6 +1309,10 @@ class LocalCbtStore(context: Context) {
                 selesai = po.optBoolean("selesai", false),
                 adminLocked = po.optBoolean("adminLocked", false),
                 forceExitNonce = po.optLong("forceExitNonce", 0L),
+                adminMessageText = po.optString("adminMessageText", ""),
+                adminMessageSender = po.optString("adminMessageSender", ""),
+                adminMessageAtMs = po.optLong("adminMessageAtMs", 0L),
+                adminMessageNonce = po.optLong("adminMessageNonce", 0L),
                 nilai = if (po.has("nilai")) po.optDouble("nilai") else null,
                 maks = if (po.has("maks")) po.optDouble("maks") else null,
                 persen = if (po.has("persen")) po.optDouble("persen") else null,

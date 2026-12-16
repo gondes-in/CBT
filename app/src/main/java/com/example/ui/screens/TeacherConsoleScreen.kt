@@ -61,6 +61,7 @@ import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.TableChart
@@ -205,6 +206,9 @@ fun TeacherConsoleScreen(
     ) -> Unit,
     onUploadQuestionImage: (dataUri: String, onImageTagReady: (String) -> Unit) -> Unit,
     onDeleteQuestion: (no: Long, docId: String) -> Unit,
+    onDeleteParticipant: (uid: String) -> Unit = {},
+    onSendMessageToParticipant: (uid: String, text: String) -> Unit = { _, _ -> },
+    onBroadcastMessage: (text: String) -> Unit = {},
     onToggleLockParticipant: (uid: String, locked: Boolean) -> Unit = { _, _ -> },
     onForceExitParticipant: (uid: String) -> Unit = {},
     onDeleteExam: (ujianId: String) -> Unit = {},
@@ -259,8 +263,11 @@ fun TeacherConsoleScreen(
     var showStorageInfo by remember { mutableStateOf(false) }
     var participantActionRow by remember { mutableStateOf<MonitorRow?>(null) }
     var confirmDeleteSelectedExam by remember { mutableStateOf(false) }
+    var showDeleteMapelDialog by remember { mutableStateOf(false) }
     var showDeleteFolderDialog by remember { mutableStateOf(false) }
     var pendingDeleteFolder by remember { mutableStateOf<Pair<String, List<String>>?>(null) }
+    var showBroadcastDialog by remember { mutableStateOf(false) }
+    var messageTargetRow by remember { mutableStateOf<MonitorRow?>(null) }
 
     LaunchedEffect(visibleTabs) {
         if (selectedTabType !in visibleTabs) {
@@ -707,6 +714,32 @@ fun TeacherConsoleScreen(
         }
     }
 
+    if (isAdmin && showDeleteMapelDialog) {
+        DeleteMapelDialog(
+            allExams = allExams,
+            onDeleteExam = onDeleteExam,
+            onDismiss = { showDeleteMapelDialog = false },
+        )
+    }
+
+    if (isAdmin && showBroadcastDialog) {
+        val label = "${monitorRows.size} peserta pada ${selectedExam?.mapel?.ifBlank { selectedExam.judul } ?: "ujian ini"}"
+        SendAdminMessageDialog(
+            targetLabel = label,
+            onSend = { text -> onBroadcastMessage(text) },
+            onDismiss = { showBroadcastDialog = false },
+        )
+    }
+
+    val pendingMsgTarget = messageTargetRow
+    if (isAdmin && pendingMsgTarget != null) {
+        SendAdminMessageDialog(
+            targetLabel = "${pendingMsgTarget.nama}${if (pendingMsgTarget.asalMadrasah.isNotBlank()) " (${pendingMsgTarget.asalMadrasah})" else ""}",
+            onSend = { text -> onSendMessageToParticipant(pendingMsgTarget.uid, text) },
+            onDismiss = { messageTargetRow = null },
+        )
+    }
+
     val activeParticipantAction = participantActionRow?.let { sel ->
         monitorRows.firstOrNull { it.uid == sel.uid } ?: sel
     }
@@ -726,6 +759,8 @@ fun TeacherConsoleScreen(
             onReleaseDeviceLock = { onReleaseDeviceLock(activeParticipantAction.uid) },
             onForceSubmit = { onForceSubmitParticipant(activeParticipantAction.uid) },
             onResetParticipant = { onResetParticipant(activeParticipantAction.uid) },
+            onDeleteParticipant = { onDeleteParticipant(activeParticipantAction.uid) },
+            onSendMessage = { messageTargetRow = activeParticipantAction },
             onToggleAdminLock = { locked -> onToggleLockParticipant(activeParticipantAction.uid, locked) },
             onForceExitApp = { onForceExitParticipant(activeParticipantAction.uid) },
             onPrintCertificate = {
@@ -982,6 +1017,25 @@ fun TeacherConsoleScreen(
                                                     },
                                                     text = {
                                                         Text(
+                                                            "Hapus Mapel / Paket...",
+                                                            color = MaterialTheme.colorScheme.error,
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        examDropdownOpen = false
+                                                        showDeleteMapelDialog = true
+                                                    },
+                                                )
+                                                DropdownMenuItem(
+                                                    leadingIcon = {
+                                                        Icon(
+                                                            Icons.Default.Folder,
+                                                            contentDescription = null,
+                                                            tint = MaterialTheme.colorScheme.error,
+                                                        )
+                                                    },
+                                                    text = {
+                                                        Text(
                                                             "Hapus Folder Soal...",
                                                             color = MaterialTheme.colorScheme.error,
                                                         )
@@ -1082,8 +1136,28 @@ fun TeacherConsoleScreen(
                                     Spacer(Modifier.size(5.dp))
                                     Text("Impor Word/Excel", style = MaterialTheme.typography.labelSmall, maxLines = 1)
                                 }
-
-                                if (allExams.isNotEmpty()) {
+                            }
+                            if (allExams.isNotEmpty()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    OutlinedButton(
+                                        onClick = { showDeleteMapelDialog = true },
+                                        enabled = !uiState.isBusy,
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            contentColor = MaterialTheme.colorScheme.error,
+                                        ),
+                                        shape = RoundedCornerShape(6.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(40.dp)
+                                            .testTag("open_delete_mapel_button"),
+                                    ) {
+                                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(15.dp))
+                                        Spacer(Modifier.size(4.dp))
+                                        Text("Hapus Mapel", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                    }
                                     OutlinedButton(
                                         onClick = { showDeleteFolderDialog = true },
                                         enabled = !uiState.isBusy,
@@ -1092,12 +1166,29 @@ fun TeacherConsoleScreen(
                                         ),
                                         shape = RoundedCornerShape(6.dp),
                                         modifier = Modifier
+                                            .weight(1f)
                                             .height(40.dp)
                                             .testTag("open_delete_folder_button"),
                                     ) {
-                                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(15.dp))
+                                        Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(15.dp))
                                         Spacer(Modifier.size(4.dp))
-                                        Text("Folder", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                        Text("Hapus Folder", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                    }
+                                    OutlinedButton(
+                                        onClick = { showBroadcastDialog = true },
+                                        enabled = !uiState.isBusy && monitorRows.isNotEmpty(),
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            contentColor = Color(0xFF00897B),
+                                        ),
+                                        shape = RoundedCornerShape(6.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(40.dp)
+                                            .testTag("open_broadcast_message_button"),
+                                    ) {
+                                        Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(14.dp))
+                                        Spacer(Modifier.size(4.dp))
+                                        Text("Kirim Pesan", style = MaterialTheme.typography.labelSmall, maxLines = 1)
                                     }
                                 }
                             }
@@ -1296,6 +1387,8 @@ fun TeacherConsoleScreen(
                         selectedExam = selectedExam,
                         rows = monitorRows,
                         isReadOnly = isPembimbing,
+                        canBroadcast = isAdmin,
+                        onBroadcastClick = { showBroadcastDialog = true },
                         onRekapNow = { onRekapNow(false) },
                         onExportCsv = {
                             if (selectedExam != null) {
@@ -1547,6 +1640,8 @@ private fun TeacherMonitorTab(
     selectedExam: UjianDoc?,
     rows: List<MonitorRow>,
     isReadOnly: Boolean = false,
+    canBroadcast: Boolean = false,
+    onBroadcastClick: () -> Unit = {},
     onRekapNow: () -> Unit,
     onExportCsv: () -> Unit,
     onInspectRow: (MonitorRow) -> Unit,
@@ -1681,6 +1776,24 @@ private fun TeacherMonitorTab(
                 Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.size(6.dp))
                 Text("Ekspor CSV")
+            }
+        }
+        if (canBroadcast && rows.isNotEmpty()) {
+            Button(
+                onClick = onBroadcastClick,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF00897B),
+                    contentColor = Color.White,
+                ),
+                shape = RoundedCornerShape(6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .testTag("monitor_broadcast_message_button"),
+            ) {
+                Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.size(6.dp))
+                Text("Kirim Pesan ke Semua Peserta (${rows.size})")
             }
         }
 

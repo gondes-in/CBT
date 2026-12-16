@@ -7,9 +7,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -20,6 +28,8 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -36,6 +46,8 @@ import com.example.data.clearSystemClipboard
 import com.example.data.exitAppCleanly
 import com.example.data.isAuthorizedCloudEmail
 import com.example.data.setExamDndMode
+import com.example.data.showStudentAdminMessageNotification
+import com.example.ui.components.WhatsAppAdminMessageBanner
 import com.example.ui.screens.LobbyScreen
 import com.example.ui.screens.StudentExamScreen
 import com.example.ui.screens.StudentInstructionsScreen
@@ -174,6 +186,13 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
         }
     }
 
+    LaunchedEffect(uiState.studentAdminMessageNonce) {
+        val msg = uiState.activeStudentAdminMessage
+        if (uiState.studentAdminMessageNonce > 0 && msg != null) {
+            showStudentAdminMessageNotification(context, msg)
+        }
+    }
+
     // Restore system bars immediately whenever leaving an active locked exam.
     // On physical devices, wait until Screen Pinning is actually confirmed before hiding system bars
     // so Android's "App is pinned / Got it" dialog never gets stuck or loses touch input.
@@ -242,7 +261,8 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
     }
 
     CbtTsamacoTheme(themeMode = themeMode) {
-        when (uiState.portalMode) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            when (uiState.portalMode) {
             PortalMode.LOBBY -> {
                 LobbyScreen(
                     uiState = uiState,
@@ -442,6 +462,9 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                             onReleaseDeviceLock = viewModel::releaseDeviceLock,
                             onForceSubmitParticipant = viewModel::forceSubmitParticipant,
                             onResetParticipant = viewModel::resetParticipant,
+                            onDeleteParticipant = viewModel::deleteParticipant,
+                            onSendMessageToParticipant = viewModel::sendMessageToParticipant,
+                            onBroadcastMessage = viewModel::sendMessageToAllParticipants,
                             onToggleLockParticipant = viewModel::setParticipantAdminLocked,
                             onForceExitParticipant = viewModel::triggerParticipantForceExit,
                             onDeleteExam = viewModel::deleteExam,
@@ -455,6 +478,32 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                             onDismissMessage = viewModel::clearSnackbar,
                         )
                     }
+                }
+            }
+            }
+
+            // WhatsApp-style incoming Admin message banner for participants
+            val activeAdminMsg = uiState.activeStudentAdminMessage
+            val showStudentMsgBanner = activeAdminMsg != null && (
+                uiState.portalMode == PortalMode.STUDENT_EXAM ||
+                    uiState.portalMode == PortalMode.STUDENT_INSTRUCTIONS
+                )
+            AnimatedVisibility(
+                visible = showStudentMsgBanner,
+                enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .zIndex(20f)
+                    .safeDrawingPadding()
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .fillMaxWidth(),
+            ) {
+                if (activeAdminMsg != null) {
+                    WhatsAppAdminMessageBanner(
+                        message = activeAdminMsg,
+                        onDismiss = viewModel::dismissStudentAdminMessage,
+                    )
                 }
             }
         }

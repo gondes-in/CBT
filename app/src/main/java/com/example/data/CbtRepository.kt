@@ -345,6 +345,7 @@ class CbtRepository(
                     formUrl = if (isFormOnlyExam) normalizedFormUrl else "",
                     adminLocked = peserta.adminLocked,
                     initialForceExitNonce = peserta.forceExitNonce,
+                    initialAdminMessageNonce = peserta.adminMessageNonce,
                 )
             )
         } catch (e: CancellationException) {
@@ -399,6 +400,7 @@ class CbtRepository(
             formUrl = if (ujian.jumlahSoal == 0L) normalizeExamFormUrl(ujian.formUrl) else "",
             adminLocked = peserta.adminLocked,
             initialForceExitNonce = peserta.forceExitNonce,
+            initialAdminMessageNonce = peserta.adminMessageNonce,
         )
     }
 
@@ -1292,6 +1294,83 @@ class CbtRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteParticipant(ujianId: String, uid: String): Result<Unit> {
+        return resetParticipant(ujianId, uid)
+    }
+
+    suspend fun sendMessageToParticipant(
+        ujianId: String,
+        uid: String,
+        text: String,
+        sender: String = "Admin CBT",
+    ): Result<Unit> {
+        val firestore = db ?: return Result.failure(cloudUnavailableException())
+        val cleanText = text.trim().take(400)
+        if (cleanText.isEmpty()) return Result.failure(IllegalArgumentException("Pesan tidak boleh kosong."))
+        val cleanSender = sender.trim().ifEmpty { "Admin CBT" }.take(80)
+        val path = "ujian/$ujianId/peserta/$uid"
+        return try {
+            requireTeacherUid()
+            firestore.collection("ujian").document(ujianId)
+                .collection("peserta").document(uid)
+                .update(
+                    mapOf(
+                        "adminMessageText" to cleanText,
+                        "adminMessageSender" to cleanSender,
+                        "adminMessageAtMs" to System.currentTimeMillis(),
+                        "adminMessageNonce" to FieldValue.increment(1L),
+                    )
+                )
+                .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun sendMessageToAllParticipants(
+        ujianId: String,
+        uids: List<String>,
+        text: String,
+        sender: String = "Admin CBT",
+    ): Result<Int> {
+        val firestore = db ?: return Result.failure(cloudUnavailableException())
+        val cleanText = text.trim().take(400)
+        if (cleanText.isEmpty()) return Result.failure(IllegalArgumentException("Pesan tidak boleh kosong."))
+        val cleanSender = sender.trim().ifEmpty { "Admin CBT" }.take(80)
+        val distinctUids = uids.distinct().filter { it.isNotBlank() }
+        if (distinctUids.isEmpty()) return Result.failure(IllegalStateException("Belum ada peserta pada ujian ini."))
+        val nowMs = System.currentTimeMillis()
+        return try {
+            requireTeacherUid()
+            val pesertaCol = firestore.collection("ujian").document(ujianId).collection("peserta")
+            distinctUids.chunked(200).forEach { chunk ->
+                val batch = firestore.batch()
+                chunk.forEach { uid ->
+                    batch.update(
+                        pesertaCol.document(uid),
+                        mapOf(
+                            "adminMessageText" to cleanText,
+                            "adminMessageSender" to cleanSender,
+                            "adminMessageAtMs" to nowMs,
+                            "adminMessageNonce" to FieldValue.increment(1L),
+                        )
+                    )
+                }
+                batch.commit().await()
+            }
+            Result.success(distinctUids.size)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, "ujian/$ujianId/peserta")
             Result.failure(e)
         }
     }
