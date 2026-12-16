@@ -106,14 +106,17 @@ import com.example.data.CertificatePrinter
 import com.example.data.ExamSessionData
 import com.example.data.RenderedQuestion
 import com.example.data.clearSystemClipboard
+import com.example.data.detectSplitOrFloatingWindow
 import com.example.data.exitAppCleanly
 import com.example.data.playViolationAlert
 import com.example.data.rememberAudioPeripheralStatus
 import com.example.data.rememberBatteryStatus
 import com.example.data.rememberLiveClockState
 import com.example.data.showViolationNotification
+import com.example.ui.components.AdminLockPadlockOverlay
 import com.example.ui.components.DayNightToggleButton
 import com.example.ui.components.LockedGoogleFormWebView
+import com.example.ui.components.MaxViolationAutoExitDialog
 import com.example.ui.components.RichExamContent
 import com.example.ui.components.SecurityPasscodeDialog
 import com.example.ui.theme.IbmPlexMonoFamily
@@ -139,6 +142,7 @@ fun StudentExamScreen(
     onRefreshResult: () -> Unit,
     onBackToSubjectPicker: () -> Unit,
     onResetToLogin: (String?) -> Unit = {},
+    onClearPendingAutoExit: () -> Unit = {},
     onDismissWarning: () -> Unit,
     onDismissSnackbar: () -> Unit,
 ) {
@@ -294,6 +298,23 @@ fun StudentExamScreen(
     // Block screenshots & screen recordings on physical devices while active anti-cheat exam is running
     // Skip FLAG_SECURE on Android Emulators / Streaming previews so SurfaceFlinger does not black out the display
     val isEmulator = remember { isRunningOnEmulator() }
+
+    // Continuously detect pre-opened Split-Screen or OEM floating/pop-up windows
+    LaunchedEffect(activity, session.finished, session.antiCurang, isEmulator) {
+        if (session.finished || !session.antiCurang || isEmulator) return@LaunchedEffect
+        while (true) {
+            val splitReason = detectSplitOrFloatingWindow(activity)
+            if (splitReason != null && !isInPinConfirmationGrace()) {
+                isScreenBlurred = true
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastSplitReportAt >= 6_000L) {
+                    lastSplitReportAt = now
+                    fireViolation("Menggunakan $splitReason", 1)
+                }
+            }
+            delay(1_500L)
+        }
+    }
     DisposableEffect(activity, session.finished, session.antiCurang, isEmulator) {
         val window = activity?.window
         val shouldSecure = !session.finished && session.antiCurang && !isEmulator
@@ -351,24 +372,29 @@ fun StudentExamScreen(
                             pausedElapsedAt = SystemClock.elapsedRealtime()
                         }
                     }
-                    if (activity?.isInMultiWindowMode == true) {
+                    val pauseSplit = if (!isEmulator) detectSplitOrFloatingWindow(activity) else null
+                    if (pauseSplit != null && !isInPinConfirmationGrace()) {
                         val now = SystemClock.elapsedRealtime()
-                        if (now - lastSplitReportAt >= 5_000L) {
+                        if (now - lastSplitReportAt >= 6_000L) {
                             lastSplitReportAt = now
-                            fireViolation("Mengaktifkan layar terpisah (Split Screen)", 1)
+                            fireViolation("Menggunakan $pauseSplit", 1)
                         }
                     }
                 }
                 Lifecycle.Event.ON_STOP -> {
-                    isScreenBlurred = true
-                    backgroundElapsedAt = SystemClock.elapsedRealtime()
-                    pausedElapsedAt = 0L
-                    if (!reportedCurrentLeave) {
-                        reportedCurrentLeave = true
-                        fireViolation("Meninggalkan layar ujian", 1)
-                    }
-                    if (uiState.resetOnExitEnabled && !isEmulator && !isInPinConfirmationGrace()) {
-                        pendingResetOnReturn = true
+                    // Android 10 (API 29) can send ON_STOP when showing the Screen Pinning confirmation dialog.
+                    // Guard ON_STOP with isInPinConfirmationGrace() so accepting Pin never triggers a false violation.
+                    if (!isInPinConfirmationGrace()) {
+                        isScreenBlurred = true
+                        backgroundElapsedAt = SystemClock.elapsedRealtime()
+                        pausedElapsedAt = 0L
+                        if (!reportedCurrentLeave) {
+                            reportedCurrentLeave = true
+                            fireViolation("Meninggalkan layar ujian", 1)
+                        }
+                        if (uiState.resetOnExitEnabled && !isEmulator) {
+                            pendingResetOnReturn = true
+                        }
                     }
                 }
                 Lifecycle.Event.ON_START -> {
@@ -394,12 +420,13 @@ fun StudentExamScreen(
                     } else if (uiState.warningDialogMessage == null && (windowFocusFlow.value || isInPinConfirmationGrace())) {
                         isScreenBlurred = false
                     }
-                    if (activity?.isInMultiWindowMode == true) {
+                    val resumeSplit = if (!isEmulator) detectSplitOrFloatingWindow(activity) else null
+                    if (resumeSplit != null && !isInPinConfirmationGrace()) {
                         isScreenBlurred = true
                         val now = SystemClock.elapsedRealtime()
-                        if (now - lastSplitReportAt >= 5_000L) {
+                        if (now - lastSplitReportAt >= 6_000L) {
                             lastSplitReportAt = now
-                            fireViolation("Mengaktifkan layar terpisah (Split Screen)", 1)
+                            fireViolation("Menggunakan $resumeSplit", 1)
                         }
                     }
                 }
@@ -539,15 +566,27 @@ fun StudentExamScreen(
     }
 
     if (session.finished) {
-        StudentResultView(
-            session = session,
-            isBusy = uiState.isBusy,
-            isDarkTheme = isDarkTheme,
-            onToggleTheme = onToggleTheme,
-            onRefreshResult = onRefreshResult,
-            onBackToSubjects = onBackToSubjectPicker,
-            onExitApp = { exitAppCleanly(activity) },
-        )
+        Box(modifier = Modifier.fillMaxSize()) {
+            StudentResultView(
+                session = session,
+                isBusy = uiState.isBusy,
+                isDarkTheme = isDarkTheme,
+                onToggleTheme = onToggleTheme,
+                onRefreshResult = onRefreshResult,
+                onBackToSubjects = onBackToSubjectPicker,
+                onExitApp = { exitAppCleanly(activity) },
+            )
+            val exitMsg = uiState.pendingAutoExitMessage
+            if (exitMsg != null) {
+                MaxViolationAutoExitDialog(
+                    message = exitMsg,
+                    onFinishExit = {
+                        onClearPendingAutoExit()
+                        exitAppCleanly(activity)
+                    },
+                )
+            }
+        }
         return
     }
 
@@ -575,9 +614,11 @@ fun StudentExamScreen(
     }
 
     val urgent = uiState.sisaDetik <= 300L
-    val blurActive = !session.finished &&
-        session.antiCurang &&
-        (isScreenBlurred || uiState.warningDialogMessage != null)
+    val adminLockActive = !session.finished && session.adminLocked
+    val blurActive = adminLockActive ||
+        (!session.finished &&
+            session.antiCurang &&
+            (isScreenBlurred || uiState.warningDialogMessage != null))
     val supportsHardwareBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     LaunchedEffect(session.ujianId, session.questions.size, blurActive, hasInAppDialog) {
@@ -1111,53 +1152,61 @@ fun StudentExamScreen(
         }
         }
         if (blurActive) {
-            val blockerInteractionSource = remember { MutableInteractionSource() }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        MaterialTheme.colorScheme.scrim.copy(
-                            alpha = if (supportsHardwareBlur) 0.88f else 0.98f
+            if (adminLockActive) {
+                AdminLockPadlockOverlay(
+                    studentName = session.nama,
+                    mapel = session.mapel,
+                    supportsHardwareBlur = supportsHardwareBlur,
+                )
+            } else {
+                val blockerInteractionSource = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            MaterialTheme.colorScheme.scrim.copy(
+                                alpha = if (supportsHardwareBlur) 0.88f else 0.98f
+                            )
                         )
-                    )
-                    .clickable(
-                        interactionSource = blockerInteractionSource,
-                        indication = null,
-                        onClick = {},
-                    )
-                    .padding(24.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.error),
-                    modifier = Modifier.widthIn(max = 420.dp),
+                        .clickable(
+                            interactionSource = blockerInteractionSource,
+                            indication = null,
+                            onClick = {},
+                        )
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.error),
+                        modifier = Modifier.widthIn(max = 420.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = "Peringatan Kecurangan",
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(40.dp),
-                        )
-                        Text(
-                            text = "LAYAR DIBURAMKAN — PELANGGARAN",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            textAlign = TextAlign.Center,
-                        )
-                        Text(
-                            text = "Terdeteksi perpindahan layar atau aplikasi saat ujian berlangsung. Pengawas & sistem mencatat kejadian ini.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            textAlign = TextAlign.Center,
-                        )
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = "Peringatan Kecurangan",
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(40.dp),
+                            )
+                            Text(
+                                text = "LAYAR DIBURAMKAN — PELANGGARAN",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                textAlign = TextAlign.Center,
+                            )
+                            Text(
+                                text = "Terdeteksi perpindahan layar atau aplikasi saat ujian berlangsung. Pengawas & sistem mencatat kejadian ini.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                     }
                 }
             }
@@ -1534,6 +1583,24 @@ private fun StudentResultView(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
                             )
+                        }
+
+                        if (session.antiCurang && session.batasPelanggaran > 0 && session.pelanggaran >= session.batasPelanggaran) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = "Ujian dihentikan karena batas pelanggaran (${session.batasPelanggaran}/${session.batasPelanggaran}) tercapai. Anda tidak dapat login untuk mengerjakan ulang tanpa reset dari Admin.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(12.dp),
+                                )
+                            }
                         }
 
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline)

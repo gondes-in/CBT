@@ -29,6 +29,7 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:resizeableActivity="false"
+            android:supportsPictureInPicture="false"
             android:theme="@style/Theme.MyApplication">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

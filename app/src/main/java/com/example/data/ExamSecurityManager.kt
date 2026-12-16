@@ -339,6 +339,54 @@ fun readSecuritySnapshot(activity: Activity?, context: Context): DeviceSecurityS
     )
 }
 
+fun detectSplitOrFloatingWindow(activity: Activity?): String? {
+    if (activity == null) return null
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && runCatching { activity.isInMultiWindowMode }.getOrDefault(false)) {
+        return "Layar terpisah (Split Screen / Multi-Window)"
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && runCatching { activity.isInPictureInPictureMode }.getOrDefault(false)) {
+        return "Jendela mengambang (Picture-in-Picture)"
+    }
+    // Heuristic for OEM floating/pop-up windows (MIUI, Samsung Pop-up, ColorOS FlexDrop, Vivo Mini Window)
+    // that may already be open before launching CBT or keep isInMultiWindowMode false.
+    val decor = activity.window?.decorView ?: return null
+    val viewW = decor.width
+    val viewH = decor.height
+    if (viewW <= 0 || viewH <= 0) return null
+
+    // Ignore height shrinkage when the soft keyboard (IME) is visible
+    val imeVisible = runCatching {
+        val insets = androidx.core.view.ViewCompat.getRootWindowInsets(decor)
+        insets?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true
+    }.getOrDefault(false)
+
+    val (displayW, displayH) = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bounds = activity.windowManager.maximumWindowMetrics.bounds
+            bounds.width() to bounds.height()
+        } else {
+            val pt = android.graphics.Point()
+            @Suppress("DEPRECATION")
+            activity.windowManager.defaultDisplay.getRealSize(pt)
+            pt.x to pt.y
+        }
+    }.getOrDefault(0 to 0)
+
+    if (displayW <= 0 || displayH <= 0) return null
+    val widthRatio = viewW.toFloat() / displayW.toFloat()
+    val heightRatio = viewH.toFloat() / displayH.toFloat()
+
+    // Check if window itself is floating/shrunk relative to physical display.
+    // On foldables/tablets, skip only if aspect & width match full screen.
+    if (widthRatio < 0.86f) {
+        return "Jendela mengambang / layar diperkecil (Floating Window)"
+    }
+    if (!imeVisible && heightRatio < 0.80f) {
+        return "Layar terpisah / jendela mengambang (Floating / Split Screen)"
+    }
+    return null
+}
+
 fun exitAppCleanly(activity: Activity?) {
     if (activity == null) return
     runCatching {

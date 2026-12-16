@@ -68,7 +68,25 @@ import com.example.ui.theme.HeaderGradientStartDark
 import com.example.ui.theme.HeaderGradientStartLight
 import com.example.ui.theme.MadrasahBrassDark
 import com.example.ui.theme.MadrasahBrassLight
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import com.example.data.detectSplitOrFloatingWindow
+import com.example.data.exitAppCleanly
+import com.example.data.resolveMaxViolations
+import com.example.ui.components.SplitWindowBlockerOverlay
 import com.example.ui.viewmodel.CbtUiState
+import kotlinx.coroutines.delay
+
+private tailrec fun Context.findInstrActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findInstrActivity()
+    else -> null
+}
 
 @Composable
 fun StudentInstructionsScreen(
@@ -83,6 +101,21 @@ fun StudentInstructionsScreen(
     onDismissDeviceLocked: () -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val activity = remember(context) { context.findInstrActivity() }
+    val isEmulator = remember { isRunningOnEmulator() }
+    var splitWindowReason by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(activity, isEmulator) {
+        if (isEmulator) {
+            splitWindowReason = null
+            return@LaunchedEffect
+        }
+        while (true) {
+            splitWindowReason = detectSplitOrFloatingWindow(activity)
+            delay(1_500L)
+        }
+    }
 
     BackHandler(enabled = true) {
         // Hardware back button locked after student login
@@ -259,7 +292,7 @@ fun StudentInstructionsScreen(
                                     MetricChipCard(
                                         icon = Icons.Rounded.Shield,
                                         label = "Pengawasan",
-                                        value = if (ujian.antiCurang) "Maks ${ujian.batas}x" else "Standar",
+                                        value = if (ujian.antiCurang) "Maks ${resolveMaxViolations(true, ujian.batas)}x" else "Standar",
                                         modifier = Modifier.weight(1f),
                                     )
                                 }
@@ -345,6 +378,13 @@ fun StudentInstructionsScreen(
                         }
                     }
                 }
+            }
+            val blockedReason = splitWindowReason
+            if (blockedReason != null) {
+                SplitWindowBlockerOverlay(
+                    reason = blockedReason,
+                    onExitApp = { exitAppCleanly(activity) },
+                )
             }
         }
     }

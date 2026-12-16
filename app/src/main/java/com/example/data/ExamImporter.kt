@@ -1201,13 +1201,23 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
     private fun parseNumberedWordQuestions(lines: List<String>): List<ImportedQuestionItem> {
         val result = mutableListOf<ImportedQuestionItem>()
         val wacanaTagRegex = Regex("^\\[(WACANA|/WACANA)]\\s*(.*)$", RegexOption.IGNORE_CASE)
-        val questionStartRegex = Regex("^(?:soal\\s*(?:no\\.?\\s*)?|no\\.?\\s*)?(\\d{1,3})[.):]\\s+(.+)$", RegexOption.IGNORE_CASE)
-        val optionRegex = Regex("^(?:\\(([A-Ea-e])\\)|\\[([A-Ea-e])]|([A-Ea-e])[.)])\\s+(.+)$")
-        val keyRegex = Regex("^(?:kunci|jawaban|kunci\\s+jawaban|jawaban\\s+benar|answer|ans|kj)\\s*[:\\-=]?\\s*(.+)$", RegexOption.IGNORE_CASE)
+        val questionStartRegex = Regex(
+            "^(?:soal\\s*(?:no\\.?\\s*)?|no\\.?\\s*|q\\s*)?\\(?(\\d{1,3})\\)?\\s*[.):\\-–]\\s+(.+)$",
+            RegexOption.IGNORE_CASE,
+        )
+        val optionRegex = Regex("^(?:\\(([A-Ea-e])\\)|\\[([A-Ea-e])]|([A-Ea-e])[.):])\\s+(.+)$")
+        val keyRegex = Regex(
+            "^(?:kunci|jawaban|kunci\\s+jawaban|jawaban\\s+benar|answer|ans|kj|kunci\\s*[:\\-])\\s*[:\\-=]?\\s*(.+)$",
+            RegexOption.IGNORE_CASE,
+        )
+        val answerKeySectionRegex = Regex("^(?:kunci\\s+jawaban|daftar\\s+kunci|answer\\s+key|kunci)\\s*:?\\s*$", RegexOption.IGNORE_CASE)
+        val keyPairRegex = Regex("(\\d{1,3})\\s*[.):\\-\\s]+\\s*([A-Ea-e](?:\\s*[,;/]\\s*[A-Ea-e])*)")
 
         var currentWacana = ""
         var inWacana = false
+        var inAnswerKeySection = false
         val wacanaBuf = StringBuilder()
+        val trailingKeysByNo = mutableMapOf<Long, List<String>>()
 
         var currentNo: Long? = null
         val teksBuf = StringBuilder()
@@ -1223,8 +1233,6 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
                 teksBuf.clear(); opsiMap.clear(); activeOption = null; kunciList = emptyList(); currentNo = null
                 return
             }
-            val warnings = mutableListOf<String>()
-            if (kunciList.isEmpty()) warnings.add("Kunci kosong")
             result.add(
                 ImportedQuestionItem(
                     no = no,
@@ -1232,7 +1240,7 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
                     wacanaText = currentWacana,
                     opsi = cleanOpsi,
                     kunci = kunciList,
-                    warnings = warnings,
+                    warnings = emptyList(),
                 )
             )
             teksBuf.clear()
@@ -1251,6 +1259,7 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
                 val rest = wMatch.groupValues[2].trim()
                 if (tag == "WACANA") {
                     flush()
+                    inAnswerKeySection = false
                     inWacana = true
                     wacanaBuf.clear()
                     if (rest.isNotEmpty()) wacanaBuf.append(rest)
@@ -1265,6 +1274,23 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
                 wacanaBuf.append(line)
                 continue
             }
+            if (answerKeySectionRegex.matches(line)) {
+                flush()
+                inAnswerKeySection = true
+                continue
+            }
+            if (inAnswerKeySection) {
+                var matchedAny = false
+                keyPairRegex.findAll(line).forEach { m ->
+                    val kNo = m.groupValues[1].toLongOrNull()
+                    val parsedKeys = parseKeyString(m.groupValues[2])
+                    if (kNo != null && parsedKeys.isNotEmpty()) {
+                        trailingKeysByNo[kNo] = parsedKeys
+                        matchedAny = true
+                    }
+                }
+                if (matchedAny) continue
+            }
 
             val qMatch = questionStartRegex.matchEntire(line)
             val oMatch = optionRegex.matchEntire(line)
@@ -1273,6 +1299,7 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
             when {
                 qMatch != null && (activeOption == null || opsiMap.size >= 2 || kunciList.isNotEmpty()) -> {
                     flush()
+                    inAnswerKeySection = false
                     currentNo = qMatch.groupValues[1].toLongOrNull() ?: (result.size + 1L)
                     teksBuf.append(qMatch.groupValues[2].trim())
                 }
@@ -1301,7 +1328,20 @@ Nahdlatul Ulama berdiri pada 16 Rajab 1344 H (31 Januari 1926) di Surabaya.
             }
         }
         flush()
-        return result
+
+        // Apply trailing answer keys if any, check warnings, and guarantee unique sequential numbering
+        val usedNos = mutableSetOf<Long>()
+        val hasDuplicates = result.any { !usedNos.add(it.no) }
+        return result.mapIndexed { idx, item ->
+            val resolvedKey = if (item.kunci.isNotEmpty()) item.kunci else trailingKeysByNo[item.no].orEmpty()
+            val validKey = resolvedKey.filter { it in item.opsi.keys }.distinct().sorted()
+            val warnings = if (validKey.isEmpty()) listOf("Kunci kosong") else emptyList()
+            item.copy(
+                no = if (hasDuplicates || item.no <= 0L) (idx + 1).toLong() else item.no,
+                kunci = validKey,
+                warnings = warnings,
+            )
+        }
     }
 
     fun buildCsvScoreReport(ujian: UjianDoc, rows: List<MonitorRow>): String {

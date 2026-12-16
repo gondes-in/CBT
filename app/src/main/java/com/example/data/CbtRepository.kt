@@ -187,11 +187,12 @@ class CbtRepository(
                 pSnap.toObject(PesertaDoc::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
             } else null
 
+            val isNewSession = (peserta == null)
             if (peserta != null && peserta.selesai) {
                 return Result.success(buildFinishedSession(latestUjian, peserta))
             }
 
-            if (peserta != null) {
+            if (peserta != null && peserta.mulai != null) {
                 val sisaMs = calcRemainingMs(peserta.mulai, latestUjian.durasi, peserta.tambahMenit)
                 if (sisaMs < -GRACE_MS) {
                     return Result.success(buildFinishedSession(latestUjian, peserta))
@@ -301,12 +302,17 @@ class CbtRepository(
                 }
             }
 
-            val sisaDetik = max(
-                0L,
-                (calcRemainingMs(peserta.mulai, latestUjian.durasi, peserta.tambahMenit) / 1000.0).roundToLong()
-            )
-            val totalMenit = latestUjian.durasi + peserta.tambahMenit
+            val totalMenit = (latestUjian.durasi + peserta.tambahMenit).coerceAtLeast(1L)
+            val sisaDetik = if (isNewSession) {
+                totalMenit * 60L
+            } else {
+                max(
+                    0L,
+                    (calcRemainingMs(peserta.mulai, latestUjian.durasi, peserta.tambahMenit) / 1000.0).roundToLong()
+                )
+            }
             val startServerMs = peserta.mulai?.toDate()?.time ?: System.currentTimeMillis()
+            val maxViolations = resolveMaxViolations(latestUjian.antiCurang, latestUjian.batas)
 
             Result.success(
                 ExamSessionData(
@@ -330,13 +336,15 @@ class CbtRepository(
                     jawaban = peserta.jawaban,
                     ragu = peserta.ragu,
                     antiCurang = latestUjian.antiCurang,
-                    batasPelanggaran = if (latestUjian.antiCurang) latestUjian.batas.toInt() else 0,
+                    batasPelanggaran = maxViolations,
                     pelanggaran = peserta.pelanggaran.toInt(),
                     darurat = peserta.darurat.toInt(),
                     hasEmergencyPin = latestUjian.pinDaruratHash.isNotBlank(),
                     pinDaruratHash = latestUjian.pinDaruratHash,
                     scoreSummary = null,
                     formUrl = if (isFormOnlyExam) normalizedFormUrl else "",
+                    adminLocked = peserta.adminLocked,
+                    initialForceExitNonce = peserta.forceExitNonce,
                 )
             )
         } catch (e: CancellationException) {
@@ -382,13 +390,15 @@ class CbtRepository(
             jawaban = peserta.jawaban,
             ragu = peserta.ragu,
             antiCurang = ujian.antiCurang,
-            batasPelanggaran = if (ujian.antiCurang) ujian.batas.toInt() else 0,
+            batasPelanggaran = resolveMaxViolations(ujian.antiCurang, ujian.batas),
             pelanggaran = peserta.pelanggaran.toInt(),
             darurat = peserta.darurat.toInt(),
             hasEmergencyPin = ujian.pinDaruratHash.isNotBlank(),
             pinDaruratHash = ujian.pinDaruratHash,
             scoreSummary = summary,
             formUrl = if (ujian.jumlahSoal == 0L) normalizeExamFormUrl(ujian.formUrl) else "",
+            adminLocked = peserta.adminLocked,
+            initialForceExitNonce = peserta.forceExitNonce,
         )
     }
 
@@ -902,10 +912,11 @@ class CbtRepository(
                 existingSoalSnaps.toObjects(SoalDoc::class.java).maxOfOrNull { it.no } ?: 0L
             }
 
-            // Deduplicate identical wacana passages
+            // Deduplicate identical wacana passages and ALWAYS assign sequential unique numbers
+            // so duplicate question numbers in imported files never overwrite one another.
             val wacanaIdByText = mutableMapOf<String, String>()
             bundle.questions.forEachIndexed { idx, item ->
-                val no = if (replaceAll && item.no > 0L) item.no else startNo + idx + 1L
+                val no = startNo + idx + 1L
                 val docKey = docIdFromNumber(no)
                 var wid = ""
                 if (item.wacanaText.isNotBlank()) {
@@ -950,7 +961,7 @@ class CbtRepository(
             )
             uRef.set(ujianToMap(updatedUjian), SetOptions.merge()).await()
 
-            Result.success(bundle.questions.size)
+            Result.success(if (replaceAll) finalTotal.toInt() else bundle.questions.size)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1249,6 +1260,95 @@ class CbtRepository(
         }
     }
 
+    suspend fun setParticipantAdminLocked(ujianId: String, uid: String, locked: Boolean): Result<Unit> {
+        val firestore = db ?: return Result.failure(cloudUnavailableException())
+        val path = "ujian/$ujianId/peserta/$uid"
+        return try {
+            requireTeacherUid()
+            firestore.collection("ujian").document(ujianId)
+                .collection("peserta").document(uid)
+                .update("adminLocked", locked)
+                .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun triggerParticipantForceExit(ujianId: String, uid: String): Result<Unit> {
+        val firestore = db ?: return Result.failure(cloudUnavailableException())
+        val path = "ujian/$ujianId/peserta/$uid"
+        return try {
+            requireTeacherUid()
+            firestore.collection("ujian").document(ujianId)
+                .collection("peserta").document(uid)
+                .update("forceExitNonce", FieldValue.increment(1L))
+                .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteExam(ujianId: String): Result<Unit> {
+        val firestore = db ?: return Result.failure(cloudUnavailableException())
+        val path = "ujian/$ujianId"
+        return try {
+            requireTeacherUid()
+            val uRef = firestore.collection("ujian").document(ujianId)
+            val pesertaSnaps = uRef.collection("peserta").get().await()
+            for (pDoc in pesertaSnaps.documents) {
+                val logs = pDoc.reference.collection("pelanggaran").get().await()
+                logs.documents.chunked(200).forEach { chunk ->
+                    val batch = firestore.batch()
+                    chunk.forEach { batch.delete(it.reference) }
+                    batch.commit().await()
+                }
+                pDoc.reference.delete().await()
+            }
+            for (sub in listOf("soal", "wacana", "gambar")) {
+                val snaps = uRef.collection(sub).get().await()
+                snaps.documents.chunked(200).forEach { chunk ->
+                    val batch = firestore.batch()
+                    chunk.forEach { batch.delete(it.reference) }
+                    batch.commit().await()
+                }
+            }
+            runCatching { firestore.collection("kunci").document(ujianId).delete().await() }
+            uRef.delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteFolderExams(examIds: List<String>): Result<Int> {
+        if (db == null) return Result.failure(cloudUnavailableException())
+        return try {
+            requireTeacherUid()
+            var deleted = 0
+            for (id in examIds.distinct()) {
+                val res = deleteExam(id)
+                if (res.isSuccess) deleted++ else return Result.failure(res.exceptionOrNull() ?: IllegalStateException("Gagal menghapus paket $id"))
+            }
+            Result.success(deleted)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, "ujian")
+            Result.failure(e)
+        }
+    }
+
     private fun ujianToMap(u: UjianDoc): Map<String, Any> = mapOf(
         "judul" to u.judul.trim().ifEmpty { "CBT TSAMACO" }.take(150),
         "mapel" to u.mapel.trim().ifEmpty { u.judul }.take(80),
@@ -1268,7 +1368,7 @@ class CbtRepository(
         "acakOpsi" to u.acakOpsi,
         "aktif" to u.aktif,
         "antiCurang" to u.antiCurang,
-        "batas" to u.batas.coerceIn(0L, 20L),
+        "batas" to if (u.antiCurang) u.batas.coerceIn(1L, DEFAULT_MAX_VIOLATIONS.toLong()) else 0L,
         "tampilNilai" to u.tampilNilai,
         "petunjuk" to u.petunjuk.filter { it.isNotBlank() }.ifEmpty { DEFAULT_PETUNJUK },
         "kunciTerverifikasi" to u.kunciTerverifikasi,

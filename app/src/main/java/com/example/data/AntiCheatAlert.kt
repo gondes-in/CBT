@@ -36,6 +36,8 @@ import kotlin.math.sin
 
 private const val VIOLATION_CHANNEL_ID = "cbt_anti_cheat_alerts_v2"
 private const val VIOLATION_NOTIFICATION_ID = 9271
+private const val STAFF_ALERT_CHANNEL_ID = "cbt_staff_wa_alerts_v1"
+private const val STAFF_ALERT_GROUP_KEY = "com.example.cbt.STAFF_VIOLATION_GROUP"
 private val alertAudioMutex = Mutex()
 
 internal data class AlertStreamTarget(
@@ -198,6 +200,120 @@ fun showViolationNotification(
         nm.notify(VIOLATION_NOTIFICATION_ID, notification)
     }.onFailure { err ->
         Log.w("AntiCheatAlert", "Gagal menampilkan notifikasi pelanggaran: ${err.message}", err)
+    }
+}
+
+/**
+ * WhatsApp-style heads-up notification for Pengawas & Admin when a participant triggers a violation.
+ */
+fun showStaffViolationNotification(
+    context: Context,
+    alert: StaffViolationAlert,
+) {
+    val appContext = context.applicationContext
+    triggerStaffAlertChime(appContext)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val granted = ContextCompat.checkSelfPermission(
+            appContext,
+            Manifest.permission.POST_NOTIFICATIONS,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!granted) return
+    }
+    if (!NotificationManagerCompat.from(appContext).areNotificationsEnabled()) return
+
+    runCatching {
+        val nm = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            val attrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION_COMMUNICATION_INSTANT)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            val channel = NotificationChannel(
+                STAFF_ALERT_CHANNEL_ID,
+                "Notifikasi Pelanggaran Peserta (Pengawas/Admin)",
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = "Pemberitahuan langsung seperti pesan masuk saat peserta melakukan pelanggaran."
+                setSound(soundUri, attrs)
+                enableLights(true)
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0L, 160L, 80L, 180L)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            }
+            nm.createNotificationChannel(channel)
+        }
+
+        val launchIntent = Intent(appContext, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val notifId = 14_000 + (alert.uid.hashCode() and 0x3FFF)
+        val pendingIntent = PendingIntent.getActivity(
+            appContext,
+            notifId,
+            launchIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val senderLabel = buildString {
+            append(alert.studentName)
+            if (alert.asalMadrasah.isNotBlank()) append(" • ${alert.asalMadrasah}")
+        }
+        val limitText = if (alert.maxLimit > 0) "${alert.count}/${alert.maxLimit}" else "${alert.count}x"
+        val bodyText = "[$limitText] ${alert.mapel}: ${alert.violationText}" +
+            if (alert.maxLimit > 0 && alert.count >= alert.maxLimit) " — Ujian dihentikan & keluar otomatis." else ""
+
+        val senderPerson = androidx.core.app.Person.Builder()
+            .setName(senderLabel)
+            .build()
+        val style = NotificationCompat.MessagingStyle(senderPerson)
+            .setConversationTitle("Peringatan CBT TSAMACO")
+            .addMessage(bodyText, alert.timestampMs, senderPerson)
+
+        val notification = NotificationCompat.Builder(appContext, STAFF_ALERT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_warning)
+            .setColor(0xFF00897B.toInt())
+            .setContentTitle(senderLabel)
+            .setContentText(bodyText)
+            .setStyle(style)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setGroup(STAFF_ALERT_GROUP_KEY)
+            .setAutoCancel(true)
+            .setWhen(alert.timestampMs)
+            .setShowWhen(true)
+            .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_LIGHTS)
+            .setVibrate(longArrayOf(0L, 160L, 80L, 180L))
+            .setContentIntent(pendingIntent)
+            .build()
+
+        nm.notify(notifId, notification)
+    }.onFailure { err ->
+        Log.w("AntiCheatAlert", "Gagal menampilkan notifikasi staf: ${err.message}", err)
+    }
+}
+
+private fun triggerStaffAlertChime(context: Context) {
+    runCatching {
+        val v = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+            vm?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            v?.vibrate(VibrationEffect.createWaveform(longArrayOf(0L, 140L, 70L, 160L), -1))
+        } else {
+            @Suppress("DEPRECATION")
+            v?.vibrate(longArrayOf(0L, 140L, 70L, 160L), -1)
+        }
+    }
+    runCatching {
+        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        RingtoneManager.getRingtone(context, uri)?.play()
     }
 }
 

@@ -134,11 +134,17 @@ object GoogleFormFetcher {
                 } else {
                     val text = fetched.bytes.toString(Charsets.UTF_8)
                     if (looksLikeHtmlPage(text)) {
-                        throw IllegalArgumentException(
-                            "Google Sheets belum dibuka untuk publik. Ubah akses berbagi menjadi 'Siapa saja yang memiliki link dapat melihat'."
-                        )
+                        val extractedCsv = extractCsvFromPublishedSheetHtml(text)
+                        if (extractedCsv != null) {
+                            ExamImporter.parseCsvText(extractedCsv, "Google Sheets")
+                        } else {
+                            throw IllegalArgumentException(
+                                "Google Sheets belum dibuka untuk publik. Ubah akses berbagi menjadi 'Siapa saja yang memiliki link dapat melihat'."
+                            )
+                        }
+                    } else {
+                        ExamImporter.parseCsvText(text, "Google Sheets")
                     }
-                    ExamImporter.parseCsvText(text, "Google Sheets")
                 }
             }
             if (bundleRes.isSuccess) {
@@ -149,6 +155,25 @@ object GoogleFormFetcher {
         throw (lastErr ?: IllegalArgumentException(
             "Gagal membaca soal dari Google Sheets. Pastikan sheet disetel publik dan memiliki kolom Soal, A, B, C, D, Kunci."
         ))
+    }
+
+    private fun extractCsvFromPublishedSheetHtml(html: String): String? {
+        val trMatches = Regex("<tr\\b[^>]*>(.*?)</tr>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+            .findAll(html)
+            .toList()
+        if (trMatches.size < 2) return null
+        val cellRegex = Regex("<t[dh]\\b[^>]*>(.*?)</t[dh]>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+        val tagRegex = Regex("<[^>]+>")
+        val rows = trMatches.mapNotNull { tr ->
+            val cells = cellRegex.findAll(tr.groupValues[1]).map { td ->
+                val raw = decodeBasicHtmlEntities(td.groupValues[1].replace(tagRegex, " "))
+                    .replace(Regex("\\s+"), " ")
+                    .trim()
+                "\"" + raw.replace("\"", "\"\"") + "\""
+            }.toList()
+            if (cells.size >= 4) cells.joinToString(",") else null
+        }
+        return if (rows.size >= 2) rows.joinToString("\n") else null
     }
 
     private fun fetchAndParseGoogleDocUrls(docExportUrls: List<String>): ParsedGoogleFormExam {

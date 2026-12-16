@@ -29,6 +29,7 @@ import com.example.data.PelanggaranLog
 import com.example.data.PesertaDoc
 import com.example.data.RankingRow
 import com.example.data.SoalDoc
+import com.example.data.StaffViolationAlert
 import com.example.data.StudentIdentity
 import com.example.data.TeacherRole
 import com.example.data.UjianDoc
@@ -40,6 +41,7 @@ import com.example.data.isAuthorizedCloudEmail
 import com.example.data.isLinkOrQrStubId
 import com.example.data.matchesConfiguredSecret
 import com.example.data.normalizeExamFormUrl
+import com.example.data.resolveMaxViolations
 import com.example.data.resolveResumeQuestionIndex
 import com.example.data.sha256Hex
 import com.example.data.validateAndCleanExamLink
@@ -118,6 +120,10 @@ data class CbtUiState(
     val offlineModePreferred: Boolean = false,
     val securityPrefsLoaded: Boolean = false,
     val lastExamWasEncryptedQr: Boolean = false,
+    val pendingAutoExitMessage: String? = null,
+    val forceExitAppNonce: Int = 0,
+    val activeStaffViolationAlert: StaffViolationAlert? = null,
+    val staffViolationAlertNonce: Int = 0,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -365,6 +371,8 @@ class CbtViewModel(
                 orderedIds = orderedIds,
                 jawaban = p.jawaban,
                 ragu = p.ragu,
+                adminLocked = p.adminLocked,
+                forceExitNonce = p.forceExitNonce,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
@@ -442,6 +450,57 @@ class CbtViewModel(
                     securityPrefsLoaded = true,
                 )
             }
+        }
+        viewModelScope.launch {
+            var seededExamId = ""
+            val seenCounts = mutableMapOf<String, Long>()
+            combine(
+                monitorRows,
+                selectedTeacherExam,
+                effectiveTeacherRole,
+            ) { rows, exam, role -> Triple(rows, exam, role) }
+                .collect { (rows, exam, role) ->
+                    if (role != TeacherRole.ADMIN && role != TeacherRole.PENGAWAS) {
+                        seededExamId = ""
+                        seenCounts.clear()
+                        return@collect
+                    }
+                    val examId = exam?.id.orEmpty()
+                    if (examId.isBlank()) return@collect
+                    if (examId != seededExamId) {
+                        // Seed initial historical counts silently so opening an exam never spams alerts
+                        seededExamId = examId
+                        seenCounts.clear()
+                        rows.forEach { seenCounts[it.uid] = it.pelanggaran }
+                        return@collect
+                    }
+                    val maxLimit = resolveMaxViolations(exam?.antiCurang ?: true, exam?.batas ?: 3L)
+                    for (row in rows) {
+                        val prev = seenCounts[row.uid]
+                        seenCounts[row.uid] = row.pelanggaran
+                        if (prev != null && row.pelanggaran > prev) {
+                            val nowMs = System.currentTimeMillis()
+                            val alert = StaffViolationAlert(
+                                id = nowMs,
+                                ujianId = examId,
+                                uid = row.uid,
+                                studentName = row.nama,
+                                asalMadrasah = row.asalMadrasah,
+                                mapel = row.mapel.ifBlank { exam?.mapel.orEmpty() },
+                                violationText = "Terdeteksi melakukan pelanggaran #${row.pelanggaran}",
+                                count = row.pelanggaran.toInt(),
+                                maxLimit = maxLimit,
+                                timestampMs = nowMs,
+                            )
+                            _uiState.update {
+                                it.copy(
+                                    activeStaffViolationAlert = alert,
+                                    staffViolationAlertNonce = it.staffViolationAlertNonce + 1,
+                                )
+                            }
+                        }
+                    }
+                }
         }
     }
 
@@ -663,6 +722,14 @@ class CbtViewModel(
 
     fun dismissDeviceLockedDialog() {
         _uiState.update { it.copy(deviceLockedMessage = null) }
+    }
+
+    fun clearPendingAutoExit() {
+        _uiState.update { it.copy(pendingAutoExitMessage = null) }
+    }
+
+    fun dismissStaffViolationAlert() {
+        _uiState.update { it.copy(activeStaffViolationAlert = null) }
     }
 
     fun showMessage(msg: String) {
@@ -1050,10 +1117,13 @@ class CbtViewModel(
         res.onSuccess {
             _uiState.update { it.copy(isSaving = false, syncStatusText = "Tersimpan") }
         }.onFailure { err ->
-            val msg = friendlyFirestoreMessage(err)
-            if (msg.contains("ditolak", ignoreCase = true) || msg.contains("permission", ignoreCase = true)) {
+            val remoteStatus = if (!session.isLocal) {
+                repository.fetchParticipantStatus(session.ujianId, session.uid).getOrNull()
+            } else null
+            if (remoteStatus?.selesai == true || st.sisaDetik <= 0L) {
                 submitExam("Batas waktu atau sesi berakhir. Mengirim jawaban terakhir...")
             } else {
+                Log.w(TAG, "Auto-save tertunda (tetap lanjut ujian): ${err.message}")
                 _uiState.update { it.copy(isSaving = false, syncStatusText = "Offline") }
             }
         }
@@ -1102,7 +1172,7 @@ class CbtViewModel(
         )
     }
 
-    fun submitExam(reasonNotice: String? = null) {
+    fun submitExam(reasonNotice: String? = null, autoExitAfterFinish: Boolean = false) {
         val st = _uiState.value
         val session = st.examSession ?: return
         if (session.finished) return
@@ -1125,6 +1195,9 @@ class CbtViewModel(
             }
             val ujian = st.selectedExam
             val identity = st.studentIdentity
+            val exitMsg = if (autoExitAfterFinish) {
+                reasonNotice ?: "Batas pelanggaran tercapai. Ujian dihentikan dan aplikasi akan keluar otomatis."
+            } else null
             res.onSuccess {
                 val refreshed = if (ujian != null && identity != null) {
                     if (session.isLocal) {
@@ -1138,6 +1211,7 @@ class CbtViewModel(
                     it.copy(
                         isBusy = false,
                         examSession = merged,
+                        pendingAutoExitMessage = exitMsg,
                         snackbarMessage = formSubmitNotice ?: reasonNotice ?: "Ujian berhasil dikirim.",
                     )
                 }
@@ -1146,10 +1220,9 @@ class CbtViewModel(
                 val remoteStatus = if (!session.isLocal) {
                     repository.fetchParticipantStatus(session.ujianId, session.uid).getOrNull()
                 } else null
-                val graceOrClosed = remoteStatus?.selesai == true ||
-                    st.sisaDetik <= 0L ||
-                    friendlyErr.contains("ditolak", ignoreCase = true) ||
-                    friendlyErr.contains("permission", ignoreCase = true)
+                val graceOrClosed = autoExitAfterFinish ||
+                    remoteStatus?.selesai == true ||
+                    st.sisaDetik <= 0L
                 if (graceOrClosed) {
                     val refreshed = if (ujian != null && identity != null && !session.isLocal) {
                         repository.startOrResumeExam(identity, ujian, st.deviceId).getOrNull()?.copy(isLocal = false)
@@ -1159,6 +1232,7 @@ class CbtViewModel(
                         it.copy(
                             isBusy = false,
                             examSession = merged,
+                            pendingAutoExitMessage = exitMsg,
                             snackbarMessage = formSubmitNotice ?: reasonNotice ?: "Waktu ujian berakhir. Sesi ditutup dan jawaban terakhir tercatat.",
                         )
                     }
@@ -1185,6 +1259,7 @@ class CbtViewModel(
             )
         }
 
+        val limit = resolveMaxViolations(session.antiCurang, session.batasPelanggaran.toLong())
         viewModelScope.launch {
             val res = if (session.isLocal) {
                 localStore.recordViolation(session.ujianId, session.uid, jenis, awaySeconds)
@@ -1193,10 +1268,12 @@ class CbtViewModel(
             }
             res.onSuccess { newCount ->
                 val countInt = newCount.toInt()
-                val limit = session.batasPelanggaran
                 _uiState.update { it.copy(pelanggaranCount = countInt) }
                 if (limit > 0 && countInt >= limit) {
-                    submitExam("Batas pelanggaran ($limit/$limit) tercapai. Ujian otomatis diselesaikan.")
+                    submitExam(
+                        reasonNotice = "Batas pelanggaran ($limit/$limit) tercapai. Ujian dianggap selesai dan aplikasi akan keluar otomatis.",
+                        autoExitAfterFinish = true,
+                    )
                 } else {
                     val infoLimit = if (limit > 0) " ($countInt/$limit)" else " ($countInt)"
                     _uiState.update {
@@ -1207,13 +1284,19 @@ class CbtViewModel(
                 }
             }.onFailure {
                 val fallbackCount = _uiState.value.pelanggaranCount + 1
-                val limit = session.batasPelanggaran
-                val infoLimit = if (limit > 0) " ($fallbackCount/$limit)" else " ($fallbackCount)"
-                _uiState.update {
-                    it.copy(
-                        pelanggaranCount = fallbackCount,
-                        warningDialogMessage = "Peringatan Pengawasan$infoLimit: $jenis selama $awaySeconds detik. Tetap berada di layar ujian.",
+                _uiState.update { it.copy(pelanggaranCount = fallbackCount) }
+                if (limit > 0 && fallbackCount >= limit) {
+                    submitExam(
+                        reasonNotice = "Batas pelanggaran ($limit/$limit) tercapai. Ujian dianggap selesai dan aplikasi akan keluar otomatis.",
+                        autoExitAfterFinish = true,
                     )
+                } else {
+                    val infoLimit = if (limit > 0) " ($fallbackCount/$limit)" else " ($fallbackCount)"
+                    _uiState.update {
+                        it.copy(
+                            warningDialogMessage = "Peringatan Pengawasan$infoLimit: $jenis selama $awaySeconds detik. Tetap berada di layar ujian.",
+                        )
+                    }
                 }
             }
         }
@@ -1324,7 +1407,15 @@ class CbtViewModel(
             flow.catch { /* keep resilient */ }
                 .collect { peserta ->
                     if (peserta == null) return@collect
-                    if (!peserta.deviceId.isNullOrBlank() && peserta.deviceId != deviceId) {
+                    if (peserta.forceExitNonce > initialSession.initialForceExitNonce) {
+                        stopExamLoops()
+                        _uiState.update {
+                            it.copy(
+                                forceExitAppNonce = it.forceExitAppNonce + 1,
+                                snackbarMessage = "Aplikasi ditutup oleh Admin.",
+                            )
+                        }
+                    } else if (!peserta.deviceId.isNullOrBlank() && peserta.deviceId != deviceId) {
                         stopExamLoops()
                         _uiState.update {
                             it.copy(
@@ -1353,6 +1444,7 @@ class CbtViewModel(
                                 examSession = cur.copy(
                                     finished = true,
                                     sisaDetik = 0L,
+                                    adminLocked = false,
                                     scoreSummary = pesertaSummary ?: computeLinkFallbackScore(st.selectedExam, cur, st.jawaban),
                                 )
                             )
@@ -1361,8 +1453,13 @@ class CbtViewModel(
                         val totalMenit = ujian.durasi + peserta.tambahMenit
                         _uiState.update { st ->
                             val cur = st.examSession ?: return@update st
-                            if (totalMenit != cur.durasiTotalMenit) {
-                                st.copy(examSession = cur.copy(durasiTotalMenit = totalMenit))
+                            if (totalMenit != cur.durasiTotalMenit || peserta.adminLocked != cur.adminLocked) {
+                                st.copy(
+                                    examSession = cur.copy(
+                                        durasiTotalMenit = totalMenit,
+                                        adminLocked = peserta.adminLocked,
+                                    )
+                                )
                             } else st
                         }
                     }
@@ -2015,10 +2112,13 @@ class CbtViewModel(
             }
         }
 
+        val clampedBase = ujian.copy(
+            batas = if (ujian.antiCurang) ujian.batas.coerceIn(1L, 3L) else 0L,
+        )
         val sanitizedUjian = if (!isAdmin && current != null) {
-            ujian.copy(kunciTerverifikasi = current.kunciTerverifikasi)
+            clampedBase.copy(kunciTerverifikasi = current.kunciTerverifikasi)
         } else {
-            ujian
+            clampedBase
         }
 
         viewModelScope.launch {
@@ -2135,6 +2235,101 @@ class CbtViewModel(
             }
             res.onSuccess { showMessage("Ujian peserta diselesaikan & dinilai.") }
                 .onFailure { showMessage(friendlyFirestoreMessage(it)) }
+        }
+    }
+
+    fun setParticipantAdminLocked(uid: String, locked: Boolean) {
+        if (!isAdminRoleActive()) {
+            showMessage("Fitur kunci layar peserta hanya tersedia untuk Admin.")
+            return
+        }
+        val ujianId = selectedTeacherExam.value?.id ?: return
+        viewModelScope.launch {
+            val res = if (isCloudTeacherActive()) {
+                repository.setParticipantAdminLocked(ujianId, uid, locked)
+            } else {
+                localStore.setParticipantAdminLocked(ujianId, uid, locked)
+            }
+            res.onSuccess {
+                showMessage(if (locked) "Layar peserta dikunci (blur & gembok aktif)." else "Kunci layar peserta dibuka.")
+            }.onFailure { showMessage(friendlyFirestoreMessage(it)) }
+        }
+    }
+
+    fun triggerParticipantForceExit(uid: String) {
+        if (!isAdminRoleActive()) {
+            showMessage("Fitur keluarkan aplikasi peserta hanya tersedia untuk Admin.")
+            return
+        }
+        val ujianId = selectedTeacherExam.value?.id ?: return
+        viewModelScope.launch {
+            val res = if (isCloudTeacherActive()) {
+                repository.triggerParticipantForceExit(ujianId, uid)
+            } else {
+                localStore.triggerParticipantForceExit(ujianId, uid)
+            }
+            res.onSuccess { showMessage("Perintah keluar aplikasi dikirim ke perangkat peserta.") }
+                .onFailure { showMessage(friendlyFirestoreMessage(it)) }
+        }
+    }
+
+    fun deleteExam(ujianId: String) {
+        if (!isAdminRoleActive()) {
+            showMessage("Menghapus paket soal atau link soal hanya tersedia untuk Admin.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            val res = if (isCloudTeacherActive()) {
+                repository.deleteExam(ujianId)
+            } else {
+                localStore.deleteExam(ujianId)
+            }
+            res.onSuccess {
+                _uiState.update { st ->
+                    val nextId = if (st.selectedTeacherUjianId == ujianId) {
+                        allExams.value.firstOrNull { it.id != ujianId }?.id.orEmpty()
+                    } else st.selectedTeacherUjianId
+                    st.copy(
+                        isBusy = false,
+                        selectedTeacherUjianId = nextId,
+                        snackbarMessage = "Paket / link soal berhasil dihapus.",
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update { it.copy(isBusy = false, snackbarMessage = friendlyFirestoreMessage(err)) }
+            }
+        }
+    }
+
+    fun deleteFolderExams(folderName: String, examIds: List<String>) {
+        if (!isAdminRoleActive()) {
+            showMessage("Menghapus folder soal hanya tersedia untuk Admin.")
+            return
+        }
+        if (examIds.isEmpty()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            val res = if (isCloudTeacherActive()) {
+                repository.deleteFolderExams(examIds)
+            } else {
+                localStore.deleteFolderExams(examIds)
+            }
+            res.onSuccess { count ->
+                _uiState.update { st ->
+                    val deletedSet = examIds.toSet()
+                    val nextId = if (st.selectedTeacherUjianId in deletedSet) {
+                        allExams.value.firstOrNull { it.id !in deletedSet }?.id.orEmpty()
+                    } else st.selectedTeacherUjianId
+                    st.copy(
+                        isBusy = false,
+                        selectedTeacherUjianId = nextId,
+                        snackbarMessage = "Folder '$folderName' ($count paket) berhasil dihapus.",
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update { it.copy(isBusy = false, snackbarMessage = friendlyFirestoreMessage(err)) }
+            }
         }
     }
 

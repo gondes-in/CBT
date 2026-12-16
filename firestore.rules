@@ -200,7 +200,7 @@ service cloud.firestore {
                    'nama', 'asalMadrasah', 'mapelLogin', 'mapel', 'mulai', 'tambahMenit',
                    'urutan', 'jawaban', 'ragu', 'deviceId', 'lastSeenMs', 'pelanggaran',
                    'darurat', 'selesai', 'nilai', 'maks', 'persen', 'benar', 'sebagian',
-                   'salah', 'kosong', 'selesaiPada'
+                   'salah', 'kosong', 'selesaiPada', 'adminLocked', 'forceExitNonce'
                  ]) &&
                  d.nama is string && d.nama.size() >= 3 && d.nama.size() <= 60 &&
                  (!('asalMadrasah' in d) || (d.asalMadrasah is string && d.asalMadrasah.size() <= 80)) &&
@@ -213,6 +213,8 @@ service cloud.firestore {
                  d.pelanggaran is int && d.pelanggaran >= 0 && d.pelanggaran <= 1000 &&
                  d.darurat is int && d.darurat >= 0 && d.darurat <= 10 &&
                  d.selesai is bool &&
+                 (!('adminLocked' in d) || d.adminLocked is bool) &&
+                 (!('forceExitNonce' in d) || (d.forceExitNonce is int && d.forceExitNonce >= 0)) &&
                  d.urutan is map &&
                  d.jawaban is map && d.jawaban.size() <= 500 &&
                  d.ragu is map && d.ragu.size() <= 500 &&

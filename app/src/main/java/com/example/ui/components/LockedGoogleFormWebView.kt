@@ -67,12 +67,13 @@ fun LockedGoogleFormWebView(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val initialUrl = remember(formUrl) { normalizeExamFormUrl(formUrl) }
-    var loadProgress by remember(initialUrl) { mutableIntStateOf(0) }
-    var isLoading by remember(initialUrl) { mutableStateOf(true) }
-    var loadError by remember(initialUrl) { mutableStateOf<String?>(null) }
-    var isFormSubmitted by remember(initialUrl) { mutableStateOf(false) }
+    val effectiveLoadUrl = remember(initialUrl) { resolveEmbeddableExamUrl(initialUrl) }
+    var loadProgress by remember(effectiveLoadUrl) { mutableIntStateOf(0) }
+    var isLoading by remember(effectiveLoadUrl) { mutableStateOf(true) }
+    var loadError by remember(effectiveLoadUrl) { mutableStateOf<String?>(null) }
+    var isFormSubmitted by remember(effectiveLoadUrl) { mutableStateOf(false) }
 
-    val webView = remember(initialUrl) {
+    val webView = remember(effectiveLoadUrl) {
         WebView(context).apply {
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -210,18 +211,18 @@ fun LockedGoogleFormWebView(
                 }
             }
 
-            if (initialUrl.isNotBlank()) {
-                loadUrl(initialUrl)
+            if (effectiveLoadUrl.isNotBlank()) {
+                loadUrl(effectiveLoadUrl)
             }
         }
     }
 
     LaunchedEffect(reloadNonce) {
-        if (reloadNonce > 0 && initialUrl.isNotBlank()) {
+        if (reloadNonce > 0 && effectiveLoadUrl.isNotBlank()) {
             loadError = null
             isLoading = true
             if (webView.url.isNullOrBlank()) {
-                webView.loadUrl(initialUrl)
+                webView.loadUrl(effectiveLoadUrl)
             } else {
                 webView.reload()
             }
@@ -334,7 +335,7 @@ fun LockedGoogleFormWebView(
                                 loadError = null
                                 isLoading = true
                                 if (webView.url.isNullOrBlank()) {
-                                    webView.loadUrl(initialUrl)
+                                    webView.loadUrl(effectiveLoadUrl)
                                 } else {
                                     webView.reload()
                                 }
@@ -351,4 +352,38 @@ fun LockedGoogleFormWebView(
             }
         }
     }
+}
+
+/**
+ * Converts direct PDF links and Google Drive file URLs into WebView-renderable preview URLs
+ * so Android WebView never fails or triggers a blank download screen for PDF exam files.
+ */
+internal fun resolveEmbeddableExamUrl(rawUrl: String): String {
+    val clean = rawUrl.trim()
+    if (clean.isEmpty()) return ""
+    val lower = clean.lowercase()
+    if (lower.contains("docs.google.com/gview")) return clean
+
+    val driveFileMatch = Regex(
+        "drive\\.google\\.com/file/(?:u/\\d+/)?d/([a-zA-Z0-9_-]+)",
+        RegexOption.IGNORE_CASE,
+    ).find(clean)
+    if (driveFileMatch != null) {
+        val fileId = driveFileMatch.groupValues[1]
+        return "https://drive.google.com/file/d/$fileId/preview"
+    }
+    val driveIdQueryMatch = if (lower.contains("drive.google.com") && !lower.contains("/folders/")) {
+        Regex("(?:^|[?&#])id=([a-zA-Z0-9_-]+)").find(clean)
+    } else null
+    if (driveIdQueryMatch != null) {
+        val fileId = driveIdQueryMatch.groupValues[1]
+        return "https://drive.google.com/file/d/$fileId/preview"
+    }
+
+    val pathWithoutQuery = clean.substringBefore('?').substringBefore('#').lowercase()
+    if (pathWithoutQuery.endsWith(".pdf")) {
+        val encoded = java.net.URLEncoder.encode(clean, "UTF-8")
+        return "https://docs.google.com/gview?embedded=true&url=$encoded"
+    }
+    return clean
 }

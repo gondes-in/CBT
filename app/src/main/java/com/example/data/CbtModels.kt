@@ -94,6 +94,26 @@ data class UjianDoc(
     val formUrl: String = "",
 )
 
+const val DEFAULT_MAX_VIOLATIONS: Int = 3
+
+fun resolveMaxViolations(antiCurang: Boolean, rawBatas: Long): Int {
+    if (!antiCurang) return 0
+    return if (rawBatas in 1L..DEFAULT_MAX_VIOLATIONS.toLong()) rawBatas.toInt() else DEFAULT_MAX_VIOLATIONS
+}
+
+data class StaffViolationAlert(
+    val id: Long,
+    val ujianId: String,
+    val uid: String,
+    val studentName: String,
+    val asalMadrasah: String,
+    val mapel: String,
+    val violationText: String,
+    val count: Int,
+    val maxLimit: Int,
+    val timestampMs: Long,
+)
+
 val FOLDER_SUGGESTIONS: List<String> = listOf(
     "TSAMACO 2026",
     "TSAMACO 2023",
@@ -196,6 +216,8 @@ data class PesertaDoc(
     val salah: Long? = null,
     val kosong: Long? = null,
     @ServerTimestamp val selesaiPada: Timestamp? = null,
+    val adminLocked: Boolean = false,
+    val forceExitNonce: Long = 0L,
 )
 
 @Keep
@@ -296,6 +318,8 @@ data class ExamSessionData(
     val formSubmitInfo: GoogleFormSubmitInfo? = null,
     val linkLocalKeys: Map<String, List<String>> = emptyMap(),
     val isWebViewFormMode: Boolean = false,
+    val adminLocked: Boolean = false,
+    val initialForceExitNonce: Long = 0L,
 )
 
 data class MonitorRow(
@@ -328,6 +352,8 @@ data class MonitorRow(
     val orderedIds: List<Long> = emptyList(),
     val jawaban: Map<String, String> = emptyMap(),
     val ragu: Map<String, Boolean> = emptyMap(),
+    val adminLocked: Boolean = false,
+    val forceExitNonce: Long = 0L,
 )
 
 data class ImportedQuestionItem(

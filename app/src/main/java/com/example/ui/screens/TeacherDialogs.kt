@@ -29,7 +29,10 @@ import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.TableChart
@@ -632,10 +635,13 @@ fun ParticipantActionDialog(
     canResetParticipant: Boolean,
     canManageParticipant: Boolean = true,
     canViewAnswerDetail: Boolean = true,
+    canRemoteControl: Boolean = false,
     onAddExtraTime: (Int) -> Unit,
     onReleaseDeviceLock: () -> Unit,
     onForceSubmit: () -> Unit,
     onResetParticipant: () -> Unit,
+    onToggleAdminLock: (Boolean) -> Unit = {},
+    onForceExitApp: () -> Unit = {},
     onPrintCertificate: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -643,6 +649,7 @@ fun ParticipantActionDialog(
     var activeTab by remember { mutableStateOf(0) }
     var confirmReset by remember { mutableStateOf(false) }
     var confirmForceFinish by remember { mutableStateOf(false) }
+    var confirmForceExit by remember { mutableStateOf(false) }
 
     val questionByNo = remember(questions) { questions.associateBy { it.no } }
     val displayIds = remember(row.orderedIds, questions) {
@@ -744,6 +751,10 @@ fun ParticipantActionDialog(
                                     DetailKeyValueRow(
                                         "Kunci Perangkat",
                                         if (row.deviceId.isNullOrBlank()) "Terlepas / Bebas" else "Terkunci (${row.deviceId.take(10)})"
+                                    )
+                                    DetailKeyValueRow(
+                                        "Kunci Layar Admin",
+                                        if (row.adminLocked) "TERKUNCI (Blur & Gembok Aktif)" else "Normal (Terbuka)"
                                     )
                                     DetailKeyValueRow("Pelanggaran / Darurat", "${row.pelanggaran} pelanggaran • ${row.darurat}/2 darurat")
                                 }
@@ -872,6 +883,77 @@ fun ParticipantActionDialog(
                                             ) {
                                                 Text("Ya, Selesaikan")
                                             }
+                                        }
+                                    }
+                                }
+                                if (canRemoteControl) {
+                                    Text("Kontrol Jarak Jauh Admin", style = MaterialTheme.typography.labelLarge)
+                                    if (row.adminLocked) {
+                                        Button(
+                                            onClick = { onToggleAdminLock(false) },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = MaterialTheme.colorScheme.secondary,
+                                                contentColor = MaterialTheme.colorScheme.onSecondary,
+                                            ),
+                                            shape = RoundedCornerShape(6.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("participant_unlock_screen_button"),
+                                        ) {
+                                            Icon(Icons.Default.LockOpen, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.size(6.dp))
+                                            Text("Buka Kunci Layar Peserta")
+                                        }
+                                    } else {
+                                        OutlinedButton(
+                                            onClick = { onToggleAdminLock(true) },
+                                            colors = ButtonDefaults.outlinedButtonColors(
+                                                contentColor = MaterialTheme.colorScheme.error,
+                                            ),
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                                            shape = RoundedCornerShape(6.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("participant_lock_screen_button"),
+                                        ) {
+                                            Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.size(6.dp))
+                                            Text("Kunci Layar (Blur & Gembok)")
+                                        }
+                                    }
+                                    if (!confirmForceExit) {
+                                        OutlinedButton(
+                                            onClick = { confirmForceExit = true },
+                                            colors = ButtonDefaults.outlinedButtonColors(
+                                                contentColor = MaterialTheme.colorScheme.error,
+                                            ),
+                                            shape = RoundedCornerShape(6.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("participant_force_exit_button"),
+                                        ) {
+                                            Icon(Icons.Default.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.size(6.dp))
+                                            Text("Keluarkan Aplikasi Peserta")
+                                        }
+                                    } else {
+                                        Button(
+                                            onClick = {
+                                                confirmForceExit = false
+                                                onForceExitApp()
+                                            },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = MaterialTheme.colorScheme.error,
+                                                contentColor = MaterialTheme.colorScheme.onError,
+                                            ),
+                                            shape = RoundedCornerShape(6.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("participant_confirm_force_exit_button"),
+                                        ) {
+                                            Icon(Icons.Default.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.size(6.dp))
+                                            Text("Ya, Tutup Paksa Aplikasi")
                                         }
                                     }
                                 }

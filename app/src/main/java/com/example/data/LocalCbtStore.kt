@@ -113,12 +113,13 @@ class LocalCbtStore(context: Context) {
         val latestUjian = bucket.ujian
         var peserta = bucket.pesertaMap[identity.uid]
 
+        val isNewSession = (peserta == null)
         if (peserta != null && peserta.selesai) {
             return@withStoreLock Result.success(buildFinishedSession(latestUjian, peserta))
         }
 
         val nowMs = System.currentTimeMillis()
-        if (peserta != null) {
+        if (peserta != null && peserta.mulai != null) {
             val sisaMs = calcRemainingMs(peserta.mulai, latestUjian.durasi, peserta.tambahMenit)
             if (sisaMs < -GRACE_MS) {
                 val graded = autoGradeParticipant(latestUjian, bucket, peserta)
@@ -209,11 +210,15 @@ class LocalCbtStore(context: Context) {
             )
         }
 
-        val sisaDetik = max(
-            0L,
-            (calcRemainingMs(peserta.mulai, latestUjian.durasi, peserta.tambahMenit) / 1000.0).roundToLong()
-        )
-        val totalMenit = latestUjian.durasi + peserta.tambahMenit
+        val totalMenit = (latestUjian.durasi + peserta.tambahMenit).coerceAtLeast(1L)
+        val sisaDetik = if (isNewSession) {
+            totalMenit * 60L
+        } else {
+            max(
+                0L,
+                (calcRemainingMs(peserta.mulai, latestUjian.durasi, peserta.tambahMenit) / 1000.0).roundToLong()
+            )
+        }
         val startServerMs = peserta.mulai?.toDate()?.time ?: nowMs
 
         Result.success(
@@ -238,13 +243,15 @@ class LocalCbtStore(context: Context) {
                 jawaban = peserta.jawaban,
                 ragu = peserta.ragu,
                 antiCurang = latestUjian.antiCurang,
-                batasPelanggaran = if (latestUjian.antiCurang) latestUjian.batas.toInt() else 0,
+                batasPelanggaran = resolveMaxViolations(latestUjian.antiCurang, latestUjian.batas),
                 pelanggaran = peserta.pelanggaran.toInt(),
                 darurat = peserta.darurat.toInt(),
                 hasEmergencyPin = latestUjian.pinDaruratHash.isNotBlank(),
                 pinDaruratHash = latestUjian.pinDaruratHash,
                 scoreSummary = null,
                 formUrl = if (isFormOnlyExam) normalizedFormUrl else "",
+                adminLocked = peserta.adminLocked,
+                initialForceExitNonce = peserta.forceExitNonce,
             )
         )
     }
@@ -601,7 +608,7 @@ class LocalCbtStore(context: Context) {
         val newKunci = prevKunci.toMutableMap()
 
         bundle.questions.forEachIndexed { idx, item ->
-            val no = if (replaceAll && item.no > 0L) item.no else startNo + idx + 1L
+            val no = startNo + idx + 1L
             val docId = no.toString().padStart(4, '0')
             var wid = ""
             if (item.wacanaText.isNotBlank()) {
@@ -642,7 +649,7 @@ class LocalCbtStore(context: Context) {
         current[targetUjianId] = finalBucket
         bucketsFlow.value = current
         persistAsync(current)
-        Result.success(bundle.questions.size)
+        Result.success(if (replaceAll) newSoal.size else bundle.questions.size)
     }
 
     suspend fun uploadImageBase64(ujianId: String, dataUri: String): Result<String> = withStoreLock {
@@ -783,6 +790,44 @@ class LocalCbtStore(context: Context) {
         Result.success(Unit)
     }
 
+    suspend fun setParticipantAdminLocked(ujianId: String, uid: String, locked: Boolean): Result<Unit> = withStoreLock {
+        updateBucket(ujianId) { b ->
+            val p = b.pesertaMap[uid] ?: return@updateBucket b
+            b.copy(pesertaMap = b.pesertaMap + (uid to p.copy(adminLocked = locked)))
+        }
+        Result.success(Unit)
+    }
+
+    suspend fun triggerParticipantForceExit(ujianId: String, uid: String): Result<Unit> = withStoreLock {
+        updateBucket(ujianId) { b ->
+            val p = b.pesertaMap[uid] ?: return@updateBucket b
+            b.copy(pesertaMap = b.pesertaMap + (uid to p.copy(forceExitNonce = p.forceExitNonce + 1L)))
+        }
+        Result.success(Unit)
+    }
+
+    suspend fun deleteExam(ujianId: String): Result<Unit> = withStoreLock {
+        val current = bucketsFlow.value.toMutableMap()
+        if (current.remove(ujianId) != null) {
+            bucketsFlow.value = current
+            persistAsync(current)
+        }
+        Result.success(Unit)
+    }
+
+    suspend fun deleteFolderExams(examIds: List<String>): Result<Int> = withStoreLock {
+        val current = bucketsFlow.value.toMutableMap()
+        var deleted = 0
+        for (id in examIds.distinct()) {
+            if (current.remove(id) != null) deleted++
+        }
+        if (deleted > 0) {
+            bucketsFlow.value = current
+            persistAsync(current)
+        }
+        Result.success(deleted)
+    }
+
     // ==================== INTERNALS & PERSISTENCE ====================
 
     private fun autoGradeParticipant(ujian: UjianDoc, bucket: ExamBucket, p: PesertaDoc): PesertaDoc {
@@ -850,13 +895,15 @@ class LocalCbtStore(context: Context) {
             jawaban = peserta.jawaban,
             ragu = peserta.ragu,
             antiCurang = ujian.antiCurang,
-            batasPelanggaran = if (ujian.antiCurang) ujian.batas.toInt() else 0,
+            batasPelanggaran = resolveMaxViolations(ujian.antiCurang, ujian.batas),
             pelanggaran = peserta.pelanggaran.toInt(),
             darurat = peserta.darurat.toInt(),
             hasEmergencyPin = ujian.pinDaruratHash.isNotBlank(),
             pinDaruratHash = ujian.pinDaruratHash,
             scoreSummary = summary,
             formUrl = if (ujian.jumlahSoal == 0L) normalizeExamFormUrl(ujian.formUrl) else "",
+            adminLocked = peserta.adminLocked,
+            initialForceExitNonce = peserta.forceExitNonce,
         )
     }
 
@@ -1028,6 +1075,8 @@ class LocalCbtStore(context: Context) {
                             put("pelanggaran", p.pelanggaran)
                             put("darurat", p.darurat)
                             put("selesai", p.selesai)
+                            put("adminLocked", p.adminLocked)
+                            put("forceExitNonce", p.forceExitNonce)
                             p.nilai?.let { put("nilai", it) }
                             p.maks?.let { put("maks", it) }
                             p.persen?.let { put("persen", it) }
@@ -1183,6 +1232,8 @@ class LocalCbtStore(context: Context) {
                 pelanggaran = po.optLong("pelanggaran", 0L),
                 darurat = po.optLong("darurat", 0L),
                 selesai = po.optBoolean("selesai", false),
+                adminLocked = po.optBoolean("adminLocked", false),
+                forceExitNonce = po.optLong("forceExitNonce", 0L),
                 nilai = if (po.has("nilai")) po.optDouble("nilai") else null,
                 maks = if (po.has("maks")) po.optDouble("maks") else null,
                 persen = if (po.has("persen")) po.optDouble("persen") else null,

@@ -32,6 +32,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Add
@@ -52,6 +56,8 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
@@ -60,6 +66,7 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -92,13 +99,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.credentials.CredentialManager
 import com.example.data.CertificatePayload
 import com.example.data.CertificatePrinter
+import com.example.data.DEFAULT_MAX_VIOLATIONS
 import com.example.data.ExamImporter
 import com.example.data.ExamTemplateExporter
 import com.example.data.FOLDER_SUGGESTIONS
@@ -117,7 +128,9 @@ import com.example.data.isAuthorizedCloudEmail
 import com.example.data.onGoogleSignInClicked
 import com.example.data.performSignOut
 import com.example.data.resolveExamFolderName
+import com.example.data.resolveMaxViolations
 import com.example.data.sha256Hex
+import com.example.data.showStaffViolationNotification
 import com.example.ui.components.DayNightToggleButton
 import com.example.ui.components.QrGeneratorDialog
 import com.example.ui.components.RichExamContent
@@ -128,6 +141,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -191,6 +205,11 @@ fun TeacherConsoleScreen(
     ) -> Unit,
     onUploadQuestionImage: (dataUri: String, onImageTagReady: (String) -> Unit) -> Unit,
     onDeleteQuestion: (no: Long, docId: String) -> Unit,
+    onToggleLockParticipant: (uid: String, locked: Boolean) -> Unit = { _, _ -> },
+    onForceExitParticipant: (uid: String) -> Unit = {},
+    onDeleteExam: (ujianId: String) -> Unit = {},
+    onDeleteFolderExams: (folderName: String, examIds: List<String>) -> Unit = { _, _ -> },
+    onDismissStaffAlert: () -> Unit = {},
     onUpdateAppSecuritySettings: (
         appEntryPasswordPlain: String?,
         clearEntryPassword: Boolean,
@@ -239,6 +258,9 @@ fun TeacherConsoleScreen(
     var showExportTemplates by remember { mutableStateOf(false) }
     var showStorageInfo by remember { mutableStateOf(false) }
     var participantActionRow by remember { mutableStateOf<MonitorRow?>(null) }
+    var confirmDeleteSelectedExam by remember { mutableStateOf(false) }
+    var showDeleteFolderDialog by remember { mutableStateOf(false) }
+    var pendingDeleteFolder by remember { mutableStateOf<Pair<String, List<String>>?>(null) }
 
     LaunchedEffect(visibleTabs) {
         if (selectedTabType !in visibleTabs) {
@@ -255,6 +277,15 @@ fun TeacherConsoleScreen(
         if (!msg.isNullOrBlank()) {
             snackbarHostState.showSnackbar(msg)
             onDismissMessage()
+        }
+    }
+
+    LaunchedEffect(uiState.staffViolationAlertNonce) {
+        val alert = uiState.activeStaffViolationAlert
+        if (uiState.staffViolationAlertNonce > 0 && alert != null) {
+            showStaffViolationNotification(context, alert)
+            delay(7_000L)
+            onDismissStaffAlert()
         }
     }
 
@@ -481,6 +512,171 @@ fun TeacherConsoleScreen(
         )
     }
 
+    if (isAdmin && confirmDeleteSelectedExam && selectedExam != null) {
+        val isLinkExam = selectedExam.bidang == "form" || selectedExam.formUrl.isNotBlank()
+        AlertDialog(
+            onDismissRequest = { confirmDeleteSelectedExam = false },
+            icon = {
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            },
+            title = {
+                Text(if (isLinkExam) "Hapus Tautan / Paket Soal?" else "Hapus Paket Soal?")
+            },
+            text = {
+                Text(
+                    "Paket \"${selectedExam.judul.ifBlank { selectedExam.mapel }}\" beserta seluruh soal dan data peserta di dalamnya akan dihapus permanen. Lanjutkan?",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val idToDelete = selectedExam.id
+                        confirmDeleteSelectedExam = false
+                        onDeleteExam(idToDelete)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                    modifier = Modifier.testTag("confirm_delete_exam_button"),
+                ) {
+                    Text("Ya, Hapus Permanen")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeleteSelectedExam = false }) {
+                    Text("Batal")
+                }
+            },
+        )
+    }
+
+    if (isAdmin && showDeleteFolderDialog) {
+        val groupedFolders = remember(allExams) {
+            allExams.groupBy { resolveExamFolderName(it) }
+                .toSortedMap(String.CASE_INSENSITIVE_ORDER)
+        }
+        AlertDialog(
+            onDismissRequest = {
+                showDeleteFolderDialog = false
+                pendingDeleteFolder = null
+            },
+            icon = {
+                Icon(
+                    Icons.Default.Folder,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            },
+            title = { Text("Hapus Folder Soal") },
+            text = {
+                val pending = pendingDeleteFolder
+                if (pending != null) {
+                    Text(
+                        "Seluruh isi folder \"${pending.first}\" (${pending.second.size} paket/tautan soal beserta data pesertanya) akan dihapus permanen. Lanjutkan?",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                } else if (groupedFolders.isEmpty()) {
+                    Text(
+                        "Belum ada folder soal yang tersimpan.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            "Pilih folder yang ingin dihapus beserta seluruh paket/link di dalamnya:",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        groupedFolders.forEach { (folderName, examsInFolder) ->
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                shape = RoundedCornerShape(6.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = folderName,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                        Text(
+                                            text = "${examsInFolder.size} paket / tautan soal",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            pendingDeleteFolder = folderName to examsInFolder.map { it.id }
+                                        },
+                                        modifier = Modifier.testTag("select_delete_folder_$folderName"),
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Delete,
+                                            contentDescription = "Hapus folder $folderName",
+                                            tint = MaterialTheme.colorScheme.error,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                val pending = pendingDeleteFolder
+                if (pending != null) {
+                    Button(
+                        onClick = {
+                            onDeleteFolderExams(pending.first, pending.second)
+                            pendingDeleteFolder = null
+                            showDeleteFolderDialog = false
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
+                        modifier = Modifier.testTag("confirm_delete_folder_button"),
+                    ) {
+                        Text("Ya, Hapus Folder")
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        if (pendingDeleteFolder != null) {
+                            pendingDeleteFolder = null
+                        } else {
+                            showDeleteFolderDialog = false
+                        }
+                    },
+                ) {
+                    Text(if (pendingDeleteFolder != null) "Kembali" else "Tutup")
+                }
+            },
+        )
+    }
+
     val printCertificateForRow: (MonitorRow, String) -> Unit = { row, predikat ->
         val examObj = selectedExam
         val nilaiText = if (examObj?.skema == "poin") {
@@ -525,10 +721,13 @@ fun TeacherConsoleScreen(
             canResetParticipant = isAdmin,
             canManageParticipant = isAdmin || isPengawas,
             canViewAnswerDetail = isAdmin,
+            canRemoteControl = isAdmin,
             onAddExtraTime = { mins -> onAddExtraTime(activeParticipantAction.uid, mins) },
             onReleaseDeviceLock = { onReleaseDeviceLock(activeParticipantAction.uid) },
             onForceSubmit = { onForceSubmitParticipant(activeParticipantAction.uid) },
             onResetParticipant = { onResetParticipant(activeParticipantAction.uid) },
+            onToggleAdminLock = { locked -> onToggleLockParticipant(activeParticipantAction.uid, locked) },
+            onForceExitApp = { onForceExitParticipant(activeParticipantAction.uid) },
             onPrintCertificate = {
                 printCertificateForRow(
                     activeParticipantAction,
@@ -772,8 +971,43 @@ fun TeacherConsoleScreen(
                                                     showCreateCustomExam = true
                                                 },
                                             )
+                                            if (allExams.isNotEmpty()) {
+                                                DropdownMenuItem(
+                                                    leadingIcon = {
+                                                        Icon(
+                                                            Icons.Default.Delete,
+                                                            contentDescription = null,
+                                                            tint = MaterialTheme.colorScheme.error,
+                                                        )
+                                                    },
+                                                    text = {
+                                                        Text(
+                                                            "Hapus Folder Soal...",
+                                                            color = MaterialTheme.colorScheme.error,
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        examDropdownOpen = false
+                                                        showDeleteFolderDialog = true
+                                                    },
+                                                )
+                                            }
                                         }
                                     }
+                                }
+                            }
+
+                            if (isAdmin && selectedExam != null) {
+                                IconButton(
+                                    onClick = { confirmDeleteSelectedExam = true },
+                                    enabled = !uiState.isBusy,
+                                    modifier = Modifier.testTag("delete_selected_exam_button"),
+                                ) {
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = "Hapus paket atau tautan soal terpilih",
+                                        tint = MaterialTheme.colorScheme.error,
+                                    )
                                 }
                             }
 
@@ -846,7 +1080,25 @@ fun TeacherConsoleScreen(
                                 ) {
                                     Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(15.dp))
                                     Spacer(Modifier.size(5.dp))
-                                    Text("Impor Word / Excel", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                    Text("Impor Word/Excel", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                }
+
+                                if (allExams.isNotEmpty()) {
+                                    OutlinedButton(
+                                        onClick = { showDeleteFolderDialog = true },
+                                        enabled = !uiState.isBusy,
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            contentColor = MaterialTheme.colorScheme.error,
+                                        ),
+                                        shape = RoundedCornerShape(6.dp),
+                                        modifier = Modifier
+                                            .height(40.dp)
+                                            .testTag("open_delete_folder_button"),
+                                    ) {
+                                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(15.dp))
+                                        Spacer(Modifier.size(4.dp))
+                                        Text("Folder", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                    }
                                 }
                             }
                         }
@@ -1146,6 +1398,139 @@ fun TeacherConsoleScreen(
                     )
                 }
             }
+
+            // WhatsApp-style floating incoming violation alert banner for Pengawas & Admin
+            val activeAlert = uiState.activeStaffViolationAlert
+            AnimatedVisibility(
+                visible = activeAlert != null && !isPembimbing,
+                enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .zIndex(10f)
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .widthIn(max = 520.dp)
+                    .fillMaxWidth(),
+            ) {
+                if (activeAlert != null) {
+                    val initials = remember(activeAlert.studentName) {
+                        activeAlert.studentName
+                            .trim()
+                            .split(Regex("\\s+"))
+                            .filter { it.isNotBlank() }
+                            .take(2)
+                            .joinToString("") { it.first().uppercaseChar().toString() }
+                            .ifEmpty { "PS" }
+                    }
+                    Surface(
+                        color = MaterialTheme.colorScheme.inverseSurface,
+                        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                        shape = RoundedCornerShape(16.dp),
+                        shadowElevation = 10.dp,
+                        border = BorderStroke(1.5.dp, Color(0xFF00897B)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("staff_violation_wa_banner"),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF00897B)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = initials,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Icon(
+                                        Icons.Default.NotificationsActive,
+                                        contentDescription = null,
+                                        tint = Color(0xFF4DB6AC),
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Text(
+                                        text = "Peringatan Pelanggaran (${activeAlert.count}/${activeAlert.maxLimit})",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF80CBC4),
+                                        maxLines = 1,
+                                    )
+                                }
+                                Text(
+                                    text = activeAlert.studentName,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                val detailNote = activeAlert.violationText +
+                                    if (activeAlert.maxLimit > 0 && activeAlert.count >= activeAlert.maxLimit) {
+                                        " — Ujian selesai & keluar otomatis"
+                                    } else {
+                                        ""
+                                    }
+                                Text(
+                                    text = "${activeAlert.mapel}${if (activeAlert.asalMadrasah.isNotBlank()) " • ${activeAlert.asalMadrasah}" else ""} — $detailNote",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.85f),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                TextButton(
+                                    onClick = {
+                                        val matchRow = monitorRows.firstOrNull { it.uid == activeAlert.uid }
+                                        onDismissStaffAlert()
+                                        if (matchRow != null) {
+                                            onSelectParticipantForLogs(matchRow.uid)
+                                            participantActionRow = matchRow
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("staff_wa_banner_view_button"),
+                                ) {
+                                    Text(
+                                        text = "Lihat",
+                                        color = Color(0xFF80CBC4),
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                                TextButton(
+                                    onClick = onDismissStaffAlert,
+                                    modifier = Modifier.testTag("staff_wa_banner_dismiss_button"),
+                                ) {
+                                    Text(
+                                        text = "Tutup",
+                                        color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.75f),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -1423,6 +1808,31 @@ private fun TeacherMonitorTab(
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold,
                                         )
+                                        if (row.adminLocked) {
+                                            Surface(
+                                                color = MaterialTheme.colorScheme.errorContainer,
+                                                shape = RoundedCornerShape(4.dp),
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                                ) {
+                                                    Icon(
+                                                        Icons.Default.Lock,
+                                                        contentDescription = "Layar dikunci Admin",
+                                                        tint = MaterialTheme.colorScheme.error,
+                                                        modifier = Modifier.size(11.dp),
+                                                    )
+                                                    Text(
+                                                        text = "Dikunci",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = MaterialTheme.colorScheme.error,
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                     val madrasahLabel = row.asalMadrasah.ifBlank { "Madrasah belum diisi" }
                                     val mapelDisplay = row.mapelLogin.ifBlank { row.mapel.ifBlank { selectedExam.mapel } }
@@ -2107,7 +2517,9 @@ private fun TeacherSettingsTab(
     var acakOpsi by remember(exam.id, exam.acakOpsi) { mutableStateOf(exam.acakOpsi) }
     var tampilNilai by remember(exam.id, exam.tampilNilai) { mutableStateOf(exam.tampilNilai) }
     var antiCurang by remember(exam.id, exam.antiCurang) { mutableStateOf(exam.antiCurang) }
-    var batasStr by remember(exam.id, exam.batas) { mutableStateOf(exam.batas.toString()) }
+    var batasStr by remember(exam.id, exam.batas) {
+        mutableStateOf(resolveMaxViolations(antiCurang = true, rawBatas = exam.batas).toString())
+    }
     var pinDaruratBaru by remember(exam.id) { mutableStateOf("") }
     var hapusPin by remember(exam.id) { mutableStateOf(false) }
     var petunjukText by remember(exam.id, exam.petunjuk) { mutableStateOf(exam.petunjuk.joinToString("\n")) }
@@ -2232,8 +2644,12 @@ private fun TeacherSettingsTab(
                     )
                     OutlinedTextField(
                         value = batasStr,
-                        onValueChange = { batasStr = it.filter { c -> c.isDigit() } },
+                        onValueChange = { raw ->
+                            val digits = raw.filter { c -> c.isDigit() }.take(1)
+                            batasStr = if (digits.isEmpty()) "" else digits.toIntOrNull()?.coerceIn(1, DEFAULT_MAX_VIOLATIONS)?.toString().orEmpty()
+                        },
                         label = { Text("Batas Pelanggaran") },
+                        supportingText = { Text("Maks ${DEFAULT_MAX_VIOLATIONS}x (otomatis selesai & keluar)") },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
@@ -2379,7 +2795,7 @@ private fun TeacherSettingsTab(
                                 acakOpsi = acakOpsi,
                                 tampilNilai = tampilNilai,
                                 antiCurang = antiCurang,
-                                batas = batasStr.toLongOrNull()?.coerceIn(0L, 20L) ?: exam.batas,
+                                batas = batasStr.toLongOrNull()?.coerceIn(1L, DEFAULT_MAX_VIOLATIONS.toLong()) ?: DEFAULT_MAX_VIOLATIONS.toLong(),
                                 kunciTerverifikasi = exam.kunciTerverifikasi,
                                 pinDaruratHash = nextPinHash,
                                 petunjuk = petunjukText.lines().map { it.trim() }.filter { it.isNotEmpty() },

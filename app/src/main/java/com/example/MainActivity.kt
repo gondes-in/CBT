@@ -33,6 +33,7 @@ import com.example.data.DeviceSessionStore
 import com.example.data.LocalCbtStore
 import com.example.data.applyOverlayDefense
 import com.example.data.clearSystemClipboard
+import com.example.data.exitAppCleanly
 import com.example.data.isAuthorizedCloudEmail
 import com.example.data.setExamDndMode
 import com.example.ui.screens.LobbyScreen
@@ -159,11 +160,19 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
         effectiveTeacherRole != com.example.data.TeacherRole.NONE
 
     val shouldLockStudentDevice =
-        uiState.portalMode == PortalMode.STUDENT_EXAM &&
-            uiState.examSession?.finished != true &&
-            uiState.examSession?.antiCurang == true
+        uiState.portalMode == PortalMode.SUBJECT_PICKER ||
+            uiState.portalMode == PortalMode.STUDENT_INSTRUCTIONS ||
+            (uiState.portalMode == PortalMode.STUDENT_EXAM &&
+                uiState.examSession?.finished != true &&
+                uiState.examSession?.antiCurang == true)
 
     val isEmulator = isRunningOnEmulator()
+
+    LaunchedEffect(uiState.forceExitAppNonce) {
+        if (uiState.forceExitAppNonce > 0) {
+            exitAppCleanly(hostActivity)
+        }
+    }
 
     // Restore system bars immediately whenever leaving an active locked exam.
     // On physical devices, wait until Screen Pinning is actually confirmed before hiding system bars
@@ -346,6 +355,7 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                         onRefreshResult = viewModel::refreshStudentResult,
                         onBackToSubjectPicker = viewModel::backToSubjectPicker,
                         onResetToLogin = viewModel::resetSessionAndReturnToLogin,
+                        onClearPendingAutoExit = viewModel::clearPendingAutoExit,
                         onDismissWarning = viewModel::dismissWarningDialog,
                         onDismissSnackbar = viewModel::clearSnackbar,
                     )
@@ -432,6 +442,11 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                             onReleaseDeviceLock = viewModel::releaseDeviceLock,
                             onForceSubmitParticipant = viewModel::forceSubmitParticipant,
                             onResetParticipant = viewModel::resetParticipant,
+                            onToggleLockParticipant = viewModel::setParticipantAdminLocked,
+                            onForceExitParticipant = viewModel::triggerParticipantForceExit,
+                            onDeleteExam = viewModel::deleteExam,
+                            onDeleteFolderExams = viewModel::deleteFolderExams,
+                            onDismissStaffAlert = viewModel::dismissStaffViolationAlert,
                             onSelectParticipantForLogs = viewModel::selectParticipantForLogs,
                             onSaveSingleQuestion = viewModel::saveSingleQuestion,
                             onUploadQuestionImage = viewModel::uploadQuestionImage,

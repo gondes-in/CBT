@@ -84,8 +84,22 @@ import com.example.ui.theme.HeaderGradientStartDark
 import com.example.ui.theme.HeaderGradientStartLight
 import com.example.ui.theme.MadrasahBrassDark
 import com.example.ui.theme.MadrasahBrassLight
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.compose.ui.platform.LocalContext
+import com.example.data.detectSplitOrFloatingWindow
+import com.example.data.exitAppCleanly
+import com.example.ui.components.SplitWindowBlockerOverlay
 import com.example.ui.viewmodel.CbtUiState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+private tailrec fun Context.findPickerActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findPickerActivity()
+    else -> null
+}
 
 @Composable
 fun SubjectPickerScreen(
@@ -105,6 +119,22 @@ fun SubjectPickerScreen(
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    val context = LocalContext.current
+    val activity = remember(context) { context.findPickerActivity() }
+    val isEmulator = remember { isRunningOnEmulator() }
+    var splitWindowReason by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(activity, isEmulator) {
+        if (isEmulator) {
+            splitWindowReason = null
+            return@LaunchedEffect
+        }
+        while (true) {
+            splitWindowReason = detectSplitOrFloatingWindow(activity)
+            delay(1_500L)
+        }
+    }
 
     BackHandler(enabled = true) {
         // Hardware back button locked after student login; use explicit Keluar button
@@ -446,6 +476,13 @@ fun SubjectPickerScreen(
                         }
                     }
                 }
+            }
+            val blockedReason = splitWindowReason
+            if (blockedReason != null) {
+                SplitWindowBlockerOverlay(
+                    reason = blockedReason,
+                    onExitApp = { exitAppCleanly(activity) },
+                )
             }
         }
     }
