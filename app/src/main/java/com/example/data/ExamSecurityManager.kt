@@ -16,6 +16,9 @@ import android.graphics.Color
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import android.os.Build
 import android.provider.Settings
@@ -291,6 +294,44 @@ fun rememberAudioPeripheralStatus(): State<AudioPeripheralStatus> {
         onDispose {
             runCatching { audioManager?.unregisterAudioDeviceCallback(callback) }
             runCatching { context.unregisterReceiver(receiver) }
+        }
+    }
+    return state
+}
+
+fun readNetworkOnlineStatus(context: Context): Boolean {
+    return runCatching {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+        val network = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(network) ?: return false
+        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }.getOrDefault(false)
+}
+
+@Composable
+fun rememberNetworkOnlineStatus(): State<Boolean> {
+    val context = LocalContext.current
+    val state = remember(context) { mutableStateOf(readNetworkOnlineStatus(context)) }
+    DisposableEffect(context) {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                state.value = readNetworkOnlineStatus(context)
+            }
+
+            override fun onLost(network: Network) {
+                state.value = readNetworkOnlineStatus(context)
+            }
+
+            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+                state.value = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            }
+        }
+        runCatching { cm?.registerDefaultNetworkCallback(callback) }
+        onDispose {
+            runCatching { cm?.unregisterNetworkCallback(callback) }
         }
     }
     return state

@@ -2360,7 +2360,7 @@ fun StorageInfoDialog(
         isCloudConnected && isAdmin ->
             "Akun Google Admin aktif. Pengawas dan Pembimbing otomatis tersinkronisasi realtime ke Cloud Firestore hanya dengan memasukkan kode, bahkan saat aplikasi Admin ditutup."
         isCloudConnected ->
-            "Admin (${cloudHubStatus.adminEmail.ifBlank { "pusat" }}) telah mengaktifkan Cloud Pusat. Anda tersinkronisasi realtime ke database pusat tanpa perlu login Google."
+            "Admin Pusat telah mengaktifkan Cloud Pusat. Anda tersinkronisasi realtime ke database pusat tanpa perlu login Google."
         !isAdmin && offlineModePreferred ->
             "Anda memilih mode Offline di Lobby sehingga perangkat tidak terhubung ke Cloud. Pindahkan sakelar ke Online di Lobby untuk sinkronisasi realtime."
         !isAdmin ->

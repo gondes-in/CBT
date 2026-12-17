@@ -105,6 +105,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.R
+import com.example.data.CloudHubStatus
+import com.example.data.CloudReadinessCheckState
 import com.example.data.DAFTAR_MAPEL
 import com.example.data.MAPEL_FORM_OPTION
 import com.example.data.MapelOption
@@ -114,9 +116,11 @@ import com.example.data.readSecuritySnapshot
 import com.example.data.rememberAudioPeripheralStatus
 import com.example.data.rememberBatteryStatus
 import com.example.data.rememberLiveClockState
+import com.example.data.rememberNetworkOnlineStatus
 import com.example.data.validateAndCleanExamLink
 import com.example.data.validateStudentMadrasah
 import com.example.data.validateStudentName
+import com.example.ui.components.CloudReadinessDialog
 import com.example.ui.components.DayNightToggleButton
 import com.example.ui.components.QrScannerDialog
 import com.example.ui.components.SecurityPasscodeDialog
@@ -140,6 +144,10 @@ import kotlinx.coroutines.launch
 fun LobbyScreen(
     uiState: CbtUiState,
     signedInEmail: String?,
+    cloudHubStatus: CloudHubStatus = CloudHubStatus(),
+    isCloudSdkAvailable: Boolean = true,
+    activeCloudExamsCount: Int = 0,
+    cloudReadinessCheck: CloudReadinessCheckState = CloudReadinessCheckState(),
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
     onUpdateStudentLoginForm: (mapelId: String?, nama: String?, asalMadrasah: String?, linkUrl: String?) -> Unit,
@@ -148,6 +156,7 @@ fun LobbyScreen(
     onOpenTeacherEntryForLevel: (level: Int) -> Unit,
     onOpenExamFromQr: (url: String, wasEncrypted: Boolean) -> Unit,
     onSetOfflineMode: (Boolean) -> Unit,
+    onCheckCloudSync: () -> Unit = {},
     onVerifyEntryPassword: (String) -> Boolean,
     onVerifyExitPassword: (String) -> Boolean,
     onDismissMessage: () -> Unit,
@@ -164,6 +173,7 @@ fun LobbyScreen(
     var showStaffSheet by remember { mutableStateOf(false) }
     var showQrScanner by remember { mutableStateOf(false) }
     var showSecurityDialog by remember { mutableStateOf(false) }
+    var showCloudDialog by remember { mutableStateOf(false) }
     var showExitDialog by remember { mutableStateOf(false) }
 
     var exitPasswordInput by remember { mutableStateOf("") }
@@ -175,6 +185,7 @@ fun LobbyScreen(
 
     val battery by rememberBatteryStatus()
     val audioStatus by rememberAudioPeripheralStatus()
+    val isNetworkOnline by rememberNetworkOnlineStatus()
     val clockAndGreeting by rememberLiveClockState()
     val clockText = clockAndGreeting.first
     val timeGreeting = clockAndGreeting.second
@@ -282,6 +293,23 @@ fun LobbyScreen(
         SecurityStatusDialog(
             snapshot = snapshot,
             onDismiss = { showSecurityDialog = false },
+        )
+    }
+
+    if (showCloudDialog) {
+        CloudReadinessDialog(
+            isNetworkOnline = isNetworkOnline,
+            offlineModePreferred = uiState.offlineModePreferred,
+            isCloudSdkAvailable = isCloudSdkAvailable,
+            cloudHubStatus = cloudHubStatus,
+            activeCloudExamsCount = activeCloudExamsCount,
+            checkState = cloudReadinessCheck,
+            onCheckSyncNow = onCheckCloudSync,
+            onEnableOnlineMode = {
+                onSetOfflineMode(false)
+                onCheckCloudSync()
+            },
+            onDismiss = { showCloudDialog = false },
         )
     }
 
@@ -1241,6 +1269,29 @@ fun LobbyScreen(
                                 modifier = Modifier.weight(1f),
                             )
                         }
+                        val isCloudSyncReady = !uiState.offlineModePreferred &&
+                            isNetworkOnline &&
+                            isCloudSdkAvailable &&
+                            cloudHubStatus.cloudReady
+                        val cloudTileValue = when {
+                            uiState.offlineModePreferred -> "Mode Offline (Ketuk Cek)"
+                            !isNetworkOnline -> "Internet Terputus"
+                            !isCloudSdkAvailable -> "Cloud Tidak Tersedia"
+                            cloudReadinessCheck.isChecking -> "Mengecek Cloud..."
+                            isCloudSyncReady -> "Cloud Aktif • Siap Sinkron"
+                            else -> "Cloud Belum Aktif (Ketuk Cek)"
+                        }
+                        ReadinessBentoTile(
+                            icon = if (isCloudSyncReady) Icons.Rounded.CloudDone else Icons.Rounded.CloudOff,
+                            label = "Kondisi & Sinkronisasi Cloud",
+                            value = cloudTileValue,
+                            isWarning = !isCloudSyncReady && isNetworkOnline,
+                            isError = !uiState.offlineModePreferred && !isNetworkOnline,
+                            onClick = { showCloudDialog = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("tile_cloud_readiness"),
+                        )
                     }
 
                     // Developer & automatic GitHub release version footer

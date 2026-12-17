@@ -12,6 +12,7 @@ import com.example.data.CbtAnalyticsEngine
 import com.example.data.CbtRepository
 import com.example.data.CbtScoringEngine
 import com.example.data.CloudHubStatus
+import com.example.data.CloudReadinessCheckState
 import com.example.data.DAFTAR_MAPEL
 import com.example.data.DeviceLockedException
 import com.example.data.DeviceSessionStore
@@ -62,6 +63,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -228,6 +230,16 @@ class CbtViewModel(
     val isCloudExamsActive: StateFlow<Boolean> = cloudActiveExams
         .map { it.isNotEmpty() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), false)
+
+    val activeCloudExamsCount: StateFlow<Int> = cloudActiveExams
+        .map { list -> list.count { !isLinkOrQrStubId(it.id) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), 0)
+
+    val isCloudSdkAvailable: Boolean
+        get() = repository.isCloudAvailable
+
+    private val _cloudReadinessCheck = MutableStateFlow(CloudReadinessCheckState())
+    val cloudReadinessCheck: StateFlow<CloudReadinessCheckState> = _cloudReadinessCheck.asStateFlow()
 
     // Merged active exams: Offline mode forces LocalCbtStore only; Online mode prefers Cloud Firestore supplemented by LocalCbtStore
     val activeExams: StateFlow<List<UjianDoc>> = combine(
@@ -2104,6 +2116,64 @@ class CbtViewModel(
         _uiState.update { it.copy(portalMode = PortalMode.LOBBY) }
     }
 
+    fun checkCloudSyncNow() {
+        if (_uiState.value.offlineModePreferred) {
+            _cloudReadinessCheck.value = CloudReadinessCheckState(
+                isChecking = false,
+                lastCheckedAtMs = System.currentTimeMillis(),
+                serverReachable = false,
+                hubCloudReady = cloudHubStatus.value.cloudReady,
+                activeCloudExamsCount = activeCloudExamsCount.value,
+                errorMessage = "Perangkat sedang berada di Mode Offline.",
+            )
+            return
+        }
+        if (!repository.isCloudAvailable) {
+            _cloudReadinessCheck.value = CloudReadinessCheckState(
+                isChecking = false,
+                lastCheckedAtMs = System.currentTimeMillis(),
+                serverReachable = false,
+                hubCloudReady = false,
+                activeCloudExamsCount = 0,
+                errorMessage = "Layanan Cloud belum tersedia pada build aplikasi ini.",
+            )
+            return
+        }
+        _cloudReadinessCheck.update { it.copy(isChecking = true, errorMessage = null) }
+        viewModelScope.launch {
+            val result = withTimeoutOrNull(8_000L) {
+                repository.checkCloudSyncNow()
+            }
+            when {
+                result == null -> {
+                    _cloudReadinessCheck.value = CloudReadinessCheckState(
+                        isChecking = false,
+                        lastCheckedAtMs = System.currentTimeMillis(),
+                        serverReachable = false,
+                        hubCloudReady = cloudHubStatus.value.cloudReady,
+                        activeCloudExamsCount = activeCloudExamsCount.value,
+                        errorMessage = "Waktu koneksi ke server Cloud habis (periksa internet perangkat).",
+                    )
+                }
+                result.isSuccess -> {
+                    _cloudReadinessCheck.value = result.getOrThrow()
+                }
+                else -> {
+                    val err = result.exceptionOrNull()?.localizedMessage?.take(120)
+                        ?: "Tidak dapat menjangkau server Cloud."
+                    _cloudReadinessCheck.value = CloudReadinessCheckState(
+                        isChecking = false,
+                        lastCheckedAtMs = System.currentTimeMillis(),
+                        serverReachable = false,
+                        hubCloudReady = cloudHubStatus.value.cloudReady,
+                        activeCloudExamsCount = activeCloudExamsCount.value,
+                        errorMessage = err,
+                    )
+                }
+            }
+        }
+    }
+
     fun selectTeacherExam(ujianId: String) {
         val role = effectiveTeacherRole.value
         val supMapelId = _uiState.value.supervisedMapelId
@@ -2321,7 +2391,7 @@ class CbtViewModel(
             return
         }
         if (!isCloudTeacherActive()) {
-            showMessage("Hubungkan akun Google Admin (mtstsamaco@gmail.com) terlebih dahulu.")
+            showMessage("Hubungkan akun Google Admin resmi terlebih dahulu.")
             return
         }
         viewModelScope.launch {

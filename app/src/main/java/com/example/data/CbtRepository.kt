@@ -14,6 +14,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
@@ -110,7 +111,8 @@ class CbtRepository(
         val path = "cloudStatus/pusat"
         return try {
             requireTeacherUid()
-            val email = if (ready) resolvedAuth?.currentUser?.email.orEmpty().trim().take(120) else ""
+            // Jangan simpan alamat Gmail Admin di dokumen cloudStatus publik agar privasi akun tetap terjaga.
+            val email = ""
             firestore.collection("cloudStatus")
                 .document("pusat")
                 .set(
@@ -126,6 +128,48 @@ class CbtRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun checkCloudSyncNow(): Result<CloudReadinessCheckState> {
+        val firestore = db ?: return Result.failure(cloudUnavailableException())
+        val path = "cloudStatus/pusat"
+        return try {
+            val startMs = SystemClock.elapsedRealtime()
+            val hubSnap = firestore.collection("cloudStatus")
+                .document("pusat")
+                .get(Source.SERVER)
+                .await()
+            val hub = if (hubSnap.exists()) {
+                hubSnap.toObject(CloudHubStatus::class.java) ?: CloudHubStatus()
+            } else {
+                CloudHubStatus()
+            }
+            val activeCount = runCatching {
+                firestore.collection("ujian")
+                    .whereEqualTo("aktif", true)
+                    .get(Source.SERVER)
+                    .await()
+                    .documents
+                    .count { !it.id.startsWith("qr-") && !it.id.startsWith("link-") }
+            }.getOrDefault(0)
+            val latency = (SystemClock.elapsedRealtime() - startMs).coerceAtLeast(1L)
+            Result.success(
+                CloudReadinessCheckState(
+                    isChecking = false,
+                    lastCheckedAtMs = System.currentTimeMillis(),
+                    serverReachable = true,
+                    hubCloudReady = hub.cloudReady,
+                    activeCloudExamsCount = activeCount,
+                    latencyMs = latency,
+                    errorMessage = null,
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
             Result.failure(e)
         }
     }

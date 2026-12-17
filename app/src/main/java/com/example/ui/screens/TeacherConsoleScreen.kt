@@ -3946,16 +3946,13 @@ private fun TeacherIconMenuHub(
                             }
                         }
                     }
-                } else if (isAdmin && !signedInEmail.isNullOrBlank()) {
+                } else {
                     Text(
-                        text = "Terhubung: $signedInEmail",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else if (!isAdmin) {
-                    val hubAdminText = cloudHubStatus.adminEmail.ifBlank { "Admin Pusat" }
-                    Text(
-                        text = "Cloud Pusat Aktif ($hubAdminText) • Sinkronisasi Realtime",
+                        text = if (isAdmin) {
+                            "Admin Cloud Pusat Aktif • Sinkronisasi Realtime"
+                        } else {
+                            "Cloud Pusat Aktif • Sinkronisasi Realtime"
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF16A34A),
                         fontWeight = FontWeight.Medium,

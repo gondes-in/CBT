@@ -168,6 +168,8 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
     val selectedViolations by viewModel.selectedParticipantViolations.collectAsStateWithLifecycle()
     val effectiveTeacherRole by viewModel.effectiveTeacherRole.collectAsStateWithLifecycle()
     val cloudHubStatus by viewModel.cloudHubStatus.collectAsStateWithLifecycle()
+    val cloudReadinessCheck by viewModel.cloudReadinessCheck.collectAsStateWithLifecycle()
+    val activeCloudExamsCount by viewModel.activeCloudExamsCount.collectAsStateWithLifecycle()
     val isEffectiveStaffCloud by viewModel.isEffectiveStaffCloud.collectAsStateWithLifecycle()
 
     val signedInEmail = currentUser?.email
@@ -306,6 +308,10 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                 LobbyScreen(
                     uiState = uiState,
                     signedInEmail = signedInEmail,
+                    cloudHubStatus = cloudHubStatus,
+                    isCloudSdkAvailable = viewModel.isCloudSdkAvailable,
+                    activeCloudExamsCount = activeCloudExamsCount,
+                    cloudReadinessCheck = cloudReadinessCheck,
                     isDarkTheme = isDark,
                     onToggleTheme = { viewModel.toggleDayNight(isDark) },
                     onUpdateStudentLoginForm = viewModel::updateStudentLoginForm,
@@ -314,6 +320,7 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                     onOpenTeacherEntryForLevel = viewModel::openTeacherEntry,
                     onOpenExamFromQr = viewModel::openExamFromDecodedQr,
                     onSetOfflineMode = viewModel::setOfflineModePreferred,
+                    onCheckCloudSync = viewModel::checkCloudSyncNow,
                     onVerifyEntryPassword = viewModel::verifyAppEntryPassword,
                     onVerifyExitPassword = { pin -> viewModel.verifyEmergencyPinCode(pin) },
                     onDismissMessage = viewModel::clearSnackbar,

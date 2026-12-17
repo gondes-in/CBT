@@ -46,17 +46,24 @@ import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DoNotDisturbOn
 import androidx.compose.material.icons.filled.Headset
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -69,6 +76,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -651,6 +659,193 @@ fun SecurityStatusDialog(
         },
         confirmButton = {
             Button(onClick = onDismiss) {
+                Text("Tutup")
+            }
+        },
+    )
+}
+
+@Composable
+fun CloudReadinessDialog(
+    isNetworkOnline: Boolean,
+    offlineModePreferred: Boolean,
+    isCloudSdkAvailable: Boolean,
+    cloudHubStatus: com.example.data.CloudHubStatus,
+    activeCloudExamsCount: Int,
+    checkState: com.example.data.CloudReadinessCheckState,
+    onCheckSyncNow: () -> Unit,
+    onEnableOnlineMode: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val timeFmt = remember {
+        java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.forLanguageTag("id-ID"))
+    }
+    LaunchedEffect(Unit) {
+        if (!offlineModePreferred && !checkState.isChecking) {
+            onCheckSyncNow()
+        }
+    }
+
+    val effectiveHubReady = checkState.serverReachable?.let { reachable ->
+        if (reachable) checkState.hubCloudReady else cloudHubStatus.cloudReady
+    } ?: cloudHubStatus.cloudReady
+    val effectiveExamCount = if (checkState.serverReachable == true) {
+        maxOf(activeCloudExamsCount, checkState.activeCloudExamsCount)
+    } else {
+        activeCloudExamsCount
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = if (!offlineModePreferred && isNetworkOnline && effectiveHubReady) {
+                        Icons.Default.CloudDone
+                    } else {
+                        Icons.Default.CloudOff
+                    },
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Text("Cek Sinkronisasi & Cloud")
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                SecurityRow(
+                    icon = if (isNetworkOnline) Icons.Default.Wifi else Icons.Default.WifiOff,
+                    title = "Koneksi Internet Perangkat",
+                    detail = if (isNetworkOnline) "Terhubung ke internet" else "Tidak ada koneksi internet aktif",
+                    isOk = isNetworkOnline,
+                )
+                SecurityRow(
+                    icon = if (offlineModePreferred) Icons.Default.CloudOff else Icons.Default.CloudDone,
+                    title = "Mode Portal Perangkat",
+                    detail = if (offlineModePreferred) {
+                        "Mode Offline dipilih (hanya memakai data lokal)"
+                    } else {
+                        "Mode Online aktif (siap sinkronisasi)"
+                    },
+                    isOk = !offlineModePreferred,
+                )
+                SecurityRow(
+                    icon = Icons.Default.Storage,
+                    title = "Kondisi Cloud Pusat",
+                    detail = when {
+                        offlineModePreferred -> "Tidak dicek saat Mode Offline"
+                        !isCloudSdkAvailable -> "Layanan Cloud tidak tersedia pada build ini"
+                        !isNetworkOnline -> "Membutuhkan internet untuk membaca status Cloud Pusat"
+                        effectiveHubReady -> "Cloud Pusat Aktif • Sinkronisasi realtime siap"
+                        else -> "Cloud Pusat Belum Aktif (menunggu Admin menghubungkan Cloud)"
+                    },
+                    isOk = !offlineModePreferred && isCloudSdkAvailable && isNetworkOnline && effectiveHubReady,
+                )
+                SecurityRow(
+                    icon = Icons.Default.CheckCircle,
+                    title = "Ujian Cloud Tersedia",
+                    detail = when {
+                        offlineModePreferred -> "Aktifkan Mode Online untuk melihat ujian Cloud"
+                        effectiveExamCount > 0 -> "$effectiveExamCount mapel ujian aktif ditemukan di Cloud"
+                        else -> "Belum ada mapel ujian yang dibuka di Cloud"
+                    },
+                    isOk = !offlineModePreferred && effectiveExamCount > 0,
+                )
+
+                Surface(
+                    color = when {
+                        checkState.isChecking -> MaterialTheme.colorScheme.surfaceVariant
+                        checkState.serverReachable == true && effectiveHubReady -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                        checkState.serverReachable == true -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f)
+                        checkState.errorMessage != null -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
+                        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (checkState.isChecking) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                            )
+                            Text(
+                                text = "Mengecek koneksi & status sinkronisasi ke server Cloud...",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        } else {
+                            val checkedAt = checkState.lastCheckedAtMs?.let { timeFmt.format(java.util.Date(it)) }
+                            val summaryText = when {
+                                checkState.serverReachable == true && effectiveHubReady -> {
+                                    "Server Cloud terjangkau (${checkState.latencyMs ?: 0} ms) dan Cloud Pusat AKTIF." +
+                                        (checkedAt?.let { " Dicek pukul $it." } ?: "")
+                                }
+                                checkState.serverReachable == true -> {
+                                    "Server Cloud terjangkau (${checkState.latencyMs ?: 0} ms), tetapi Cloud Pusat belum diaktifkan Admin." +
+                                        (checkedAt?.let { " Dicek pukul $it." } ?: "")
+                                }
+                                checkState.errorMessage != null -> checkState.errorMessage
+                                else -> "Tekan tombol di bawah untuk menguji koneksi langsung ke server Cloud."
+                            }
+                            Text(
+                                text = summaryText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
+
+                if (offlineModePreferred) {
+                    OutlinedButton(
+                        onClick = {
+                            onEnableOnlineMode()
+                        },
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text("Aktifkan Mode Online")
+                    }
+                }
+                Button(
+                    onClick = onCheckSyncNow,
+                    enabled = !checkState.isChecking,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("cloud_readiness_check_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.size(8.dp))
+                    Text(if (checkState.isChecking) "Mengecek..." else "Cek Sinkronisasi Sekarang")
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
                 Text("Tutup")
             }
         },

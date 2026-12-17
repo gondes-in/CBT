@@ -133,6 +133,16 @@ data class CloudHubStatus(
     val updatedAtMs: Long = 0L,
 )
 
+data class CloudReadinessCheckState(
+    val isChecking: Boolean = false,
+    val lastCheckedAtMs: Long? = null,
+    val serverReachable: Boolean? = null,
+    val hubCloudReady: Boolean = false,
+    val activeCloudExamsCount: Int = 0,
+    val latencyMs: Long? = null,
+    val errorMessage: String? = null,
+)
+
 @Keep
 @IgnoreExtraProperties
 data class PengawasStatusDoc(

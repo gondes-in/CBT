@@ -862,9 +862,9 @@ fun TeacherAuthScreen(
                                     Text("Status Database Online:", style = MaterialTheme.typography.labelSmall)
                                     Text(
                                         text = if (isCloudAdminSignedIn) {
-                                            "Terhubung ($signedInEmail) — soal & nilai langsung sinkron online"
+                                            "Terhubung sebagai Admin Cloud — soal & nilai langsung sinkron online"
                                         } else {
-                                            "Tautkan akun Google resmi (mtstsamaco@gmail.com) agar soal otomatis tersinkron ke semua HP siswa"
+                                            "Tautkan akun Google Admin resmi agar soal otomatis tersinkron ke semua HP peserta"
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = if (isCloudAdminSignedIn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -886,7 +886,7 @@ fun TeacherAuthScreen(
                                     ) {
                                         Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                                         Text(
-                                            text = "Akun '$signedInEmail' tidak terdaftar sebagai Admin Cloud. Silakan ganti dengan akun Google Admin resmi.",
+                                            text = "Akun Google ini tidak terdaftar sebagai Admin Cloud. Silakan ganti dengan akun Google Admin resmi.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onErrorContainer,
                                         )
