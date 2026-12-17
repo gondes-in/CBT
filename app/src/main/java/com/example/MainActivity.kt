@@ -187,7 +187,11 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
         uiState.portalMode == PortalMode.SUBJECT_PICKER ||
             uiState.portalMode == PortalMode.STUDENT_INSTRUCTIONS ||
             (uiState.portalMode == PortalMode.STUDENT_EXAM &&
-                uiState.examSession?.finished != true)
+                uiState.examSession?.finished != true) ||
+            (uiState.portalMode == PortalMode.TEACHER_CONSOLE &&
+                isTeacherUnlocked &&
+                (effectiveTeacherRole == com.example.data.TeacherRole.ADMIN ||
+                    effectiveTeacherRole == com.example.data.TeacherRole.PENGAWAS))
 
     val isEmulator = isRunningOnEmulator()
 
