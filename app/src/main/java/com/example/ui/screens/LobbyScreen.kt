@@ -1,13 +1,8 @@
 package com.example.ui.screens
 
-import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -108,7 +103,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.DAFTAR_MAPEL
@@ -200,19 +194,6 @@ fun LobbyScreen(
         return
     }
 
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { _ ->
-        val qrTarget = pendingQrExam
-        pendingQrExam = null
-        showLoginSheet = false
-        if (qrTarget != null) {
-            onOpenExamFromQr(qrTarget.first, qrTarget.second)
-        } else {
-            onEnterStudentPortal()
-        }
-    }
-
     val submitStudentLogin: () -> Unit = {
         val qrTarget = pendingQrExam
         var canProceed = true
@@ -251,19 +232,12 @@ fun LobbyScreen(
         }
 
         if (canProceed) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-                PackageManager.PERMISSION_GRANTED
-            ) {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            pendingQrExam = null
+            showLoginSheet = false
+            if (qrTarget != null) {
+                onOpenExamFromQr(qrTarget.first, qrTarget.second)
             } else {
-                pendingQrExam = null
-                showLoginSheet = false
-                if (qrTarget != null) {
-                    onOpenExamFromQr(qrTarget.first, qrTarget.second)
-                } else {
-                    onEnterStudentPortal()
-                }
+                onEnterStudentPortal()
             }
         }
     }

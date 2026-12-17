@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
@@ -55,6 +57,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -659,6 +662,13 @@ fun ParticipantActionDialog(
     var confirmDeleteParticipant by remember { mutableStateOf(false) }
     var confirmForceFinish by remember { mutableStateOf(false) }
     var confirmForceExit by remember { mutableStateOf(false) }
+    val hasDeviceLock = !row.deviceId.isNullOrBlank() || row.lastSeenMs > 0L
+    var showDeviceReleasedBanner by remember(row.uid) { mutableStateOf(false) }
+    LaunchedEffect(hasDeviceLock) {
+        if (hasDeviceLock) {
+            showDeviceReleasedBanner = false
+        }
+    }
 
     val questionByNo = remember(questions) { questions.associateBy { it.no } }
     val displayIds = remember(row.orderedIds, questions) {
@@ -871,23 +881,30 @@ fun ParticipantActionDialog(
 
                             if (canManageParticipant) {
                                 Text("Aksi Pengawas", style = MaterialTheme.typography.labelLarge)
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    OutlinedButton(
-                                        onClick = { onAddExtraTime(5) },
+                                if (showDeviceReleasedBanner) {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                                         shape = RoundedCornerShape(6.dp),
-                                        modifier = Modifier.weight(1f),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                                        modifier = Modifier.fillMaxWidth(),
                                     ) {
-                                        Text("+5 Menit")
-                                    }
-                                    OutlinedButton(
-                                        onClick = { onAddExtraTime(10) },
-                                        shape = RoundedCornerShape(6.dp),
-                                        modifier = Modifier.weight(1f),
-                                    ) {
-                                        Text("+10 Menit")
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Icon(
+                                                Icons.Default.CheckCircle,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                            Text(
+                                                text = "Kunci perangkat dilepas. Peserta dapat langsung masuk dari perangkat baru.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            )
+                                        }
                                     }
                                 }
                                 Row(
@@ -895,20 +912,68 @@ fun ParticipantActionDialog(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     OutlinedButton(
-                                        onClick = onReleaseDeviceLock,
+                                        onClick = { onAddExtraTime(5) },
                                         shape = RoundedCornerShape(6.dp),
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp),
                                     ) {
-                                        Text("Lepas Kunci")
+                                        Text("+5 Menit", maxLines = 1)
+                                    }
+                                    OutlinedButton(
+                                        onClick = { onAddExtraTime(10) },
+                                        shape = RoundedCornerShape(6.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp),
+                                    ) {
+                                        Text("+10 Menit", maxLines = 1)
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            showDeviceReleasedBanner = true
+                                            onReleaseDeviceLock()
+                                        },
+                                        enabled = hasDeviceLock,
+                                        shape = RoundedCornerShape(6.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                            .testTag("participant_release_device_lock_button"),
+                                    ) {
+                                        Icon(
+                                            imageVector = if (hasDeviceLock) Icons.Default.LockOpen else Icons.Default.CheckCircle,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                        Spacer(Modifier.size(5.dp))
+                                        Text(
+                                            text = if (hasDeviceLock) "Lepas Perangkat" else "Perangkat Bebas",
+                                            maxLines = 1,
+                                            style = MaterialTheme.typography.labelMedium,
+                                        )
                                     }
                                     if (row.status != "Selesai") {
                                         if (!confirmForceFinish) {
                                             OutlinedButton(
                                                 onClick = { confirmForceFinish = true },
                                                 shape = RoundedCornerShape(6.dp),
-                                                modifier = Modifier.weight(1f),
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .heightIn(min = 48.dp),
                                             ) {
-                                                Text("Paksa Selesai")
+                                                Text(
+                                                    text = "Paksa Selesai",
+                                                    maxLines = 1,
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                )
                                             }
                                         } else {
                                             Button(
@@ -917,12 +982,26 @@ fun ParticipantActionDialog(
                                                     onForceSubmit()
                                                 },
                                                 shape = RoundedCornerShape(6.dp),
-                                                modifier = Modifier.weight(1f),
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .heightIn(min = 48.dp),
                                             ) {
-                                                Text("Ya, Selesaikan")
+                                                Text(
+                                                    text = "Ya, Selesaikan",
+                                                    maxLines = 1,
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                )
                                             }
                                         }
                                     }
+                                }
+                                if (row.adminLocked && !canRemoteControl) {
+                                    Text(
+                                        text = "Catatan: Layar peserta sedang dikunci Admin (Blur & Gembok); pembukaan kunci layar dilakukan oleh Admin.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
                                 }
                                 if (canRemoteControl) {
                                     Text("Kontrol & Pesan Admin", style = MaterialTheme.typography.labelLarge)

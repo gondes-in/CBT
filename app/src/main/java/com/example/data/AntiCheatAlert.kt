@@ -380,7 +380,7 @@ fun showStudentAdminMessageNotification(
     }
 }
 
-private fun triggerStaffAlertChime(context: Context) {
+fun triggerStaffAlertChime(context: Context) {
     runCatching {
         val v = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager

@@ -113,7 +113,6 @@ import com.example.data.playViolationAlert
 import com.example.data.rememberAudioPeripheralStatus
 import com.example.data.rememberBatteryStatus
 import com.example.data.rememberLiveClockState
-import com.example.data.showViolationNotification
 import com.example.ui.components.AdminLockPadlockOverlay
 import com.example.ui.components.DayNightToggleButton
 import com.example.ui.components.LockedGoogleFormWebView
@@ -213,12 +212,6 @@ fun StudentExamScreen(
 
     LaunchedEffect(uiState.violationAlertNonce) {
         if (uiState.violationAlertNonce > 0) {
-            showViolationNotification(
-                context = context,
-                title = "PERINGATAN PELANGGARAN UJIAN",
-                message = uiState.lastViolationSummary
-                    ?: "Terdeteksi perpindahan layar atau aplikasi saat ujian berlangsung.",
-            )
             playViolationAlert(context)
         }
     }

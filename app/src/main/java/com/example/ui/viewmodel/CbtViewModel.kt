@@ -1756,6 +1756,18 @@ class CbtViewModel(
                                 deviceLockedMessage = "Sesi ujian dibuka di perangkat lain.",
                             )
                         }
+                    } else if (peserta.deviceId.isNullOrBlank() &&
+                        peserta.lastSeenMs == 0L &&
+                        _uiState.value.examSession?.finished != true
+                    ) {
+                        stopExamLoops()
+                        _uiState.update {
+                            it.copy(
+                                portalMode = PortalMode.SUBJECT_PICKER,
+                                examSession = null,
+                                deviceLockedMessage = "Kunci perangkat dilepas oleh pengawas. Silakan masuk kembali.",
+                            )
+                        }
                     } else if (peserta.selesai && _uiState.value.examSession?.finished != true) {
                         stopExamLoops()
                         _uiState.update { st ->
@@ -2610,13 +2622,18 @@ class CbtViewModel(
         }
         val ujianId = selectedTeacherExam.value?.id ?: return
         viewModelScope.launch {
-            val res = if (shouldUseCloudForStaffAction()) {
+            val useCloud = shouldUseCloudForStaffAction()
+            val res = if (useCloud) {
                 repository.releaseDeviceLock(ujianId, uid)
             } else {
                 localStore.releaseDeviceLock(ujianId, uid)
             }
-            res.onSuccess { showMessage("Kunci perangkat dilepas.") }
-                .onFailure { showMessage(friendlyFirestoreMessage(it)) }
+            res.onSuccess {
+                if (useCloud) {
+                    runCatching { localStore.releaseDeviceLock(ujianId, uid) }
+                }
+                showMessage("Kunci perangkat dilepas.")
+            }.onFailure { showMessage(friendlyFirestoreMessage(it)) }
         }
     }
 

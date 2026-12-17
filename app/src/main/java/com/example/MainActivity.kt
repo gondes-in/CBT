@@ -47,7 +47,7 @@ import com.example.data.clearSystemClipboard
 import com.example.data.exitAppCleanly
 import com.example.data.isAuthorizedCloudEmail
 import com.example.data.setExamDndMode
-import com.example.data.showStudentAdminMessageNotification
+import com.example.data.triggerStaffAlertChime
 import com.example.ui.components.WhatsAppAdminMessageBanner
 import com.example.ui.screens.LobbyScreen
 import com.example.ui.screens.StudentExamScreen
@@ -214,7 +214,7 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
     LaunchedEffect(uiState.studentAdminMessageNonce) {
         val msg = uiState.activeStudentAdminMessage
         if (uiState.studentAdminMessageNonce > 0 && msg != null) {
-            showStudentAdminMessageNotification(context, msg)
+            triggerStaffAlertChime(context)
         }
     }
 
@@ -224,7 +224,7 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
             uiState.pengawasAdminMessageNonce > 0 &&
             msg != null
         ) {
-            showStudentAdminMessageNotification(context, msg)
+            triggerStaffAlertChime(context)
         }
     }
 

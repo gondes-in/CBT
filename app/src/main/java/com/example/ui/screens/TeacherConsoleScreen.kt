@@ -1,19 +1,15 @@
 package com.example.ui.screens
 
-import android.Manifest
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -159,7 +155,7 @@ import com.example.data.performSignOut
 import com.example.data.resolveExamFolderName
 import com.example.data.resolveMaxViolations
 import com.example.data.sha256Hex
-import com.example.data.showStaffViolationNotification
+import com.example.data.triggerStaffAlertChime
 import com.example.ui.components.DayNightToggleButton
 import com.example.ui.components.QrGeneratorDialog
 import com.example.ui.components.RichExamContent
@@ -371,24 +367,9 @@ fun TeacherConsoleScreen(
     LaunchedEffect(uiState.staffViolationAlertNonce) {
         val alert = uiState.activeStaffViolationAlert
         if (uiState.staffViolationAlertNonce > 0 && alert != null) {
-            showStaffViolationNotification(context, alert)
+            triggerStaffAlertChime(context)
             delay(7_000L)
             onDismissStaffAlert()
-        }
-    }
-
-    val staffNotificationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { _ -> }
-
-    LaunchedEffect(isPengawas) {
-        if (isPengawas &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            StaffExternalIntentGuard.markLaunchingExternal()
-            staffNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 
