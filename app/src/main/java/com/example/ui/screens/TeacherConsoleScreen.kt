@@ -1,15 +1,19 @@
 package com.example.ui.screens
 
+import android.Manifest
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -41,8 +45,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ChevronRight
@@ -51,10 +57,12 @@ import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
@@ -63,15 +71,22 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.SupervisorAccount
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.UploadFile
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -82,6 +97,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -106,7 +123,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -116,6 +135,7 @@ import androidx.compose.ui.zIndex
 import androidx.credentials.CredentialManager
 import com.example.data.CertificatePayload
 import com.example.data.CertificatePrinter
+import com.example.data.CloudHubStatus
 import com.example.data.DEFAULT_MAX_VIOLATIONS
 import com.example.data.ExamImporter
 import com.example.data.ExamTemplateExporter
@@ -140,12 +160,10 @@ import com.example.data.resolveExamFolderName
 import com.example.data.resolveMaxViolations
 import com.example.data.sha256Hex
 import com.example.data.showStaffViolationNotification
-import com.example.data.showStudentAdminMessageNotification
 import com.example.ui.components.DayNightToggleButton
 import com.example.ui.components.QrGeneratorDialog
 import com.example.ui.components.RichExamContent
 import com.example.ui.components.TsamacoLogoMark
-import com.example.ui.components.WhatsAppAdminMessageBanner
 import com.example.ui.theme.IbmPlexMonoFamily
 import com.example.ui.viewmodel.CbtUiState
 import java.text.SimpleDateFormat
@@ -157,6 +175,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private enum class ConsoleTab {
+    HOME,
     PANTAU,
     PENGAWAS,
     RANKING,
@@ -172,6 +191,7 @@ fun TeacherConsoleScreen(
     teacherRole: TeacherRole,
     isCloudConnected: Boolean,
     signedInEmail: String? = null,
+    cloudHubStatus: CloudHubStatus = CloudHubStatus(),
     allExams: List<UjianDoc>,
     selectedExam: UjianDoc?,
     questions: List<SoalDoc>,
@@ -204,6 +224,7 @@ fun TeacherConsoleScreen(
     onSyncLocalToCloud: () -> Unit = {},
     onVerifyKeys: (Boolean) -> Unit,
     onSaveUjianConfig: (UjianDoc) -> Unit,
+    onToggleExamActive: (ujianId: String, active: Boolean) -> Unit = { _, _ -> },
     onRekapNow: (autoTriggered: Boolean) -> Unit,
     onAddExtraTime: (uid: String, minutes: Int) -> Unit,
     onReleaseDeviceLock: (uid: String) -> Unit,
@@ -251,6 +272,7 @@ fun TeacherConsoleScreen(
     val visibleTabs = remember(teacherRole) {
         when (teacherRole) {
             TeacherRole.ADMIN -> listOf(
+                ConsoleTab.HOME,
                 ConsoleTab.PANTAU,
                 ConsoleTab.PENGAWAS,
                 ConsoleTab.RANKING,
@@ -260,19 +282,21 @@ fun TeacherConsoleScreen(
                 ConsoleTab.PENGATURAN,
             )
             TeacherRole.PENGAWAS -> listOf(
+                ConsoleTab.HOME,
                 ConsoleTab.PANTAU,
                 ConsoleTab.RANKING,
                 ConsoleTab.PENGATURAN,
             )
             TeacherRole.PEMBIMBING -> listOf(
+                ConsoleTab.HOME,
                 ConsoleTab.PANTAU,
                 ConsoleTab.RANKING,
                 ConsoleTab.MADRASAH,
             )
-            TeacherRole.NONE -> listOf(ConsoleTab.PANTAU)
+            TeacherRole.NONE -> listOf(ConsoleTab.HOME, ConsoleTab.PANTAU)
         }
     }
-    var selectedTabType by remember(teacherRole) { mutableStateOf(ConsoleTab.PANTAU) }
+    var selectedTabType by remember(teacherRole) { mutableStateOf(ConsoleTab.HOME) }
     var examDropdownOpen by remember { mutableStateOf(false) }
     var editingQuestion by remember { mutableStateOf<SoalDoc?>(null) }
     var showCreateNewQuestion by remember { mutableStateOf(false) }
@@ -324,12 +348,16 @@ fun TeacherConsoleScreen(
 
     LaunchedEffect(visibleTabs) {
         if (selectedTabType !in visibleTabs) {
-            selectedTabType = ConsoleTab.PANTAU
+            selectedTabType = ConsoleTab.HOME
         }
     }
 
     BackHandler {
-        showConfirmExitStaff = true
+        if (selectedTabType != ConsoleTab.HOME) {
+            selectedTabType = ConsoleTab.HOME
+        } else {
+            showConfirmExitStaff = true
+        }
     }
 
     LaunchedEffect(uiState.snackbarMessage) {
@@ -349,16 +377,24 @@ fun TeacherConsoleScreen(
         }
     }
 
-    LaunchedEffect(uiState.pengawasAdminMessageNonce) {
-        val msg = uiState.activePengawasAdminMessage
-        if (isPengawas && uiState.pengawasAdminMessageNonce > 0 && msg != null) {
-            showStudentAdminMessageNotification(context, msg)
+    val staffNotificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { _ -> }
+
+    LaunchedEffect(isPengawas) {
+        if (isPengawas &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            StaffExternalIntentGuard.markLaunchingExternal()
+            staffNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 
-    // Auto-rekap when any finished or expired participant hasn't been graded yet (Admin/Pengawas)
-    LaunchedEffect(monitorRows, selectedExam?.id, selectedExam?.jumlahSoal, isPembimbing) {
-        if (!isPembimbing && selectedExam != null && selectedExam.jumlahSoal > 0L) {
+    // Auto-rekap when any finished or expired participant hasn't been graded yet (Admin or local-only session)
+    LaunchedEffect(monitorRows, selectedExam?.id, selectedExam?.jumlahSoal, isAdmin, isPembimbing, isCloudConnected) {
+        if ((isAdmin || (!isPembimbing && !isCloudConnected)) && selectedExam != null && selectedExam.jumlahSoal > 0L) {
             val hasPendingGrade = monitorRows.any { r ->
                 (r.status == "Selesai" && r.nilai == null) ||
                     (r.sisaDetik != null && r.sisaDetik == 0L && r.nilai == null)
@@ -577,9 +613,12 @@ fun TeacherConsoleScreen(
         )
     }
 
-    if (isAdmin && showStorageInfo) {
+    if (showStorageInfo) {
         StorageInfoDialog(
             isCloudConnected = isCloudConnected,
+            teacherRole = teacherRole,
+            cloudHubStatus = cloudHubStatus,
+            offlineModePreferred = uiState.offlineModePreferred,
             onDismiss = { showStorageInfo = false },
         )
     }
@@ -1028,9 +1067,105 @@ fun TeacherConsoleScreen(
         )
     }
 
+    val launchCloudSignIn: () -> Unit = {
+        val launchSignIn = {
+            StaffExternalIntentGuard.markLaunchingExternal()
+            onGoogleSignInClicked(
+                context = context,
+                credentialManager = credentialManager,
+                onAuthSuccess = {},
+                onAuthError = { msg ->
+                    scope.launch { snackbarHostState.showSnackbar(msg) }
+                },
+                scope = scope,
+            )
+        }
+        val wrongAccount = !signedInEmail.isNullOrBlank() &&
+            !isAuthorizedCloudEmail(signedInEmail)
+        if (wrongAccount) {
+            performSignOut(credentialManager, scope) { launchSignIn() }
+        } else {
+            launchSignIn()
+        }
+    }
+
+    val bottomNavTabs = remember(teacherRole) {
+        when (teacherRole) {
+            TeacherRole.ADMIN -> listOf(
+                ConsoleTab.HOME,
+                ConsoleTab.PANTAU,
+                ConsoleTab.PENGAWAS,
+                ConsoleTab.SOAL,
+                ConsoleTab.PENGATURAN,
+            )
+            TeacherRole.PENGAWAS -> listOf(
+                ConsoleTab.HOME,
+                ConsoleTab.PANTAU,
+                ConsoleTab.RANKING,
+                ConsoleTab.PENGATURAN,
+            )
+            TeacherRole.PEMBIMBING -> listOf(
+                ConsoleTab.HOME,
+                ConsoleTab.PANTAU,
+                ConsoleTab.RANKING,
+                ConsoleTab.MADRASAH,
+            )
+            TeacherRole.NONE -> listOf(ConsoleTab.HOME, ConsoleTab.PANTAU)
+        }
+    }
+
+    val onlinePengawasCount = remember(pengawasRows) { pengawasRows.count { it.isOnline } }
+    val violationParticipantCount = remember(monitorRows) { monitorRows.count { it.pelanggaran > 0L || it.darurat > 0L } }
+
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface,
+                tonalElevation = 4.dp,
+            ) {
+                bottomNavTabs.forEach { tab ->
+                    val (label, icon, badgeCount) = when (tab) {
+                        ConsoleTab.HOME -> Triple("Menu", Icons.Default.Dashboard, 0)
+                        ConsoleTab.PANTAU -> Triple("Pantau", Icons.Default.Visibility, violationParticipantCount)
+                        ConsoleTab.PENGAWAS -> Triple("Pengawas", Icons.Default.SupervisorAccount, onlinePengawasCount)
+                        ConsoleTab.RANKING -> Triple("Ranking", Icons.Default.EmojiEvents, 0)
+                        ConsoleTab.MADRASAH -> Triple("Madrasah", Icons.Default.School, 0)
+                        ConsoleTab.ANALISIS -> Triple("Analisis", Icons.Default.Analytics, 0)
+                        ConsoleTab.SOAL -> Triple("Soal", Icons.Default.Quiz, 0)
+                        ConsoleTab.PENGATURAN -> Triple("Atur", Icons.Default.Settings, 0)
+                    }
+                    NavigationBarItem(
+                        selected = selectedTabType == tab,
+                        onClick = { selectedTabType = tab },
+                        icon = {
+                            if (badgeCount > 0) {
+                                BadgedBox(
+                                    badge = {
+                                        Badge(
+                                            containerColor = if (tab == ConsoleTab.PANTAU) {
+                                                MaterialTheme.colorScheme.error
+                                            } else {
+                                                Color(0xFF16A34A)
+                                            },
+                                        ) {
+                                            Text("$badgeCount")
+                                        }
+                                    }
+                                ) {
+                                    Icon(icon, contentDescription = label)
+                                }
+                            } else {
+                                Icon(icon, contentDescription = label)
+                            }
+                        },
+                        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        modifier = Modifier.testTag("bottom_nav_${tab.name.lowercase()}"),
+                    )
+                }
+            }
+        },
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -1043,15 +1178,28 @@ fun TeacherConsoleScreen(
                     .widthIn(max = 920.dp)
                     .fillMaxSize(),
             ) {
-                // Header Bar
+                // Sleek Compact Role Header
+                val roleAccent = when (teacherRole) {
+                    TeacherRole.ADMIN -> MaterialTheme.colorScheme.primary
+                    TeacherRole.PEMBIMBING -> Color(0xFF0284C7)
+                    else -> Color(0xFF0D9488)
+                }
+                val headerBrush = Brush.horizontalGradient(
+                    colors = listOf(
+                        roleAccent.copy(alpha = if (isDarkTheme) 0.24f else 0.12f),
+                        MaterialTheme.colorScheme.surface,
+                    )
+                )
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    shadowElevation = 2.dp,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier
+                            .background(headerBrush)
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1060,99 +1208,92 @@ fun TeacherConsoleScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier.weight(1f),
                             ) {
-                                TsamacoLogoMark(size = 34.dp)
+                                if (selectedTabType != ConsoleTab.HOME) {
+                                    IconButton(
+                                        onClick = { selectedTabType = ConsoleTab.HOME },
+                                        modifier = Modifier.testTag("back_to_icon_menu_button"),
+                                    ) {
+                                        Icon(
+                                            Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription = "Kembali ke Menu Utama",
+                                            tint = roleAccent,
+                                        )
+                                    }
+                                } else {
+                                    TsamacoLogoMark(size = 34.dp)
+                                }
                                 Column {
+                                    val headerTitle = when {
+                                        selectedTabType == ConsoleTab.HOME && teacherRole == TeacherRole.ADMIN -> "Admin CBT"
+                                        selectedTabType == ConsoleTab.HOME && teacherRole == TeacherRole.PEMBIMBING -> "Pembimbing"
+                                        selectedTabType == ConsoleTab.HOME -> "Pengawas"
+                                        selectedTabType == ConsoleTab.PANTAU -> "Pantau Peserta"
+                                        selectedTabType == ConsoleTab.PENGAWAS -> "Monitor Pengawas"
+                                        selectedTabType == ConsoleTab.RANKING -> "Ranking Nilai"
+                                        selectedTabType == ConsoleTab.MADRASAH -> "Rekap Madrasah"
+                                        selectedTabType == ConsoleTab.ANALISIS -> "Analisis Soal"
+                                        selectedTabType == ConsoleTab.SOAL -> "Bank & Buat Soal"
+                                        else -> "Pengaturan Ujian"
+                                    }
                                     Text(
-                                        text = when (teacherRole) {
-                                            TeacherRole.ADMIN -> "Panel Admin CBT"
-                                            TeacherRole.PEMBIMBING -> "Panel Pembimbing"
-                                            else -> "Panel Pengawas"
-                                        },
-                                        style = MaterialTheme.typography.titleSmall,
+                                        text = headerTitle,
+                                        style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
-                                    if (isAdmin && isCloudConnected) {
-                                        Text(
-                                            text = "Admin Cloud Terhubung",
-                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
-                                            color = MaterialTheme.colorScheme.primary,
-                                            maxLines = 1,
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(7.dp)
+                                                .clip(CircleShape)
+                                                .background(if (isCloudConnected) Color(0xFF16A34A) else Color(0xFFD97706))
                                         )
-                                    } else {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                        ) {
-                                            val scopeInfo = when {
-                                                isAdmin -> "Admin Lokal (Offline)"
-                                                isPembimbing -> uiState.pembimbingMadrasahFilter.ifBlank { "Semua Madrasah" }
-                                                else -> selectedExam?.mapel ?: uiState.supervisedMapelId
-                                            }
-                                            Text(
-                                                text = if (isCloudConnected) {
-                                                    "Realtime Cloud: $scopeInfo"
-                                                } else if (isAdmin) {
-                                                    scopeInfo
-                                                } else {
-                                                    "Lokal: $scopeInfo"
-                                                },
-                                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
-                                                color = if (isCloudConnected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
-                                                maxLines = 1,
-                                            )
-                                            TextButton(
-                                                onClick = {
-                                                    if (isCloudConnected) {
-                                                        onConnectCloudAdmin()
-                                                    } else {
-                                                        val launchSignIn = {
-                                                            StaffExternalIntentGuard.markLaunchingExternal()
-                                                            onGoogleSignInClicked(
-                                                                context = context,
-                                                                credentialManager = credentialManager,
-                                                                onAuthSuccess = {},
-                                                                onAuthError = { msg ->
-                                                                    scope.launch {
-                                                                        snackbarHostState.showSnackbar(msg)
-                                                                    }
-                                                                },
-                                                                scope = scope,
-                                                            )
-                                                        }
-                                                        val wrongAccount = !signedInEmail.isNullOrBlank() &&
-                                                            !isAuthorizedCloudEmail(signedInEmail)
-                                                        if (wrongAccount) {
-                                                            performSignOut(credentialManager, scope) {
-                                                                launchSignIn()
-                                                            }
-                                                        } else {
-                                                            launchSignIn()
-                                                        }
-                                                    }
-                                                },
-                                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-                                                modifier = Modifier.height(28.dp),
-                                            ) {
-                                                Text(
-                                                    text = if (isCloudConnected) "Admin" else "Hubungkan",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    maxLines = 1,
-                                                )
-                                            }
-                                        }
+                                        Text(
+                                            text = when {
+                                                isCloudConnected && isAdmin -> "Cloud Online"
+                                                isCloudConnected -> "Cloud Pusat Aktif • Realtime"
+                                                !isAdmin && uiState.offlineModePreferred -> "Mode Offline (Lobby)"
+                                                !isAdmin -> "Menunggu Cloud Pusat"
+                                                else -> "Mode Lokal"
+                                            } + (if (selectedTabType != ConsoleTab.HOME && selectedExam != null) " • ${selectedExam.mapel.ifBlank { selectedExam.judul }}" else ""),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
                                     }
                                 }
                             }
 
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
                                 if (isAdmin) {
+                                    IconButton(
+                                        onClick = {
+                                            if (isCloudConnected) {
+                                                onSyncLocalToCloud()
+                                            } else {
+                                                launchCloudSignIn()
+                                            }
+                                        },
+                                        enabled = !uiState.isBusy,
+                                        modifier = Modifier.testTag(if (isCloudConnected) "sync_local_to_cloud_button" else "connect_cloud_database_button"),
+                                    ) {
+                                        Icon(
+                                            if (isCloudConnected) Icons.Default.CloudDone else Icons.Default.CloudOff,
+                                            contentDescription = if (isCloudConnected) "Sinkron Lokal ke Cloud" else "Hubungkan Cloud",
+                                            tint = if (isCloudConnected) Color(0xFF16A34A) else Color(0xFFD97706),
+                                        )
+                                    }
                                     IconButton(
                                         onClick = { showStorageInfo = true },
                                         modifier = Modifier.testTag("storage_info_button"),
@@ -1182,164 +1323,168 @@ fun TeacherConsoleScreen(
                             }
                         }
 
-                        // Exam Selector (Admin & Pembimbing 'all') vs Scoped Badge (Pengawas)
+                        // Compact Exam Selector (shown on Hub and data screens where switching matters)
                         val canSwitchExams = isAdmin || (isPembimbing && uiState.supervisedMapelId == "all")
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(modifier = Modifier.weight(1f)) {
-                                Surface(
-                                    onClick = { if (canSwitchExams) examDropdownOpen = true },
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
-                                    shape = RoundedCornerShape(6.dp),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("teacher_exam_selector"),
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween,
+                        if (selectedTabType != ConsoleTab.PENGAWAS) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(modifier = Modifier.weight(1f)) {
+                                    Surface(
+                                        onClick = { if (canSwitchExams) examDropdownOpen = true },
+                                        color = MaterialTheme.colorScheme.surface,
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("teacher_exam_selector"),
                                     ) {
-                                        val labelPrefix = selectedExam?.let {
-                                            val suffixCount = if (it.jumlahSoal == 0L && it.formUrl.isNotBlank()) "Tautan Soal" else "${it.jumlahSoal} soal"
-                                            val folderTag = resolveExamFolderName(it)
-                                            "[$folderTag] ${it.judul.ifBlank { it.mapel }} • $suffixCount"
-                                        } ?: if (allExams.isEmpty()) "Belum ada ujian" else "Pilih Ujian"
-                                        val lockSuffix = when {
-                                            canSwitchExams -> ""
-                                            isPembimbing -> " (Mapel Bimbingan)"
-                                            else -> " (Terkunci Mapel Pengawas)"
-                                        }
-                                        Text(
-                                            text = labelPrefix + lockSuffix,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.Medium,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        if (canSwitchExams) {
-                                            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Folder,
+                                                contentDescription = null,
+                                                tint = roleAccent,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                            val labelPrefix = selectedExam?.let {
+                                                val suffixCount = if (it.jumlahSoal == 0L && it.formUrl.isNotBlank()) "Link" else "${it.jumlahSoal} soal"
+                                                val folderTag = resolveExamFolderName(it)
+                                                "[$folderTag] ${it.judul.ifBlank { it.mapel }} • $suffixCount"
+                                            } ?: if (allExams.isEmpty()) "Belum ada ujian" else "Pilih Ujian"
+                                            Text(
+                                                text = labelPrefix,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            if (selectedExam != null) {
+                                                Surface(
+                                                    color = if (selectedExam.aktif) Color(0xFFDCFCE7) else MaterialTheme.colorScheme.surfaceVariant,
+                                                    shape = RoundedCornerShape(6.dp),
+                                                ) {
+                                                    Text(
+                                                        text = if (selectedExam.aktif) "BUKA" else "TUTUP",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = if (selectedExam.aktif) Color(0xFF166534) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                    )
+                                                }
+                                            }
+                                            if (canSwitchExams) {
+                                                Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            }
                                         }
                                     }
-                                }
 
-                                if (canSwitchExams) {
-                                    DropdownMenu(
-                                        expanded = examDropdownOpen,
-                                        onDismissRequest = { examDropdownOpen = false },
-                                    ) {
-                                        allExams.forEach { exam ->
-                                            DropdownMenuItem(
-                                                text = {
-                                                    val countLabel = if (exam.jumlahSoal == 0L && exam.formUrl.isNotBlank()) {
-                                                        "Tautan Soal"
-                                                    } else {
-                                                        "${exam.jumlahSoal} soal"
-                                                    }
-                                                    val folderTag = resolveExamFolderName(exam)
-                                                    Text(
-                                                        "[$folderTag] ${exam.judul.ifBlank { exam.mapel }} ($countLabel)${if (exam.aktif) " [BUKA]" else ""}"
+                                    if (canSwitchExams) {
+                                        DropdownMenu(
+                                            expanded = examDropdownOpen,
+                                            onDismissRequest = { examDropdownOpen = false },
+                                        ) {
+                                            allExams.forEach { exam ->
+                                                DropdownMenuItem(
+                                                    text = {
+                                                        val countLabel = if (exam.jumlahSoal == 0L && exam.formUrl.isNotBlank()) {
+                                                            "Tautan Soal"
+                                                        } else {
+                                                            "${exam.jumlahSoal} soal"
+                                                        }
+                                                        val folderTag = resolveExamFolderName(exam)
+                                                        Text(
+                                                            "[$folderTag] ${exam.judul.ifBlank { exam.mapel }} ($countLabel)${if (exam.aktif) " [BUKA]" else ""}"
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        onSelectExam(exam.id)
+                                                        examDropdownOpen = false
+                                                    },
+                                                )
+                                            }
+                                            if (isAdmin) {
+                                                HorizontalDivider()
+                                                DropdownMenuItem(
+                                                    leadingIcon = { Icon(Icons.Default.CreateNewFolder, contentDescription = null) },
+                                                    text = { Text("Buat Paket / Folder Soal Baru") },
+                                                    onClick = {
+                                                        examDropdownOpen = false
+                                                        showCreateCustomExam = true
+                                                    },
+                                                )
+                                                if (allExams.isNotEmpty()) {
+                                                    DropdownMenuItem(
+                                                        leadingIcon = {
+                                                            Icon(
+                                                                Icons.Default.Delete,
+                                                                contentDescription = null,
+                                                                tint = MaterialTheme.colorScheme.error,
+                                                            )
+                                                        },
+                                                        text = {
+                                                            Text(
+                                                                "Hapus Mapel / Paket...",
+                                                                color = MaterialTheme.colorScheme.error,
+                                                            )
+                                                        },
+                                                        onClick = {
+                                                            examDropdownOpen = false
+                                                            showDeleteMapelDialog = true
+                                                        },
                                                     )
-                                                },
-                                                onClick = {
-                                                    onSelectExam(exam.id)
-                                                    examDropdownOpen = false
-                                                },
-                                            )
-                                        }
-                                        if (isAdmin) {
-                                            HorizontalDivider()
-                                            DropdownMenuItem(
-                                                text = { Text("+ Buat Paket / Folder Soal Baru") },
-                                                onClick = {
-                                                    examDropdownOpen = false
-                                                    showCreateCustomExam = true
-                                                },
-                                            )
-                                            if (allExams.isNotEmpty()) {
-                                                DropdownMenuItem(
-                                                    leadingIcon = {
-                                                        Icon(
-                                                            Icons.Default.Delete,
-                                                            contentDescription = null,
-                                                            tint = MaterialTheme.colorScheme.error,
-                                                        )
-                                                    },
-                                                    text = {
-                                                        Text(
-                                                            "Hapus Mapel / Paket...",
-                                                            color = MaterialTheme.colorScheme.error,
-                                                        )
-                                                    },
-                                                    onClick = {
-                                                        examDropdownOpen = false
-                                                        showDeleteMapelDialog = true
-                                                    },
-                                                )
-                                                DropdownMenuItem(
-                                                    leadingIcon = {
-                                                        Icon(
-                                                            Icons.Default.Folder,
-                                                            contentDescription = null,
-                                                            tint = MaterialTheme.colorScheme.error,
-                                                        )
-                                                    },
-                                                    text = {
-                                                        Text(
-                                                            "Hapus Folder Soal...",
-                                                            color = MaterialTheme.colorScheme.error,
-                                                        )
-                                                    },
-                                                    onClick = {
-                                                        examDropdownOpen = false
-                                                        showDeleteFolderDialog = true
-                                                    },
-                                                )
+                                                    DropdownMenuItem(
+                                                        leadingIcon = {
+                                                            Icon(
+                                                                Icons.Default.Folder,
+                                                                contentDescription = null,
+                                                                tint = MaterialTheme.colorScheme.error,
+                                                            )
+                                                        },
+                                                        text = {
+                                                            Text(
+                                                                "Hapus Folder Soal...",
+                                                                color = MaterialTheme.colorScheme.error,
+                                                            )
+                                                        },
+                                                        onClick = {
+                                                            examDropdownOpen = false
+                                                            showDeleteFolderDialog = true
+                                                        },
+                                                    )
+                                                }
                                             }
                                         }
                                     }
                                 }
-                            }
 
-                            if (isAdmin && selectedExam != null) {
-                                IconButton(
-                                    onClick = { confirmDeleteSelectedExam = true },
-                                    enabled = !uiState.isBusy,
-                                    modifier = Modifier.testTag("delete_selected_exam_button"),
-                                ) {
-                                    Icon(
-                                        Icons.Default.Delete,
-                                        contentDescription = "Hapus paket atau tautan soal terpilih",
-                                        tint = MaterialTheme.colorScheme.error,
-                                    )
-                                }
-                            }
-
-                            if (isAdmin) {
-                                OutlinedButton(
-                                    onClick = onPrepareTwelveMapel,
-                                    enabled = !uiState.isBusy,
-                                    shape = RoundedCornerShape(6.dp),
-                                    modifier = Modifier
-                                        .height(42.dp)
-                                        .testTag("prepare_twelve_mapel_button"),
-                                ) {
-                                    Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.size(4.dp))
-                                    Text("12 Mapel", style = MaterialTheme.typography.labelSmall)
+                                if (isAdmin && selectedExam != null) {
+                                    IconButton(
+                                        onClick = { confirmDeleteSelectedExam = true },
+                                        enabled = !uiState.isBusy,
+                                        modifier = Modifier.testTag("delete_selected_exam_button"),
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Delete,
+                                            contentDescription = "Hapus paket atau tautan soal terpilih",
+                                            tint = MaterialTheme.colorScheme.error,
+                                        )
+                                    }
                                 }
                             }
                         }
 
-                        // Inline Madrasah Binaan Filter for Pembimbing
-                        if (isPembimbing) {
+                        if (isPembimbing && selectedTabType == ConsoleTab.HOME) {
                             OutlinedTextField(
                                 value = uiState.pembimbingMadrasahFilter,
                                 onValueChange = onUpdatePembimbingMadrasahFilter,
-                                placeholder = { Text("Filter Asal Madrasah Binaan (kosong = tampilkan semua)", style = MaterialTheme.typography.bodySmall) },
+                                placeholder = { Text("Filter Asal Madrasah Binaan (kosong = semua)", style = MaterialTheme.typography.bodySmall) },
                                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
                                 trailingIcon = {
                                     if (uiState.pembimbingMadrasahFilter.isNotEmpty()) {
@@ -1349,283 +1494,17 @@ fun TeacherConsoleScreen(
                                     }
                                 },
                                 singleLine = true,
-                                shape = RoundedCornerShape(6.dp),
+                                shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("pembimbing_console_madrasah_filter"),
                             )
-                        }
-
-                        // Quick Import Strip (Admin only)
-                        if (isAdmin) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                OutlinedButton(
-                                    onClick = onLoadSeedKeNuAn,
-                                    enabled = !uiState.isBusy,
-                                    shape = RoundedCornerShape(6.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(40.dp)
-                                        .testTag("load_seed_kenuan_button"),
-                                ) {
-                                    Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(15.dp))
-                                    Spacer(Modifier.size(5.dp))
-                                    Text("Data Uji Ke-NU-an", style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                                }
-
-                                OutlinedButton(
-                                    onClick = launchJsonOrAllImport,
-                                    enabled = !uiState.isBusy,
-                                    shape = RoundedCornerShape(6.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(40.dp)
-                                        .testTag("import_file_button"),
-                                ) {
-                                    Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(15.dp))
-                                    Spacer(Modifier.size(5.dp))
-                                    Text("Impor Word/Excel", style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                                }
-                            }
-                            if (allExams.isNotEmpty()) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    OutlinedButton(
-                                        onClick = { showDeleteMapelDialog = true },
-                                        enabled = !uiState.isBusy,
-                                        colors = ButtonDefaults.outlinedButtonColors(
-                                            contentColor = MaterialTheme.colorScheme.error,
-                                        ),
-                                        shape = RoundedCornerShape(6.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(40.dp)
-                                            .testTag("open_delete_mapel_button"),
-                                    ) {
-                                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(15.dp))
-                                        Spacer(Modifier.size(4.dp))
-                                        Text("Hapus Mapel", style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                                    }
-                                    OutlinedButton(
-                                        onClick = { showDeleteFolderDialog = true },
-                                        enabled = !uiState.isBusy,
-                                        colors = ButtonDefaults.outlinedButtonColors(
-                                            contentColor = MaterialTheme.colorScheme.error,
-                                        ),
-                                        shape = RoundedCornerShape(6.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(40.dp)
-                                            .testTag("open_delete_folder_button"),
-                                    ) {
-                                        Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(15.dp))
-                                        Spacer(Modifier.size(4.dp))
-                                        Text("Hapus Folder", style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                                    }
-                                    OutlinedButton(
-                                        onClick = { showMessageRecipientPicker = true },
-                                        enabled = !uiState.isBusy && allExams.isNotEmpty(),
-                                        colors = ButtonDefaults.outlinedButtonColors(
-                                            contentColor = Color(0xFF00897B),
-                                        ),
-                                        shape = RoundedCornerShape(6.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(40.dp)
-                                            .testTag("open_broadcast_message_button"),
-                                    ) {
-                                        Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(14.dp))
-                                        Spacer(Modifier.size(4.dp))
-                                        Text("Kirim Pesan", style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                                    }
-                                }
-                            }
                         }
                     }
                 }
 
                 if (uiState.isBusy) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-
-                // Cloud Database Status & Sync Banner
-                if (!isCloudConnected) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary),
-                        shape = RoundedCornerShape(6.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Icon(
-                                Icons.Default.CloudOff,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Text(
-                                text = if (isAdmin) {
-                                    "Mode Lokal (Offline) — soal saat ini hanya tersimpan di HP ini. Hubungkan Google Admin (mtstsamaco@gmail.com) agar soal & nilai langsung sinkron online ke semua HP siswa."
-                                } else {
-                                    "Mode Lokal (Offline) — Admin belum menautkan Database Online (Cloud) di perangkat ini."
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (isAdmin) {
-                                TextButton(
-                                    onClick = {
-                                        val launchSignIn = {
-                                            StaffExternalIntentGuard.markLaunchingExternal()
-                                            onGoogleSignInClicked(
-                                                context = context,
-                                                credentialManager = credentialManager,
-                                                onAuthSuccess = {},
-                                                onAuthError = { msg ->
-                                                    scope.launch { snackbarHostState.showSnackbar(msg) }
-                                                },
-                                                scope = scope,
-                                            )
-                                        }
-                                        val wrongAccount = !signedInEmail.isNullOrBlank() &&
-                                            !isAuthorizedCloudEmail(signedInEmail)
-                                        if (wrongAccount) {
-                                            performSignOut(credentialManager, scope) { launchSignIn() }
-                                        } else {
-                                            launchSignIn()
-                                        }
-                                    },
-                                    modifier = Modifier.testTag("connect_cloud_database_button"),
-                                ) {
-                                    Text("Hubungkan Cloud")
-                                }
-                            }
-                        }
-                    }
-                } else if (isAdmin) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
-                        shape = RoundedCornerShape(6.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(
-                                Icons.Default.CloudDone,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Text(
-                                text = "Database Online Aktif (${signedInEmail.orEmpty()})",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.weight(1f),
-                            )
-                            OutlinedButton(
-                                onClick = onSyncLocalToCloud,
-                                enabled = !uiState.isBusy,
-                                shape = RoundedCornerShape(6.dp),
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                modifier = Modifier
-                                    .height(32.dp)
-                                    .testTag("sync_local_to_cloud_button"),
-                            ) {
-                                Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.size(4.dp))
-                                Text("Sinkron Lokal -> Cloud", style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                    }
-                }
-
-                // Unverified Keys Banner (Admin & Pengawas only)
-                if (!isPembimbing && selectedExam != null && selectedExam.jumlahSoal > 0L && !selectedExam.kunciTerverifikasi) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.tertiaryContainer,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        shape = RoundedCornerShape(6.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Row(
-                                modifier = Modifier.weight(1f),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Icon(
-                                    Icons.Default.Warning,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Text(
-                                    text = if (isAdmin) {
-                                        "Kunci jawaban belum diverifikasi Admin. Pastikan ${selectedExam.jumlahSoal} soal memiliki kunci valid."
-                                    } else {
-                                        "Kunci jawaban belum diverifikasi Admin. Hanya Admin yang berwenang memverifikasi."
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                )
-                            }
-                            TextButton(
-                                onClick = {
-                                    if (isAdmin) onVerifyKeys(true) else onConnectCloudAdmin()
-                                },
-                                modifier = Modifier.testTag("verify_keys_banner_button"),
-                            ) {
-                                Text(if (isAdmin) "Verifikasi Kunci" else "Masuk Admin")
-                            }
-                        }
-                    }
-                }
-
-                val currentTabIndex = visibleTabs.indexOf(selectedTabType).coerceAtLeast(0)
-                ScrollableTabRow(
-                    selectedTabIndex = currentTabIndex,
-                    edgePadding = 12.dp,
-                ) {
-                    visibleTabs.forEach { tab ->
-                        val title = when (tab) {
-                            ConsoleTab.PANTAU -> "Pantau (${monitorRows.size})"
-                            ConsoleTab.PENGAWAS -> "Pengawas (${pengawasRows.size})"
-                            ConsoleTab.RANKING -> "Ranking (${rankingRows.size})"
-                            ConsoleTab.MADRASAH -> "Madrasah (${madrasahRecapRows.size})"
-                            ConsoleTab.ANALISIS -> "Analisis (${itemAnalysisRows.size})"
-                            ConsoleTab.SOAL -> "Buat Soal (${questions.size})"
-                            ConsoleTab.PENGATURAN -> "Pengaturan"
-                        }
-                        Tab(
-                            selected = selectedTabType == tab,
-                            onClick = { selectedTabType = tab },
-                            text = { Text(title) },
-                        )
-                    }
                 }
 
                 val shareCsv: (String, String, String) -> Unit = { subject, chooserTitle, csvContent ->
@@ -1639,11 +1518,43 @@ fun TeacherConsoleScreen(
                 }
 
                 when (selectedTabType) {
+                    ConsoleTab.HOME -> TeacherIconMenuHub(
+                        teacherRole = teacherRole,
+                        isCloudConnected = isCloudConnected,
+                        signedInEmail = signedInEmail,
+                        cloudHubStatus = cloudHubStatus,
+                        offlineModePreferred = uiState.offlineModePreferred,
+                        selectedExam = selectedExam,
+                        allExamsCount = allExams.size,
+                        monitorRows = monitorRows,
+                        pengawasRows = pengawasRows,
+                        rankingCount = rankingRows.size,
+                        madrasahCount = madrasahRecapRows.size,
+                        analysisCount = itemAnalysisRows.size,
+                        questionCount = if (isAdmin || selectedExam?.aktif == true) questions.size else (selectedExam?.jumlahSoal?.toInt() ?: 0),
+                        isBusy = uiState.isBusy,
+                        onOpenTab = { selectedTabType = it },
+                        onConnectCloud = launchCloudSignIn,
+                        onSyncLocalToCloud = onSyncLocalToCloud,
+                        onVerifyKeys = {
+                            if (isAdmin) onVerifyKeys(true) else onConnectCloudAdmin()
+                        },
+                        onPrepareTwelveMapel = onPrepareTwelveMapel,
+                        onLoadSeedKeNuAn = onLoadSeedKeNuAn,
+                        onImportWordExcel = launchJsonOrAllImport,
+                        onOpenMessagePicker = { showMessageRecipientPicker = true },
+                        onOpenDeleteMapel = { showDeleteMapelDialog = true },
+                        onOpenDeleteFolder = { showDeleteFolderDialog = true },
+                        onOpenCreatePackage = { showCreateCustomExam = true },
+                        onOpenStorageInfo = { showStorageInfo = true },
+                    )
+
                     ConsoleTab.PANTAU -> TeacherMonitorTab(
                         selectedExam = selectedExam,
                         rows = monitorRows,
                         violationLogsByUid = participantViolationLogsMap,
                         isReadOnly = isPembimbing,
+                        canRekap = isAdmin || !isCloudConnected,
                         canBroadcast = isAdmin,
                         onBroadcastClick = { showBroadcastDialog = true },
                         onRekapNow = { onRekapNow(false) },
@@ -1672,7 +1583,7 @@ fun TeacherConsoleScreen(
                     ConsoleTab.RANKING -> TeacherRankingTab(
                         selectedExam = selectedExam,
                         rankingRows = rankingRows,
-                        canRekap = !isPembimbing,
+                        canRekap = isAdmin || !isCloudConnected,
                         onRekapNow = { onRekapNow(false) },
                         onExportRankingCsv = {
                             if (selectedExam != null) {
@@ -1751,6 +1662,7 @@ fun TeacherConsoleScreen(
                             scope.launch { snackbarHostState.showSnackbar(msg) }
                         },
                         onSaveConfig = onSaveUjianConfig,
+                        onToggleExamActive = onToggleExamActive,
                         onUpdateAppSecuritySettings = onUpdateAppSecuritySettings,
                     )
                 }
@@ -1888,26 +1800,6 @@ fun TeacherConsoleScreen(
                     }
                 }
             }
-
-            // WhatsApp-style incoming Admin message banner for Pengawas
-            val pengawasMsg = uiState.activePengawasAdminMessage
-            AnimatedVisibility(
-                visible = isPengawas && pengawasMsg != null && activeAlert == null,
-                enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .zIndex(11f)
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
-                    .fillMaxWidth(),
-            ) {
-                if (pengawasMsg != null) {
-                    WhatsAppAdminMessageBanner(
-                        message = pengawasMsg,
-                        onDismiss = onDismissPengawasMessage,
-                    )
-                }
-            }
         }
     }
 }
@@ -1925,6 +1817,7 @@ private fun TeacherMonitorTab(
     rows: List<MonitorRow>,
     violationLogsByUid: Map<String, List<PelanggaranLog>> = emptyMap(),
     isReadOnly: Boolean = false,
+    canRekap: Boolean = !isReadOnly,
     canBroadcast: Boolean = false,
     onBroadcastClick: () -> Unit = {},
     onRekapNow: () -> Unit,
@@ -2038,7 +1931,7 @@ private fun TeacherMonitorTab(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (!isReadOnly) {
+            if (!isReadOnly && canRekap) {
                 Button(
                     onClick = onRekapNow,
                     shape = RoundedCornerShape(6.dp),
@@ -2915,6 +2808,7 @@ private fun TeacherSettingsTab(
     onVerifyKeys: (Boolean) -> Unit,
     onValidationError: (String) -> Unit,
     onSaveConfig: (UjianDoc) -> Unit,
+    onToggleExamActive: (ujianId: String, active: Boolean) -> Unit = { _, _ -> },
     onUpdateAppSecuritySettings: (
         appEntryPasswordPlain: String?,
         clearEntryPassword: Boolean,
@@ -2988,19 +2882,25 @@ private fun TeacherSettingsTab(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text("Buka Akses Ujian Untuk Siswa", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        Text("Aktifkan agar muncul di daftar ujian siswa", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            text = if (aktif) {
+                                "Status saat ini: AKTIF (muncul di daftar ujian siswa)"
+                            } else {
+                                "Status saat ini: NONAKTIF (disembunyikan dari siswa)"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (aktif) Color(0xFF166534) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     Switch(
                         checked = aktif,
                         onCheckedChange = { wantActive ->
-                            if (wantActive && !isAdmin && !exam.kunciTerverifikasi && exam.jumlahSoal > 0L) {
-                                onValidationError("Pengawas belum dapat membuka ujian karena kunci jawaban belum diverifikasi Admin.")
-                                aktif = false
-                            } else if (wantActive && !isAdmin && exam.jumlahSoal == 0L && formUrl.isBlank()) {
-                                onValidationError("Tidak dapat membuka ujian yang masih memiliki 0 soal.")
+                            if (wantActive && exam.jumlahSoal == 0L && formUrl.isBlank()) {
+                                onValidationError("Tidak dapat mengaktifkan ujian yang masih memiliki 0 soal.")
                                 aktif = false
                             } else {
                                 aktif = wantActive
+                                onToggleExamActive(exam.id, wantActive)
                             }
                         },
                         modifier = Modifier.testTag("toggle_exam_active"),
@@ -3680,5 +3580,510 @@ private fun TeacherPengawasTab(
         }
 
         item { Spacer(Modifier.height(24.dp)) }
+    }
+}
+
+private data class IconMenuItemData(
+    val title: String,
+    val icon: ImageVector,
+    val accent: Color,
+    val badgeText: String? = null,
+    val isAlertBadge: Boolean = false,
+    val enabled: Boolean = true,
+    val testTag: String,
+    val onClick: () -> Unit,
+)
+
+@Composable
+private fun TeacherIconMenuHub(
+    teacherRole: TeacherRole,
+    isCloudConnected: Boolean,
+    signedInEmail: String?,
+    cloudHubStatus: CloudHubStatus = CloudHubStatus(),
+    offlineModePreferred: Boolean = false,
+    selectedExam: UjianDoc?,
+    allExamsCount: Int,
+    monitorRows: List<MonitorRow>,
+    pengawasRows: List<PengawasMonitorRow>,
+    rankingCount: Int,
+    madrasahCount: Int,
+    analysisCount: Int,
+    questionCount: Int,
+    isBusy: Boolean,
+    onOpenTab: (ConsoleTab) -> Unit,
+    onConnectCloud: () -> Unit,
+    onSyncLocalToCloud: () -> Unit,
+    onVerifyKeys: () -> Unit,
+    onPrepareTwelveMapel: () -> Unit,
+    onLoadSeedKeNuAn: () -> Unit,
+    onImportWordExcel: () -> Unit,
+    onOpenMessagePicker: () -> Unit,
+    onOpenDeleteMapel: () -> Unit,
+    onOpenDeleteFolder: () -> Unit,
+    onOpenCreatePackage: () -> Unit,
+    onOpenStorageInfo: () -> Unit,
+) {
+    val isAdmin = teacherRole == TeacherRole.ADMIN
+    val isPembimbing = teacherRole == TeacherRole.PEMBIMBING
+    val onlineStudents = monitorRows.count { it.isOnline }
+    val violationCount = monitorRows.count { it.pelanggaran > 0L || it.darurat > 0L }
+    val finishedCount = monitorRows.count { it.status == "Selesai" }
+    val onlinePengawas = pengawasRows.count { it.isOnline }
+
+    val primaryMenus = buildList {
+        add(
+            IconMenuItemData(
+                title = "Pantau",
+                icon = Icons.Default.Visibility,
+                accent = Color(0xFF0284C7),
+                badgeText = if (violationCount > 0) "$violationCount!" else "${monitorRows.size}",
+                isAlertBadge = violationCount > 0,
+                testTag = "menu_tile_pantau",
+                onClick = { onOpenTab(ConsoleTab.PANTAU) },
+            )
+        )
+        if (isAdmin) {
+            add(
+                IconMenuItemData(
+                    title = "Pengawas",
+                    icon = Icons.Default.SupervisorAccount,
+                    accent = Color(0xFF16A34A),
+                    badgeText = if (onlinePengawas > 0) "$onlinePengawas" else "${pengawasRows.size}",
+                    testTag = "menu_tile_pengawas",
+                    onClick = { onOpenTab(ConsoleTab.PENGAWAS) },
+                )
+            )
+        }
+        add(
+            IconMenuItemData(
+                title = "Ranking",
+                icon = Icons.Default.EmojiEvents,
+                accent = Color(0xFFD97706),
+                badgeText = if (rankingCount > 0) "$rankingCount" else null,
+                testTag = "menu_tile_ranking",
+                onClick = { onOpenTab(ConsoleTab.RANKING) },
+            )
+        )
+        if (isAdmin || isPembimbing) {
+            add(
+                IconMenuItemData(
+                    title = "Madrasah",
+                    icon = Icons.Default.School,
+                    accent = Color(0xFF7C3AED),
+                    badgeText = if (madrasahCount > 0) "$madrasahCount" else null,
+                    testTag = "menu_tile_madrasah",
+                    onClick = { onOpenTab(ConsoleTab.MADRASAH) },
+                )
+            )
+        }
+        if (isAdmin) {
+            add(
+                IconMenuItemData(
+                    title = "Analisis",
+                    icon = Icons.Default.Analytics,
+                    accent = Color(0xFF0D9488),
+                    badgeText = if (analysisCount > 0) "$analysisCount" else null,
+                    testTag = "menu_tile_analisis",
+                    onClick = { onOpenTab(ConsoleTab.ANALISIS) },
+                )
+            )
+            add(
+                IconMenuItemData(
+                    title = "Buat Soal",
+                    icon = Icons.Default.Quiz,
+                    accent = Color(0xFF2563EB),
+                    badgeText = "$questionCount",
+                    testTag = "menu_tile_soal",
+                    onClick = { onOpenTab(ConsoleTab.SOAL) },
+                )
+            )
+        }
+        if (!isPembimbing) {
+            add(
+                IconMenuItemData(
+                    title = "Pengaturan",
+                    icon = Icons.Default.Settings,
+                    accent = Color(0xFF475569),
+                    testTag = "menu_tile_pengaturan",
+                    onClick = { onOpenTab(ConsoleTab.PENGATURAN) },
+                )
+            )
+        }
+    }
+
+    val adminQuickActions = if (isAdmin) {
+        listOf(
+            IconMenuItemData(
+                title = "Pesan",
+                icon = Icons.Default.Send,
+                accent = Color(0xFF00897B),
+                enabled = !isBusy && allExamsCount > 0,
+                testTag = "open_broadcast_message_button",
+                onClick = onOpenMessagePicker,
+            ),
+            IconMenuItemData(
+                title = "Impor File",
+                icon = Icons.Default.UploadFile,
+                accent = Color(0xFF2563EB),
+                enabled = !isBusy,
+                testTag = "import_file_button",
+                onClick = onImportWordExcel,
+            ),
+            IconMenuItemData(
+                title = "Paket Baru",
+                icon = Icons.Default.CreateNewFolder,
+                accent = Color(0xFF0284C7),
+                enabled = !isBusy,
+                testTag = "create_package_tile_button",
+                onClick = onOpenCreatePackage,
+            ),
+            IconMenuItemData(
+                title = "12 Mapel",
+                icon = Icons.Default.AutoAwesome,
+                accent = Color(0xFF9333EA),
+                enabled = !isBusy,
+                testTag = "prepare_twelve_mapel_button",
+                onClick = onPrepareTwelveMapel,
+            ),
+            IconMenuItemData(
+                title = "Data Uji",
+                icon = Icons.Default.Download,
+                accent = Color(0xFF0D9488),
+                enabled = !isBusy,
+                testTag = "load_seed_kenuan_button",
+                onClick = onLoadSeedKeNuAn,
+            ),
+            IconMenuItemData(
+                title = if (isCloudConnected) "Sinkron" else "Cloud",
+                icon = if (isCloudConnected) Icons.Default.CloudUpload else Icons.Default.CloudOff,
+                accent = if (isCloudConnected) Color(0xFF16A34A) else Color(0xFFD97706),
+                enabled = !isBusy,
+                testTag = "hub_cloud_action_button",
+                onClick = if (isCloudConnected) onSyncLocalToCloud else onConnectCloud,
+            ),
+            IconMenuItemData(
+                title = "Hapus Mapel",
+                icon = Icons.Default.Delete,
+                accent = MaterialTheme.colorScheme.error,
+                enabled = !isBusy && allExamsCount > 0,
+                testTag = "open_delete_mapel_button",
+                onClick = onOpenDeleteMapel,
+            ),
+            IconMenuItemData(
+                title = "Hapus Folder",
+                icon = Icons.Default.Folder,
+                accent = MaterialTheme.colorScheme.error,
+                enabled = !isBusy && allExamsCount > 0,
+                testTag = "open_delete_folder_button",
+                onClick = onOpenDeleteFolder,
+            ),
+            IconMenuItemData(
+                title = "Memori",
+                icon = Icons.Default.Storage,
+                accent = Color(0xFF475569),
+                testTag = "hub_storage_info_button",
+                onClick = onOpenStorageInfo,
+            ),
+        )
+    } else {
+        emptyList()
+    }
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item {
+            Spacer(Modifier.height(2.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                HubStatPill(
+                    label = "Peserta",
+                    value = "${monitorRows.size}",
+                    accent = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
+                )
+                HubStatPill(
+                    label = "Online",
+                    value = "$onlineStudents",
+                    accent = Color(0xFF16A34A),
+                    modifier = Modifier.weight(1f),
+                )
+                HubStatPill(
+                    label = if (isAdmin) "Langgar" else "Selesai",
+                    value = if (isAdmin) "$violationCount" else "$finishedCount",
+                    accent = if (isAdmin && violationCount > 0) MaterialTheme.colorScheme.error else Color(0xFF0284C7),
+                    modifier = Modifier.weight(1f),
+                )
+                if (isAdmin) {
+                    HubStatPill(
+                        label = "Pengawas",
+                        value = "$onlinePengawas",
+                        accent = Color(0xFF0D9488),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+
+        // Compact single-line status alerts & central Cloud Hub indicator
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (!isCloudConnected) {
+                    Surface(
+                        onClick = if (isAdmin) onConnectCloud else onOpenStorageInfo,
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                Icons.Default.CloudOff,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = when {
+                                    isAdmin -> "Mode Lokal (Offline)"
+                                    offlineModePreferred -> "Mode Offline dipilih di Lobby"
+                                    else -> "Menunggu Admin Menghubungkan Cloud Pusat"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (isAdmin) {
+                                TextButton(onClick = onConnectCloud) {
+                                    Text("Hubungkan")
+                                }
+                            } else {
+                                TextButton(onClick = onOpenStorageInfo) {
+                                    Text("Info")
+                                }
+                            }
+                        }
+                    }
+                } else if (isAdmin && !signedInEmail.isNullOrBlank()) {
+                    Text(
+                        text = "Terhubung: $signedInEmail",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else if (!isAdmin) {
+                    val hubAdminText = cloudHubStatus.adminEmail.ifBlank { "Admin Pusat" }
+                    Text(
+                        text = "Cloud Pusat Aktif ($hubAdminText) • Sinkronisasi Realtime",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFF16A34A),
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+
+                if (!isPembimbing && selectedExam != null && selectedExam.jumlahSoal > 0L && !selectedExam.kunciTerverifikasi) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.6f)),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    Icons.Default.Warning,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(
+                                    text = "Kunci ${selectedExam.jumlahSoal} soal belum diverifikasi",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(
+                                    onClick = onVerifyKeys,
+                                    modifier = Modifier.testTag("verify_keys_banner_button"),
+                                ) {
+                                    Text(if (isAdmin) "Verifikasi" else "Admin")
+                                }
+                            }
+                    }
+                }
+            }
+        }
+
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Menu Utama",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                IconMenuGrid(items = primaryMenus, columns = 3)
+            }
+        }
+
+        if (adminQuickActions.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Aksi Cepat Admin",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    IconMenuGrid(items = adminQuickActions, columns = 3)
+                }
+            }
+        }
+
+        item { Spacer(Modifier.height(16.dp)) }
+    }
+}
+
+@Composable
+private fun HubStatPill(
+    label: String,
+    value: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(14.dp),
+        tonalElevation = 1.dp,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.25f)),
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleLarge.copy(fontFamily = IbmPlexMonoFamily),
+                fontWeight = FontWeight.Bold,
+                color = accent,
+                maxLines = 1,
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun IconMenuGrid(
+    items: List<IconMenuItemData>,
+    columns: Int = 3,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        items.chunked(columns).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                rowItems.forEach { item ->
+                    IconMenuTile(
+                        item = item,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                repeat((columns - rowItems.size).coerceAtLeast(0)) {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IconMenuTile(
+    item: IconMenuItemData,
+    modifier: Modifier = Modifier,
+) {
+    val contentAlpha = if (item.enabled) 1f else 0.45f
+    Surface(
+        onClick = item.onClick,
+        enabled = item.enabled,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 2.dp,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, item.accent.copy(alpha = 0.22f)),
+        modifier = modifier.testTag(item.testTag),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BadgedBox(
+                badge = {
+                    if (!item.badgeText.isNullOrBlank()) {
+                        Badge(
+                            containerColor = if (item.isAlertBadge) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                item.accent
+                            },
+                            contentColor = Color.White,
+                        ) {
+                            Text(
+                                text = item.badgeText,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(item.accent.copy(alpha = 0.14f * contentAlpha)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = item.icon,
+                        contentDescription = item.title,
+                        tint = item.accent.copy(alpha = contentAlpha),
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
+            }
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }

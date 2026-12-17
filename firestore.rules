@@ -114,7 +114,23 @@ service cloud.firestore {
              d.data.size() <= 1000000;
     }
 
-    // Kunci jawaban: siswa TIDAK PERNAH bisa membaca maupun menulis.
+    function isValidCloudStatus(d) {
+      return d.keys().hasAll(['cloudReady', 'adminEmail', 'updatedAtMs']) &&
+             d.keys().hasOnly(['cloudReady', 'adminEmail', 'updatedAtMs']) &&
+             d.cloudReady is bool &&
+             d.adminEmail is string && d.adminEmail.size() <= 120 &&
+             d.updatedAtMs is number && d.updatedAtMs >= 0;
+    }
+
+    // Status kesiapan Cloud pusat: hanya Admin mtstsamaco@gmail.com yang bisa menulis; dibaca semua perangkat.
+    match /cloudStatus/{docId} {
+      allow get: if isValidId(docId) && docId == 'pusat';
+      allow list: if false;
+      allow create, update: if isValidId(docId) && docId == 'pusat' && isGuru() && isValidCloudStatus(incoming());
+      allow delete: if isValidId(docId) && docId == 'pusat' && isGuru();
+    }
+
+    // Kunci jawaban: selain Admin mtstsamaco@gmail.com TIDAK PERNAH bisa membaca maupun menulis.
     match /kunci/{ujianId} {
       allow get, list: if isValidId(ujianId) && isGuru();
       allow create, update: if isValidId(ujianId) && isGuru() && isValidKunci(incoming());
@@ -137,18 +153,27 @@ service cloud.firestore {
              d.formUrl.matches('^https?://.+');
     }
 
+    function isValidPengawasUjianConfigUpdate() {
+      return incoming().kunciTerverifikasi == existing().kunciTerverifikasi &&
+             incoming().jumlahSoal == existing().jumlahSoal &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'judul', 'durasi', 'skema', 'poin', 'acakSoal', 'acakOpsi',
+               'aktif', 'antiCurang', 'batas', 'tampilNilai', 'pinDaruratHash', 'petunjuk'
+             ]);
+    }
+
     match /ujian/{ujianId} {
-      allow get: if isValidId(ujianId) && (
-        isGuru() ||
-        isValidLinkOrQrStubId(ujianId) ||
-        (resource != null && existing().aktif == true)
-      );
-      allow list: if isGuru() || existing().aktif == true;
+      allow get: if isValidId(ujianId);
+      allow list: if true;
       allow create: if isValidId(ujianId) && (
         (isGuru() && isValidUjian(incoming())) ||
         (isValidLinkOrQrStubId(ujianId) && isValidLinkOrQrStub(incoming()))
       );
-      allow update: if isValidId(ujianId) && isGuru() && isValidUjian(incoming());
+      allow update: if isValidId(ujianId) && isValidUjian(incoming()) && (
+        isGuru() ||
+        (!isValidLinkOrQrStubId(ujianId) && incoming().diff(existing()).affectedKeys().hasOnly(['aktif'])) ||
+        (!isValidLinkOrQrStubId(ujianId) && isValidPengawasUjianConfigUpdate())
+      );
       allow delete: if isValidId(ujianId) && isGuru();
 
       match /soal/{noDoc} {
@@ -238,9 +263,8 @@ service cloud.firestore {
                  (!('selesaiPada' in d) || d.selesaiPada is timestamp);
         }
 
-        allow get: if isValidId(ujianId) && isValidId(uid) &&
-                      (isGuru() || isExamOpen(ujianId) || (resource != null && existing().get('selesai', false) == true));
-        allow list: if isValidId(ujianId) && isGuru();
+        allow get: if isValidId(ujianId) && isValidId(uid);
+        allow list: if isValidId(ujianId);
 
         allow create: if isValidId(ujianId) &&
                          uid is string && uid.matches('^s_[a-f0-9]{24}$') &&
@@ -257,6 +281,22 @@ service cloud.firestore {
                          isValidPeserta(incoming()) &&
                          incoming().mulai == existing().mulai && (
           isGuru() ||
+          // Pengawas Action: tambah waktu
+          (existing().get('selesai', false) != true &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['tambahMenit']) &&
+           incoming().tambahMenit > existing().tambahMenit &&
+           incoming().tambahMenit <= 600) ||
+          // Pengawas Action: lepas kunci perangkat
+          (incoming().diff(existing()).affectedKeys().hasOnly(['deviceId', 'lastSeenMs']) &&
+           incoming().deviceId == null &&
+           incoming().lastSeenMs == 0) ||
+          // Pengawas Action: paksa selesai tanpa menyentuh skor/kunci
+          (existing().get('selesai', false) != true &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['selesai', 'selesaiPada']) &&
+           incoming().selesai == true &&
+           incoming().selesaiPada is timestamp &&
+           incoming().selesaiPada <= request.time) ||
+          // Peserta: simpan jawaban & progres selama ujian aktif
           (existing().get('selesai', false) != true &&
            dalamWaktu() &&
            incoming().diff(existing()).affectedKeys()
@@ -283,8 +323,9 @@ service cloud.firestore {
                            incoming().detik <= 86400 &&
                            incoming().t is timestamp &&
                            incoming().t <= request.time;
-          allow get, delete: if isValidId(ujianId) && isValidId(uid) && isValidId(pid) && isGuru();
-          allow list: if isValidId(ujianId) && isValidId(uid) && isGuru();
+          allow get: if isValidId(ujianId) && isValidId(uid) && isValidId(pid);
+          allow list: if isValidId(ujianId) && isValidId(uid);
+          allow delete: if isValidId(ujianId) && isValidId(uid) && isValidId(pid) && isGuru();
         }
       }
 

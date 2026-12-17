@@ -83,7 +83,52 @@ class CbtRepository(
             throw error
         }
 
-    // ==================== STUDENT OPERATIONS (NO GMAIL REQUIRED) ====================
+    private fun isAdminSignedIn(): Boolean {
+        val email = resolvedAuth?.currentUser?.email.orEmpty()
+        return resolvedAuth?.currentUser != null && isAuthorizedCloudEmail(email)
+    }
+
+    // ==================== CLOUD HUB & STUDENT OPERATIONS (NO GMAIL REQUIRED FOR READS) ====================
+
+    fun observeCloudHubStatus(): Flow<CloudHubStatus> {
+        val firestore = db ?: return flowOf(CloudHubStatus())
+        return firestore.collection("cloudStatus")
+            .document("pusat")
+            .snapshots()
+            .map { snap ->
+                if (snap.exists()) {
+                    snap.toObject(CloudHubStatus::class.java) ?: CloudHubStatus()
+                } else {
+                    CloudHubStatus()
+                }
+            }
+            .unwrapFirestoreError(OperationType.GET, "cloudStatus/pusat")
+    }
+
+    suspend fun setCloudHubStatus(ready: Boolean): Result<Unit> {
+        val firestore = db ?: return Result.failure(cloudUnavailableException())
+        val path = "cloudStatus/pusat"
+        return try {
+            requireTeacherUid()
+            val email = if (ready) resolvedAuth?.currentUser?.email.orEmpty().trim().take(120) else ""
+            firestore.collection("cloudStatus")
+                .document("pusat")
+                .set(
+                    mapOf(
+                        "cloudReady" to ready,
+                        "adminEmail" to email,
+                        "updatedAtMs" to System.currentTimeMillis(),
+                    )
+                )
+                .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
 
     fun observeActiveExams(): Flow<List<UjianDoc>> {
         val firestore = db ?: return flowOf(emptyList())
@@ -549,11 +594,10 @@ class CbtRepository(
         }
     }
 
-    // ==================== TEACHER OPERATIONS (mtstsamaco@gmail.com ONLY) ====================
+    // ==================== STAFF MONITORING READS (CLOUD HUB) ====================
 
     fun observeAllExams(): Flow<List<UjianDoc>> {
         val firestore = db ?: return flowOf(emptyList())
-        requireTeacherUid()
         return firestore.collection("ujian")
             .snapshots()
             .map { snap -> snap.toObjects(UjianDoc::class.java) }
@@ -562,7 +606,6 @@ class CbtRepository(
 
     fun observeExamQuestions(ujianId: String): Flow<List<SoalDoc>> {
         val firestore = db ?: return flowOf(emptyList())
-        requireTeacherUid()
         return firestore.collection("ujian").document(ujianId).collection("soal")
             .snapshots()
             .map { snap -> snap.toObjects(SoalDoc::class.java).sortedBy { it.no } }
@@ -571,7 +614,6 @@ class CbtRepository(
 
     fun observeExamWacana(ujianId: String): Flow<Map<String, String>> {
         val firestore = db ?: return flowOf(emptyMap())
-        requireTeacherUid()
         return firestore.collection("ujian").document(ujianId).collection("wacana")
             .snapshots()
             .map { snap -> snap.toObjects(WacanaDoc::class.java).associate { it.docId to it.isi } }
@@ -580,7 +622,6 @@ class CbtRepository(
 
     fun observeExamGambar(ujianId: String): Flow<Map<String, String>> {
         val firestore = db ?: return flowOf(emptyMap())
-        requireTeacherUid()
         return firestore.collection("ujian").document(ujianId).collection("gambar")
             .snapshots()
             .map { snap ->
@@ -606,7 +647,6 @@ class CbtRepository(
 
     fun observeExamParticipants(ujianId: String): Flow<List<PesertaDoc>> {
         val firestore = db ?: return flowOf(emptyList())
-        requireTeacherUid()
         return firestore.collection("ujian").document(ujianId).collection("peserta")
             .snapshots()
             .map { snap ->
@@ -618,7 +658,6 @@ class CbtRepository(
 
     fun observeParticipantViolations(ujianId: String, uid: String): Flow<List<PelanggaranLog>> {
         val firestore = db ?: return flowOf(emptyList())
-        requireTeacherUid()
         val path = "ujian/$ujianId/peserta/$uid/pelanggaran"
         return firestore.collection("ujian").document(ujianId)
             .collection("peserta").document(uid)
@@ -756,17 +795,63 @@ class CbtRepository(
         val firestore = db ?: return Result.failure(cloudUnavailableException())
         val path = "ujian/${ujian.id}"
         return try {
-            requireTeacherUid()
-            if (ujian.kunciTerverifikasi) {
-                val uRef = firestore.collection("ujian").document(ujian.id)
-                val soal = uRef.collection("soal").get().await().toObjects(SoalDoc::class.java)
-                val kunci = firestore.collection("kunci").document(ujian.id).get().await()
-                    .toObject(KunciDoc::class.java)?.k.orEmpty()
-                val err = validateExamKeysReadyForVerification(ujian, soal, kunci)
-                if (err != null) return Result.failure(IllegalStateException(err))
+            if (isAdminSignedIn()) {
+                if (ujian.kunciTerverifikasi) {
+                    val uRef = firestore.collection("ujian").document(ujian.id)
+                    val soal = uRef.collection("soal").get().await().toObjects(SoalDoc::class.java)
+                    val kunci = firestore.collection("kunci").document(ujian.id).get().await()
+                        .toObject(KunciDoc::class.java)?.k.orEmpty()
+                    val err = validateExamKeysReadyForVerification(ujian, soal, kunci)
+                    if (err != null) return Result.failure(IllegalStateException(err))
+                }
+                val configMap = ujianToMap(ujian).filterKeys { key ->
+                    key != "staffMessageText" &&
+                        key != "staffMessageSender" &&
+                        key != "staffMessageAtMs" &&
+                        key != "staffMessageNonce"
+                }
+                firestore.collection("ujian").document(ujian.id)
+                    .set(configMap, SetOptions.merge())
+                    .await()
+            } else {
+                val pengawasUpdateMap = mapOf(
+                    "judul" to ujian.judul.trim().ifEmpty { "CBT TSAMACO" }.take(150),
+                    "durasi" to ujian.durasi.coerceIn(1L, 300L),
+                    "skema" to if (ujian.skema == "persen") "persen" else "poin",
+                    "poin" to mapOf(
+                        "benar" to ujian.poin.benar,
+                        "salah" to ujian.poin.salah,
+                        "kosong" to ujian.poin.kosong,
+                    ),
+                    "acakSoal" to ujian.acakSoal,
+                    "acakOpsi" to ujian.acakOpsi,
+                    "aktif" to ujian.aktif,
+                    "antiCurang" to ujian.antiCurang,
+                    "batas" to if (ujian.antiCurang) ujian.batas.coerceIn(1L, DEFAULT_MAX_VIOLATIONS.toLong()) else 0L,
+                    "tampilNilai" to ujian.tampilNilai,
+                    "pinDaruratHash" to ujian.pinDaruratHash.take(64),
+                    "petunjuk" to ujian.petunjuk.filter { it.isNotBlank() }.take(30).ifEmpty { DEFAULT_PETUNJUK },
+                )
+                firestore.collection("ujian").document(ujian.id)
+                    .update(pengawasUpdateMap)
+                    .await()
             }
-            firestore.collection("ujian").document(ujian.id)
-                .set(ujianToMap(ujian), SetOptions.merge())
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun setExamActive(ujianId: String, active: Boolean): Result<Unit> {
+        val firestore = db ?: return Result.failure(cloudUnavailableException())
+        if (ujianId.isBlank()) return Result.failure(IllegalArgumentException("ID ujian tidak valid."))
+        val path = "ujian/$ujianId"
+        return try {
+            firestore.collection("ujian").document(ujianId)
+                .update("aktif", active)
                 .await()
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -1186,7 +1271,6 @@ class CbtRepository(
         val firestore = db ?: return Result.failure(cloudUnavailableException())
         val path = "ujian/$ujianId/peserta/$uid"
         return try {
-            requireTeacherUid()
             val clamped = minutes.coerceIn(1, 180).toLong()
             firestore.collection("ujian").document(ujianId)
                 .collection("peserta").document(uid)
@@ -1205,7 +1289,6 @@ class CbtRepository(
         val firestore = db ?: return Result.failure(cloudUnavailableException())
         val path = "ujian/$ujianId/peserta/$uid"
         return try {
-            requireTeacherUid()
             firestore.collection("ujian").document(ujianId)
                 .collection("peserta").document(uid)
                 .update(mapOf("deviceId" to null, "lastSeenMs" to 0L))
@@ -1244,30 +1327,31 @@ class CbtRepository(
         val ujianId = ujian.id
         val path = "ujian/$ujianId/peserta/$uid"
         return try {
-            requireTeacherUid()
             val uRef = firestore.collection("ujian").document(ujianId)
             val pRef = uRef.collection("peserta").document(uid)
             val pSnap = pRef.get().await()
             val p = pSnap.toObject(PesertaDoc::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                 ?: return Result.failure(IllegalStateException("Peserta tidak ditemukan."))
-            val soalList = uRef.collection("soal").get().await().toObjects(SoalDoc::class.java).sortedBy { it.no }
-            val allIds = soalList.map { it.no }
-            val kunciMap = firestore.collection("kunci").document(ujianId).get().await()
-                .toObject(KunciDoc::class.java)?.k.orEmpty()
-            val participantIds = (p.urutan["ids"] as? List<*>)
-                ?.mapNotNull { (it as? Number)?.toLong() }
-                ?.takeIf { it.isNotEmpty() }
-                ?: allIds
             val updateMap = mutableMapOf<String, Any>("selesai" to true)
-            if (participantIds.isNotEmpty()) {
-                val summary = CbtScoringEngine.hitung(ujian, participantIds, kunciMap, p.jawaban)
-                updateMap["nilai"] = summary.nilai
-                updateMap["maks"] = summary.maks
-                updateMap["persen"] = summary.persen
-                updateMap["benar"] = summary.benar.toLong()
-                updateMap["sebagian"] = summary.sebagian.toLong()
-                updateMap["salah"] = summary.salah.toLong()
-                updateMap["kosong"] = summary.kosong.toLong()
+            if (isAdminSignedIn()) {
+                val soalList = uRef.collection("soal").get().await().toObjects(SoalDoc::class.java).sortedBy { it.no }
+                val allIds = soalList.map { it.no }
+                val kunciMap = firestore.collection("kunci").document(ujianId).get().await()
+                    .toObject(KunciDoc::class.java)?.k.orEmpty()
+                val participantIds = (p.urutan["ids"] as? List<*>)
+                    ?.mapNotNull { (it as? Number)?.toLong() }
+                    ?.takeIf { it.isNotEmpty() }
+                    ?: allIds
+                if (participantIds.isNotEmpty()) {
+                    val summary = CbtScoringEngine.hitung(ujian, participantIds, kunciMap, p.jawaban)
+                    updateMap["nilai"] = summary.nilai
+                    updateMap["maks"] = summary.maks
+                    updateMap["persen"] = summary.persen
+                    updateMap["benar"] = summary.benar.toLong()
+                    updateMap["sebagian"] = summary.sebagian.toLong()
+                    updateMap["salah"] = summary.salah.toLong()
+                    updateMap["kosong"] = summary.kosong.toLong()
+                }
             }
             if (p.selesaiPada == null) {
                 updateMap["selesaiPada"] = FieldValue.serverTimestamp()

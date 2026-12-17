@@ -130,35 +130,52 @@ test('Only verified mtstsamaco@gmail.com can manage ujian, soal, wacana, gambar,
     })
   );
 
-  // Guru can list all ujian without aktif filter
+  // Guru can list all ujian and write cloudStatus/pusat
   await assertSucceeds(guruCtx.firestore().collection('ujian').get());
+  await assertSucceeds(
+    guruCtx.firestore().doc('cloudStatus/pusat').set({
+      cloudReady: true,
+      adminEmail: GURU_EMAIL,
+      updatedAtMs: Date.now(),
+    })
+  );
 
-  // Unauthenticated student CAN list active exams matching CbtRepository.observeActiveExams()
+  // Code-only Pengawas/Pembimbing (unauthenticated) CAN read cloudStatus/pusat & ujian list
+  await assertSucceeds(studentCtx.firestore().doc('cloudStatus/pusat').get());
+  await assertSucceeds(studentCtx.firestore().collection('ujian').get());
   await assertSucceeds(studentCtx.firestore().collection('ujian').where('aktif', '==', true).get());
 
-  // Unfiltered list on ujian must FAIL for unauthenticated student and non-admin user
-  await assertFails(studentCtx.firestore().collection('ujian').get());
-  await assertFails(otherCtx.firestore().collection('ujian').get());
+  // Non-admin CANNOT write cloudStatus/pusat, create/delete ujian, or tamper Admin fields
+  await assertFails(
+    otherCtx.firestore().doc('cloudStatus/pusat').set({
+      cloudReady: false,
+      adminEmail: 'other@gmail.com',
+      updatedAtMs: Date.now(),
+    })
+  );
+  await assertFails(studentCtx.firestore().doc('ujian/tsamaco-ke-nu-an').update({ kunciTerverifikasi: true }));
+  await assertFails(studentCtx.firestore().doc('ujian/tsamaco-ke-nu-an').update({ staffMessageText: 'Spoof' }));
+  await assertFails(studentCtx.firestore().doc('ujian/tsamaco-ke-nu-an').delete());
 
-  // Student & other accounts must NEVER read kunci
+  // Pengawas (without Gmail) CAN toggle aktif and update bounded exam settings
+  await assertSucceeds(studentCtx.firestore().doc('ujian/tsamaco-ke-nu-an').update({ aktif: false }));
+  await assertSucceeds(studentCtx.firestore().doc('ujian/tsamaco-ke-nu-an').update({ aktif: true, durasi: 90 }));
+
+  // Student & other accounts must NEVER read kunci or closed exam questions
   await assertFails(studentCtx.firestore().doc('kunci/tsamaco-ke-nu-an').get());
   await assertFails(otherCtx.firestore().doc('kunci/tsamaco-ke-nu-an').get());
   await assertFails(unverifiedGuruCtx.firestore().doc('kunci/tsamaco-ke-nu-an').get());
+  await assertSucceeds(studentCtx.firestore().doc('ujian/tsamaco-ke-nu-an').update({ aktif: false }));
+  await assertFails(studentCtx.firestore().collection('ujian/tsamaco-ke-nu-an/soal').get());
+  await assertSucceeds(guruCtx.firestore().collection('ujian/tsamaco-ke-nu-an/soal').get());
 
-  // Unprivileged account cannot write ujian
-  await assertFails(
-    otherCtx.firestore().doc('ujian/tsamaco-ke-nu-an').update({ aktif: false })
-  );
-
-  // Removed email (kelasdokumen7@gmail.com) must no longer have admin write or key access
+  // Removed email (kelasdokumen7@gmail.com) must no longer have Admin key or deletion access
   const removedAdminCtx = testEnv.authenticatedContext('admin_removed', {
     email: 'kelasdokumen7@gmail.com',
     email_verified: true,
   });
-  await assertFails(
-    removedAdminCtx.firestore().doc('ujian/tsamaco-ke-nu-an').update({ aktif: false })
-  );
   await assertFails(removedAdminCtx.firestore().doc('kunci/tsamaco-ke-nu-an').get());
+  await assertFails(removedAdminCtx.firestore().doc('ujian/tsamaco-ke-nu-an').delete());
 });
 
 test('Passwordless student can list open exam questions, start session, and update answers without tampering score', async () => {
@@ -208,8 +225,8 @@ test('Passwordless student can list open exam questions, start session, and upda
   await assertSucceeds(studentDb.collection('ujian/tsamaco-ke-nu-an/wacana').get());
   await assertSucceeds(studentDb.doc(`ujian/tsamaco-ke-nu-an/peserta/${SAMPLE_UID}`).get());
 
-  // Student cannot list all peserta
-  await assertFails(studentDb.collection('ujian/tsamaco-ke-nu-an/peserta').get());
+  // Code-only Pengawas & Pembimbing can list peserta for realtime monitoring
+  await assertSucceeds(studentDb.collection('ujian/tsamaco-ke-nu-an/peserta').get());
 
   // Tampered future mulai timestamp must FAIL
   await assertFails(
@@ -286,13 +303,23 @@ test('Passwordless student can list open exam questions, start session, and upda
     })
   );
 
-  // Guru can grade and finalize participant, plus release device lock (deviceId: null)
+  // Code-only Pengawas can add extra time and release device lock, but cannot tamper scores or delete peserta
   await assertSucceeds(
-    guruDb.doc(`ujian/tsamaco-ke-nu-an/peserta/${SAMPLE_UID}`).update({
+    studentDb.doc(`ujian/tsamaco-ke-nu-an/peserta/${SAMPLE_UID}`).update({
+      tambahMenit: 10,
+    })
+  );
+  await assertSucceeds(
+    studentDb.doc(`ujian/tsamaco-ke-nu-an/peserta/${SAMPLE_UID}`).update({
       deviceId: null,
       lastSeenMs: 0,
     })
   );
+  await assertFails(
+    studentDb.doc(`ujian/tsamaco-ke-nu-an/peserta/${SAMPLE_UID}`).delete()
+  );
+
+  // Admin can grade and finalize participant, plus release device lock
   await assertSucceeds(
     guruDb.doc(`ujian/tsamaco-ke-nu-an/peserta/${SAMPLE_UID}`).update({
       selesai: true,
@@ -314,7 +341,7 @@ test('Passwordless student can list open exam questions, start session, and upda
     })
   );
 
-  // Violation create succeeds for student, list only succeeds for guru
+  // Violation create & list succeed for monitoring; delete only for Admin
   await assertSucceeds(
     studentDb.collection(`ujian/tsamaco-ke-nu-an/peserta/${SAMPLE_UID}/pelanggaran`).add({
       jenis: 'Meninggalkan aplikasi ujian',
@@ -322,7 +349,7 @@ test('Passwordless student can list open exam questions, start session, and upda
       t: past,
     })
   );
-  await assertFails(studentDb.collection(`ujian/tsamaco-ke-nu-an/peserta/${SAMPLE_UID}/pelanggaran`).get());
+  await assertSucceeds(studentDb.collection(`ujian/tsamaco-ke-nu-an/peserta/${SAMPLE_UID}/pelanggaran`).get());
   await assertSucceeds(guruDb.collection(`ujian/tsamaco-ke-nu-an/peserta/${SAMPLE_UID}/pelanggaran`).get());
 });
 

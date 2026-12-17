@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Key
@@ -70,6 +71,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
+import com.example.data.CloudHubStatus
 import com.example.data.DAFTAR_MAPEL
 import com.example.data.MAPEL_FORM_OPTION
 import com.example.data.isAuthorizedCloudEmail
@@ -91,11 +93,13 @@ import com.example.ui.theme.HeaderGradientStartLight
 import com.example.ui.theme.MadrasahBrassDark
 import com.example.ui.theme.MadrasahBrassLight
 import com.example.ui.viewmodel.CbtUiState
+import kotlinx.coroutines.launch
 
 @Composable
 fun TeacherAuthScreen(
     uiState: CbtUiState,
     signedInEmail: String?,
+    cloudHubStatus: CloudHubStatus = CloudHubStatus(),
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
     onSelectSupervisedMapel: (mapelId: String) -> Unit,
@@ -106,6 +110,7 @@ fun TeacherAuthScreen(
     onPreValidateAdminCredentials: (user: String, code: String) -> String?,
     onSubmitAdminCredentials: (user: String, code: String, onError: (String) -> Unit) -> Unit,
     onAuthorizedTeacherSignedIn: () -> Unit,
+    onBeforeCloudSignOut: suspend () -> Unit = {},
     onBackToStudentLobby: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -278,6 +283,49 @@ fun TeacherAuthScreen(
                     modifier = Modifier.weight(1f),
                     onClick = { selectedLevel = 2 },
                 )
+            }
+
+            if (selectedLevel == 0 || selectedLevel == 1) {
+                val isStaffCloudReady = !uiState.offlineModePreferred && cloudHubStatus.cloudReady
+                Surface(
+                    color = if (isStaffCloudReady) {
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                    } else {
+                        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        if (isStaffCloudReady) {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                        } else {
+                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)
+                        },
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (isStaffCloudReady) Icons.Default.CheckCircle else Icons.Default.Warning,
+                            contentDescription = null,
+                            tint = if (isStaffCloudReady) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = when {
+                                uiState.offlineModePreferred -> "Mode Offline dipilih di Lobby — data berjalan lokal di perangkat ini."
+                                cloudHubStatus.cloudReady -> "Cloud Pusat Aktif (Admin sudah terhubung) — cukup masukkan kode untuk sinkron realtime."
+                                else -> "Menunggu Admin menghubungkan Cloud Pusat — saat ini hanya data lokal yang tersedia."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isStaffCloudReady) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
+                }
             }
 
             when (selectedLevel) {
@@ -916,8 +964,11 @@ fun TeacherAuthScreen(
                                     OutlinedButton(
                                         onClick = {
                                             isGoogleLoading = true
-                                            performSignOut(credentialManager, scope) {
-                                                isGoogleLoading = false
+                                            scope.launch {
+                                                onBeforeCloudSignOut()
+                                                performSignOut(credentialManager, scope) {
+                                                    isGoogleLoading = false
+                                                }
                                             }
                                         },
                                         enabled = !isGoogleLoading,

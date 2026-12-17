@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +32,7 @@ class DeviceSessionStore(context: Context) {
     private val keyExitPasswordHash = stringPreferencesKey("app_exit_password_hash")
     private val keyResetOnExitEnabled = booleanPreferencesKey("reset_on_exit_enabled")
     private val keyOfflineModePreferred = booleanPreferencesKey("offline_mode_preferred")
+    private val keySeenStaffMessageKeys = stringSetPreferencesKey("seen_staff_message_keys")
 
     data class SecurityPrefs(
         val appEntryPasswordHash: String = "",
@@ -154,6 +156,25 @@ class DeviceSessionStore(context: Context) {
         runCatching {
             appContext.cbtDataStore.edit {
                 it[keyOfflineModePreferred] = offline
+            }
+        }
+    }
+
+    suspend fun getSeenStaffMessageKeys(): Set<String> {
+        val prefs = safePrefsFlow.first()
+        return prefs[keySeenStaffMessageKeys].orEmpty()
+    }
+
+    suspend fun markStaffMessageSeen(key: String) {
+        val clean = key.trim()
+        if (clean.isEmpty()) return
+        runCatching {
+            appContext.cbtDataStore.edit { prefs ->
+                val current = prefs[keySeenStaffMessageKeys].orEmpty().toMutableList()
+                current.remove(clean)
+                current.add(clean)
+                val trimmed = if (current.size > 60) current.takeLast(60) else current
+                prefs[keySeenStaffMessageKeys] = trimmed.toSet()
             }
         }
     }

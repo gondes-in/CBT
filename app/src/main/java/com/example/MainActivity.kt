@@ -167,6 +167,8 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
     val participantViolationLogsMap by viewModel.participantViolationLogsMap.collectAsStateWithLifecycle()
     val selectedViolations by viewModel.selectedParticipantViolations.collectAsStateWithLifecycle()
     val effectiveTeacherRole by viewModel.effectiveTeacherRole.collectAsStateWithLifecycle()
+    val cloudHubStatus by viewModel.cloudHubStatus.collectAsStateWithLifecycle()
+    val isEffectiveStaffCloud by viewModel.isEffectiveStaffCloud.collectAsStateWithLifecycle()
 
     val signedInEmail = currentUser?.email
     val isCloudAdmin = currentUser != null && isAuthorizedCloudEmail(signedInEmail)
@@ -212,6 +214,16 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
     LaunchedEffect(uiState.studentAdminMessageNonce) {
         val msg = uiState.activeStudentAdminMessage
         if (uiState.studentAdminMessageNonce > 0 && msg != null) {
+            showStudentAdminMessageNotification(context, msg)
+        }
+    }
+
+    LaunchedEffect(uiState.pengawasAdminMessageNonce) {
+        val msg = uiState.activePengawasAdminMessage
+        if (effectiveTeacherRole == com.example.data.TeacherRole.PENGAWAS &&
+            uiState.pengawasAdminMessageNonce > 0 &&
+            msg != null
+        ) {
             showStudentAdminMessageNotification(context, msg)
         }
     }
@@ -409,6 +421,7 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                 TeacherAuthScreen(
                     uiState = uiState,
                     signedInEmail = signedInEmail,
+                    cloudHubStatus = cloudHubStatus,
                     isDarkTheme = isDark,
                     onToggleTheme = { viewModel.toggleDayNight(isDark) },
                     onSelectSupervisedMapel = viewModel::updateSupervisedMapel,
@@ -419,6 +432,7 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                     onPreValidateAdminCredentials = viewModel::preValidateAdminCredentials,
                     onSubmitAdminCredentials = viewModel::verifyAdminCredentials,
                     onAuthorizedTeacherSignedIn = viewModel::onTeacherGoogleAuthSuccess,
+                    onBeforeCloudSignOut = viewModel::markCloudHubDisconnectedBeforeSignOut,
                     onBackToStudentLobby = viewModel::returnToLobby,
                 )
             }
@@ -428,6 +442,7 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                     TeacherAuthScreen(
                         uiState = uiState,
                         signedInEmail = signedInEmail,
+                        cloudHubStatus = cloudHubStatus,
                         isDarkTheme = isDark,
                         onToggleTheme = { viewModel.toggleDayNight(isDark) },
                         onSelectSupervisedMapel = viewModel::updateSupervisedMapel,
@@ -438,6 +453,7 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                         onPreValidateAdminCredentials = viewModel::preValidateAdminCredentials,
                         onSubmitAdminCredentials = viewModel::verifyAdminCredentials,
                         onAuthorizedTeacherSignedIn = viewModel::onTeacherGoogleAuthSuccess,
+                        onBeforeCloudSignOut = viewModel::markCloudHubDisconnectedBeforeSignOut,
                         onBackToStudentLobby = viewModel::returnToLobby,
                     )
                 } else {
@@ -445,8 +461,9 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                         TeacherConsoleScreen(
                             uiState = uiState,
                             teacherRole = effectiveTeacherRole,
-                            isCloudConnected = isCloudAdmin,
+                            isCloudConnected = isEffectiveStaffCloud,
                             signedInEmail = signedInEmail,
+                            cloudHubStatus = cloudHubStatus,
                             allExams = allExams,
                             selectedExam = selectedTeacherExam,
                             questions = questions,
@@ -488,6 +505,7 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                             onSyncLocalToCloud = viewModel::syncLocalExamsToCloud,
                             onVerifyKeys = viewModel::verifyExamKeys,
                             onSaveUjianConfig = viewModel::saveUjianConfig,
+                            onToggleExamActive = viewModel::setExamActive,
                             onRekapNow = viewModel::rekapUjianNow,
                             onAddExtraTime = viewModel::addExtraTime,
                             onReleaseDeviceLock = viewModel::releaseDeviceLock,
@@ -538,6 +556,30 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                     WhatsAppAdminMessageBanner(
                         message = activeAdminMsg,
                         onDismiss = viewModel::dismissStudentAdminMessage,
+                    )
+                }
+            }
+
+            // WhatsApp-style incoming Admin message banner for Pengawas (identical overlay level to Peserta)
+            val activePengawasMsg = uiState.activePengawasAdminMessage
+            val showPengawasMsgBanner = activePengawasMsg != null &&
+                uiState.portalMode == PortalMode.TEACHER_CONSOLE &&
+                effectiveTeacherRole == com.example.data.TeacherRole.PENGAWAS
+            AnimatedVisibility(
+                visible = showPengawasMsgBanner,
+                enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .zIndex(21f)
+                    .safeDrawingPadding()
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .fillMaxWidth(),
+            ) {
+                if (activePengawasMsg != null) {
+                    WhatsAppAdminMessageBanner(
+                        message = activePengawasMsg,
+                        onDismiss = viewModel::dismissPengawasAdminMessage,
                     )
                 }
             }

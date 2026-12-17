@@ -11,6 +11,7 @@ import com.example.R
 import com.example.data.CbtAnalyticsEngine
 import com.example.data.CbtRepository
 import com.example.data.CbtScoringEngine
+import com.example.data.CloudHubStatus
 import com.example.data.DAFTAR_MAPEL
 import com.example.data.DeviceLockedException
 import com.example.data.DeviceSessionStore
@@ -168,6 +169,13 @@ class CbtViewModel(
         }
         .distinctUntilChanged()
 
+    val cloudHubStatus: StateFlow<CloudHubStatus> = repository.observeCloudHubStatus()
+        .catch { err ->
+            Log.w(TAG, "Error observing central cloud hub status", err)
+            emit(CloudHubStatus())
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, CloudHubStatus())
+
     private val teacherUnlockStateFlow = combine(
         isCloudTeacherFlow,
         _uiState.map { it.isTeacherCodeUnlocked to it.supervisedMapelId }.distinctUntilChanged(),
@@ -188,8 +196,22 @@ class CbtViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, TeacherRole.NONE)
 
-    private val teacherStreamConfigFlow = combine(
+    val isEffectiveStaffCloud: StateFlow<Boolean> = combine(
         isCloudTeacherFlow,
+        cloudHubStatus,
+        effectiveTeacherRole,
+        _uiState.map { it.offlineModePreferred }.distinctUntilChanged(),
+    ) { isAdminCloud, hubStatus, role, offlineOnly ->
+        when (role) {
+            TeacherRole.ADMIN -> isAdminCloud
+            TeacherRole.PENGAWAS, TeacherRole.PEMBIMBING ->
+                !offlineOnly && repository.isCloudAvailable && (isAdminCloud || hubStatus.cloudReady)
+            TeacherRole.NONE -> false
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    private val teacherStreamConfigFlow = combine(
+        isEffectiveStaffCloud,
         effectiveTeacherRole,
         _uiState.map { it.supervisedMapelId }.distinctUntilChanged(),
     ) { isCloud, role, supMapelId ->
@@ -323,55 +345,95 @@ class CbtViewModel(
 
     private val teacherDataSourceFlow = combine(
         isCloudTeacherFlow,
+        isEffectiveStaffCloud,
         effectiveTeacherRole,
-        selectedTeacherExam.map { it?.id.orEmpty() }.distinctUntilChanged(),
-    ) { isCloud, role, examId -> Triple(isCloud, role, examId) }
+        selectedTeacherExam.map { (it?.id.orEmpty()) to (it?.aktif ?: false) }.distinctUntilChanged(),
+    ) { isAdminCloud, isStaffCloud, role, (examId, examAktif) ->
+        listOf(isAdminCloud, isStaffCloud, role, examId, examAktif)
+    }
 
     val teacherQuestions: StateFlow<List<SoalDoc>> = teacherDataSourceFlow
-        .flatMapLatest { (isCloud, role, examId) ->
+        .flatMapLatest { values ->
+            val isAdminCloud = values[0] as Boolean
+            val isStaffCloud = values[1] as Boolean
+            val role = values[2] as TeacherRole
+            val examId = values[3] as String
+            val examAktif = values[4] as Boolean
             when {
                 role == TeacherRole.NONE || examId.isBlank() -> flowOf(emptyList())
-                isCloud -> repository.observeExamQuestions(examId).catch { emit(emptyList()) }
+                role == TeacherRole.ADMIN && isAdminCloud ->
+                    repository.observeExamQuestions(examId).catch { emit(emptyList()) }
+                isStaffCloud ->
+                    if (examAktif) repository.observeExamQuestions(examId).catch { emit(emptyList()) } else flowOf(emptyList())
                 else -> localStore.observeQuestions(examId)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
 
-    val teacherKeys: StateFlow<Map<String, List<String>>> = teacherDataSourceFlow
-        .flatMapLatest { (isCloud, role, examId) ->
+    val teacherKeys: StateFlow<Map<String, List<String>>> = combine(
+        isCloudTeacherFlow,
+        isEffectiveStaffCloud,
+        effectiveTeacherRole,
+        selectedTeacherExam.map { it?.id.orEmpty() }.distinctUntilChanged(),
+    ) { isAdminCloud, isStaffCloud, role, examId -> listOf(isAdminCloud, isStaffCloud, role, examId) }
+        .flatMapLatest { values ->
+            val isAdminCloud = values[0] as Boolean
+            val isStaffCloud = values[1] as Boolean
+            val role = values[2] as TeacherRole
+            val examId = values[3] as String
             when {
-                role == TeacherRole.NONE || examId.isBlank() -> flowOf(emptyMap())
-                isCloud -> repository.observeExamKeys(examId).catch { emit(emptyMap()) }
-                else -> localStore.observeKeys(examId)
+                role != TeacherRole.ADMIN || examId.isBlank() -> flowOf(emptyMap())
+                isAdminCloud -> repository.observeExamKeys(examId).catch { emit(emptyMap()) }
+                !isStaffCloud -> localStore.observeKeys(examId)
+                else -> flowOf(emptyMap())
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyMap())
 
     val teacherWacana: StateFlow<Map<String, String>> = teacherDataSourceFlow
-        .flatMapLatest { (isCloud, role, examId) ->
+        .flatMapLatest { values ->
+            val isAdminCloud = values[0] as Boolean
+            val isStaffCloud = values[1] as Boolean
+            val role = values[2] as TeacherRole
+            val examId = values[3] as String
+            val examAktif = values[4] as Boolean
             when {
                 role == TeacherRole.NONE || examId.isBlank() -> flowOf(emptyMap())
-                isCloud -> repository.observeExamWacana(examId).catch { emit(emptyMap()) }
+                role == TeacherRole.ADMIN && isAdminCloud ->
+                    repository.observeExamWacana(examId).catch { emit(emptyMap()) }
+                isStaffCloud ->
+                    if (examAktif) repository.observeExamWacana(examId).catch { emit(emptyMap()) } else flowOf(emptyMap())
                 else -> localStore.observeWacana(examId)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyMap())
 
     val teacherGambarMap: StateFlow<Map<String, String>> = teacherDataSourceFlow
-        .flatMapLatest { (isCloud, role, examId) ->
+        .flatMapLatest { values ->
+            val isAdminCloud = values[0] as Boolean
+            val isStaffCloud = values[1] as Boolean
+            val role = values[2] as TeacherRole
+            val examId = values[3] as String
+            val examAktif = values[4] as Boolean
             when {
                 role == TeacherRole.NONE || examId.isBlank() -> flowOf(emptyMap())
-                isCloud -> repository.observeExamGambar(examId).catch { emit(emptyMap()) }
+                role == TeacherRole.ADMIN && isAdminCloud ->
+                    repository.observeExamGambar(examId).catch { emit(emptyMap()) }
+                isStaffCloud ->
+                    if (examAktif) repository.observeExamGambar(examId).catch { emit(emptyMap()) } else flowOf(emptyMap())
                 else -> localStore.observeGambar(examId)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyMap())
 
     private val teacherParticipants: StateFlow<List<PesertaDoc>> = teacherDataSourceFlow
-        .flatMapLatest { (isCloud, role, examId) ->
+        .flatMapLatest { values ->
+            val isStaffCloud = values[1] as Boolean
+            val role = values[2] as TeacherRole
+            val examId = values[3] as String
             when {
                 role == TeacherRole.NONE || examId.isBlank() -> flowOf(emptyList())
-                isCloud -> repository.observeExamParticipants(examId).catch { emit(emptyList()) }
+                isStaffCloud -> repository.observeExamParticipants(examId).catch { emit(emptyList()) }
                 else -> localStore.observeParticipants(examId)
             }
         }
@@ -460,7 +522,7 @@ class CbtViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
 
     val selectedParticipantViolations: StateFlow<List<PelanggaranLog>> = combine(
-        isCloudTeacherFlow,
+        isEffectiveStaffCloud,
         effectiveTeacherRole,
         selectedTeacherExam.map { it?.id.orEmpty() }.distinctUntilChanged(),
         _uiState.map { it.selectedParticipantUidForLogs }.distinctUntilChanged(),
@@ -493,8 +555,17 @@ class CbtViewModel(
     private var lastAutoRekapMs: Long = 0L
     private var lastViolationRecordedElapsedMs: Long = 0L
     private var violationRecordInFlight: Boolean = false
+    private var activePengawasMessageKey: String? = null
+    private val inMemorySeenStaffMsgKeys = mutableSetOf<String>()
 
     init {
+        viewModelScope.launch {
+            isCloudTeacherFlow.collect { isAdminSignedIn ->
+                if (isAdminSignedIn) {
+                    runCatching { repository.setCloudHubStatus(true) }
+                }
+            }
+        }
         viewModelScope.launch {
             val devId = sessionStore.getOrCreateDeviceId()
             val saved = sessionStore.getLastIdentity()
@@ -534,7 +605,7 @@ class CbtViewModel(
                 monitorRows,
                 selectedTeacherExam,
                 effectiveTeacherRole,
-                isCloudTeacherFlow,
+                isEffectiveStaffCloud,
             ) { rows, exam, role, isCloud -> listOf(rows, exam, role, isCloud) }
                 .collect { tuple ->
                     @Suppress("UNCHECKED_CAST")
@@ -629,42 +700,45 @@ class CbtViewModel(
                 }
         }
         viewModelScope.launch {
-            var seededForPengawas = false
-            val seenStaffNonces = mutableMapOf<String, Long>()
+            var loadedPrefs = false
             combine(
                 allExams,
-                selectedTeacherExam,
                 effectiveTeacherRole,
-            ) { exams, selExam, role -> Triple(exams, selExam, role) }
-                .collect { (exams, selExam, role) ->
+            ) { exams, role -> exams to role }
+                .collect { (exams, role) ->
                     if (role != TeacherRole.PENGAWAS) {
-                        seededForPengawas = false
-                        seenStaffNonces.clear()
                         return@collect
                     }
-                    val targetExam = selExam ?: exams.firstOrNull() ?: return@collect
-                    if (!seededForPengawas) {
-                        seededForPengawas = true
-                        exams.forEach { seenStaffNonces[it.id] = it.staffMessageNonce }
-                        seenStaffNonces[targetExam.id] = targetExam.staffMessageNonce
-                        return@collect
+                    if (!loadedPrefs) {
+                        loadedPrefs = true
+                        inMemorySeenStaffMsgKeys.addAll(sessionStore.getSeenStaffMessageKeys())
                     }
-                    val prev = seenStaffNonces[targetExam.id] ?: 0L
-                    seenStaffNonces[targetExam.id] = targetExam.staffMessageNonce
-                    if (targetExam.staffMessageNonce > prev && targetExam.staffMessageText.isNotBlank()) {
-                        val msgAt = if (targetExam.staffMessageAtMs > 0L) targetExam.staffMessageAtMs else System.currentTimeMillis()
-                        val incoming = StudentAdminMessage(
-                            id = msgAt,
-                            sender = targetExam.staffMessageSender.ifBlank { "Admin CBT" },
-                            text = targetExam.staffMessageText,
-                            timestampMs = msgAt,
-                        )
-                        _uiState.update {
-                            it.copy(
-                                activePengawasAdminMessage = incoming,
-                                pengawasAdminMessageNonce = it.pengawasAdminMessageNonce + 1,
-                            )
+                    val unreadExam = exams
+                        .filter { it.staffMessageNonce > 0L && it.staffMessageText.isNotBlank() }
+                        .filter { exam ->
+                            val key = "${exam.id}:${exam.staffMessageNonce}:${exam.staffMessageAtMs}"
+                            key !in inMemorySeenStaffMsgKeys
                         }
+                        .maxByOrNull { it.staffMessageAtMs }
+                        ?: return@collect
+
+                    val msgKey = "${unreadExam.id}:${unreadExam.staffMessageNonce}:${unreadExam.staffMessageAtMs}"
+                    if (activePengawasMessageKey == msgKey) {
+                        return@collect
+                    }
+                    val msgAt = if (unreadExam.staffMessageAtMs > 0L) unreadExam.staffMessageAtMs else System.currentTimeMillis()
+                    val incoming = StudentAdminMessage(
+                        id = msgAt,
+                        sender = unreadExam.staffMessageSender.ifBlank { "Admin CBT" },
+                        text = unreadExam.staffMessageText,
+                        timestampMs = msgAt,
+                    )
+                    activePengawasMessageKey = msgKey
+                    _uiState.update {
+                        it.copy(
+                            activePengawasAdminMessage = incoming,
+                            pengawasAdminMessageNonce = it.pengawasAdminMessageNonce + 1,
+                        )
                     }
                 }
         }
@@ -718,7 +792,9 @@ class CbtViewModel(
                             lastSeenMs = now,
                         )
                         runCatching { localStore.upsertPengawasStatus(targetExam.id, status) }
-                        runCatching { repository.upsertPengawasStatus(targetExam.id, status) }
+                        if (!_uiState.value.offlineModePreferred && repository.isCloudAvailable) {
+                            runCatching { repository.upsertPengawasStatus(targetExam.id, status) }
+                        }
                         delay(15_000L)
                     }
                 }
@@ -729,6 +805,12 @@ class CbtViewModel(
     private fun isCloudTeacherActive(): Boolean {
         val user = repository.currentAuthUser
         return user != null && isAuthorizedCloudEmail(user.email)
+    }
+
+    private fun shouldUseCloudForStaffAction(): Boolean {
+        if (isAdminRoleActive()) return isCloudTeacherActive()
+        val offlineOnly = _uiState.value.offlineModePreferred
+        return !offlineOnly && repository.isCloudAvailable && (isCloudTeacherActive() || cloudHubStatus.value.cloudReady)
     }
 
     private fun isAdminRoleActive(): Boolean {
@@ -1814,7 +1896,9 @@ class CbtViewModel(
             localStore.ensureMapelBucket(mapelOpt.id)
             sessionStore.saveSupervisedMapelId(mapelOpt.id)
         }
-        val cloudConnected = isCloudTeacherActive()
+        val cloudConnected = repository.isCloudAvailable && !_uiState.value.offlineModePreferred &&
+            (isCloudTeacherActive() || cloudHubStatus.value.cloudReady)
+        val offlinePreferred = _uiState.value.offlineModePreferred
         _uiState.update {
             it.copy(
                 isTeacherCodeUnlocked = true,
@@ -1822,10 +1906,10 @@ class CbtViewModel(
                 supervisedMapelId = mapelOpt.id,
                 selectedTeacherUjianId = mapelOpt.ujianId,
                 portalMode = PortalMode.TEACHER_CONSOLE,
-                snackbarMessage = if (cloudConnected) {
-                    "Masuk Pengawas Realtime (${mapelOpt.nama}) via Cloud."
-                } else {
-                    "Masuk Pengawas Lokal (${mapelOpt.nama}) — akun Google Cloud belum tertaut."
+                snackbarMessage = when {
+                    cloudConnected -> "Masuk Pengawas (${mapelOpt.nama}) • Cloud Pusat Aktif (Realtime)."
+                    offlinePreferred -> "Masuk Pengawas (${mapelOpt.nama}) • Mode Offline dipilih di Lobby."
+                    else -> "Masuk Pengawas (${mapelOpt.nama}) • Menunggu Admin menghubungkan Cloud Pusat."
                 },
             )
         }
@@ -1871,7 +1955,9 @@ class CbtViewModel(
             sessionStore.saveSupervisedMapelId(resolvedMapelId)
             sessionStore.savePembimbingMadrasah(cleanMadrasah)
         }
-        val cloudConnected = isCloudTeacherActive()
+        val cloudConnected = repository.isCloudAvailable && !_uiState.value.offlineModePreferred &&
+            (isCloudTeacherActive() || cloudHubStatus.value.cloudReady)
+        val offlinePreferred = _uiState.value.offlineModePreferred
         val scopeLabel = if (cleanMadrasah.isNotBlank()) cleanMadrasah else "Semua Madrasah"
         _uiState.update {
             it.copy(
@@ -1881,10 +1967,10 @@ class CbtViewModel(
                 pembimbingMadrasahFilter = cleanMadrasah,
                 selectedTeacherUjianId = resolvedUjianId,
                 portalMode = PortalMode.TEACHER_CONSOLE,
-                snackbarMessage = if (cloudConnected) {
-                    "Masuk Pembimbing Realtime ($scopeLabel) via Cloud."
-                } else {
-                    "Masuk Pembimbing Lokal ($scopeLabel) — akun Google Cloud belum tertaut."
+                snackbarMessage = when {
+                    cloudConnected -> "Masuk Pembimbing ($scopeLabel) • Cloud Pusat Aktif (Realtime)."
+                    offlinePreferred -> "Masuk Pembimbing ($scopeLabel) • Mode Offline dipilih di Lobby."
+                    else -> "Masuk Pembimbing ($scopeLabel) • Menunggu Admin menghubungkan Cloud Pusat."
                 },
             )
         }
@@ -1933,14 +2019,23 @@ class CbtViewModel(
 
     fun onTeacherGoogleAuthSuccess() {
         if (isCloudTeacherActive()) {
+            viewModelScope.launch {
+                runCatching { repository.setCloudHubStatus(true) }
+            }
             _uiState.update {
                 it.copy(
                     isTeacherCodeUnlocked = true,
                     teacherRole = TeacherRole.ADMIN,
                     portalMode = PortalMode.TEACHER_CONSOLE,
-                    snackbarMessage = "Terhubung sebagai Admin Utama.",
+                    snackbarMessage = "Terhubung sebagai Admin Utama & Cloud Pusat diaktifkan.",
                 )
             }
+        }
+    }
+
+    suspend fun markCloudHubDisconnectedBeforeSignOut() {
+        if (isCloudTeacherActive()) {
+            runCatching { repository.setCloudHubStatus(false) }
         }
     }
 
@@ -1976,7 +2071,9 @@ class CbtViewModel(
             )
             viewModelScope.launch {
                 runCatching { localStore.upsertPengawasStatus(prevUjianId, exitStatus) }
-                runCatching { repository.upsertPengawasStatus(prevUjianId, exitStatus) }
+                if (!_uiState.value.offlineModePreferred && repository.isCloudAvailable) {
+                    runCatching { repository.upsertPengawasStatus(prevUjianId, exitStatus) }
+                }
             }
         }
         _uiState.update {
@@ -2371,7 +2468,7 @@ class CbtViewModel(
             return
         }
         val isAdmin = isAdminRoleActive()
-        val useCloud = isCloudTeacherActive()
+        val useCloud = shouldUseCloudForStaffAction()
         val current = selectedTeacherExam.value
         val questions = teacherQuestions.value
         val keysMap = teacherKeys.value
@@ -2379,10 +2476,6 @@ class CbtViewModel(
         if (!isAdmin) {
             if (current != null && ujian.kunciTerverifikasi != current.kunciTerverifikasi) {
                 showMessage("Hanya Admin yang dapat mengubah verifikasi kunci.")
-                return
-            }
-            if (ujian.aktif && current != null && !current.kunciTerverifikasi && current.jumlahSoal > 0L) {
-                showMessage("Pengawas belum dapat membuka ujian karena kunci jawaban belum diverifikasi Admin.")
                 return
             }
             if (ujian.aktif && current != null && current.jumlahSoal == 0L && ujian.formUrl.isBlank()) {
@@ -2421,10 +2514,48 @@ class CbtViewModel(
         }
     }
 
+    fun setExamActive(ujianId: String, active: Boolean) {
+        if (effectiveTeacherRole.value == TeacherRole.PEMBIMBING) {
+            showMessage("Mode Pembimbing bersifat lihat-saja dan tidak dapat mengubah status ujian.")
+            return
+        }
+        val target = allExams.value.firstOrNull { it.id == ujianId } ?: selectedTeacherExam.value
+        if (target == null) {
+            showMessage("Pilih mapel terlebih dahulu.")
+            return
+        }
+        if (active && target.jumlahSoal == 0L && target.formUrl.isBlank()) {
+            showMessage("Tidak dapat mengaktifkan ujian yang masih memiliki 0 soal.")
+            return
+        }
+        val useCloud = shouldUseCloudForStaffAction()
+        viewModelScope.launch {
+            val res = if (useCloud) {
+                repository.setExamActive(target.id, active)
+            } else {
+                localStore.setExamActive(target.id, active)
+            }
+            res.onSuccess {
+                val label = target.mapel.ifBlank { target.judul }
+                val statusText = if (active) "diaktifkan (dibuka untuk siswa)" else "dinonaktifkan (ditutup dari siswa)"
+                showMessage("Ujian $label berhasil $statusText.")
+            }.onFailure { err ->
+                showMessage(err.message ?: friendlyFirestoreMessage(err))
+            }
+        }
+    }
+
     fun rekapUjianNow(autoTriggered: Boolean = false) {
         if (effectiveTeacherRole.value == TeacherRole.PEMBIMBING) {
             if (!autoTriggered) {
                 showMessage("Mode Pembimbing bersifat lihat-saja.")
+            }
+            return
+        }
+        val useCloud = shouldUseCloudForStaffAction()
+        if (useCloud && !isAdminRoleActive()) {
+            if (!autoTriggered) {
+                showMessage("Rekap & hitung nilai Cloud hanya tersedia untuk Admin Utama agar kunci jawaban tetap aman.")
             }
             return
         }
@@ -2462,7 +2593,7 @@ class CbtViewModel(
         }
         val ujianId = selectedTeacherExam.value?.id ?: return
         viewModelScope.launch {
-            val res = if (isCloudTeacherActive()) {
+            val res = if (shouldUseCloudForStaffAction()) {
                 repository.addExtraTime(ujianId, uid, minutes)
             } else {
                 localStore.addExtraTime(ujianId, uid, minutes)
@@ -2479,7 +2610,7 @@ class CbtViewModel(
         }
         val ujianId = selectedTeacherExam.value?.id ?: return
         viewModelScope.launch {
-            val res = if (isCloudTeacherActive()) {
+            val res = if (shouldUseCloudForStaffAction()) {
                 repository.releaseDeviceLock(ujianId, uid)
             } else {
                 localStore.releaseDeviceLock(ujianId, uid)
@@ -2567,6 +2698,14 @@ class CbtViewModel(
     }
 
     fun dismissPengawasAdminMessage() {
+        val key = activePengawasMessageKey
+        activePengawasMessageKey = null
+        if (!key.isNullOrBlank()) {
+            inMemorySeenStaffMsgKeys.add(key)
+            viewModelScope.launch {
+                sessionStore.markStaffMessageSeen(key)
+            }
+        }
         _uiState.update { it.copy(activePengawasAdminMessage = null) }
     }
 
@@ -2643,13 +2782,19 @@ class CbtViewModel(
         }
         val ujian = selectedTeacherExam.value ?: return
         viewModelScope.launch {
-            val res = if (isCloudTeacherActive()) {
+            val res = if (shouldUseCloudForStaffAction()) {
                 repository.forceSubmitParticipant(ujian, uid)
             } else {
                 localStore.forceSubmitParticipant(ujian.id, uid)
             }
-            res.onSuccess { showMessage("Ujian peserta diselesaikan & dinilai.") }
-                .onFailure { showMessage(friendlyFirestoreMessage(it)) }
+            res.onSuccess {
+                val msg = if (shouldUseCloudForStaffAction() && !isCloudTeacherActive()) {
+                    "Ujian peserta diselesaikan. Nilai otomatis dihitung saat Admin merekap."
+                } else {
+                    "Ujian peserta diselesaikan & dinilai."
+                }
+                showMessage(msg)
+            }.onFailure { showMessage(friendlyFirestoreMessage(it)) }
         }
     }
 

@@ -67,6 +67,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.CloudHubStatus
 import com.example.data.DAFTAR_MAPEL
 import com.example.data.FOLDER_SUGGESTIONS
 import com.example.data.ImportedExamBundle
@@ -75,6 +76,7 @@ import com.example.data.MapelOption
 import com.example.data.MonitorRow
 import com.example.data.PelanggaranLog
 import com.example.data.SoalDoc
+import com.example.data.TeacherRole
 import com.example.data.TemplateFormat
 import com.example.data.UjianDoc
 import com.example.data.resolveExamFolderName
@@ -1648,8 +1650,31 @@ fun CreateCustomExamDialog(
 @Composable
 fun StorageInfoDialog(
     isCloudConnected: Boolean,
+    teacherRole: TeacherRole = TeacherRole.ADMIN,
+    cloudHubStatus: CloudHubStatus = CloudHubStatus(),
+    offlineModePreferred: Boolean = false,
     onDismiss: () -> Unit,
 ) {
+    val isAdmin = teacherRole == TeacherRole.ADMIN
+    val statusTitle = when {
+        isCloudConnected && isAdmin -> "Status Saat Ini: Admin Cloud Pusat Aktif"
+        isCloudConnected -> "Status Saat Ini: Cloud Pusat Aktif (Realtime)"
+        !isAdmin && offlineModePreferred -> "Status Saat Ini: Mode Offline Dipilih di Lobby"
+        !isAdmin -> "Status Saat Ini: Menunggu Admin Menghubungkan Cloud Pusat"
+        else -> "Status Saat Ini: Mode Lokal (Offline)"
+    }
+    val statusBody = when {
+        isCloudConnected && isAdmin ->
+            "Akun Google Admin aktif. Pengawas dan Pembimbing otomatis tersinkronisasi realtime ke Cloud Firestore hanya dengan memasukkan kode, bahkan saat aplikasi Admin ditutup."
+        isCloudConnected ->
+            "Admin (${cloudHubStatus.adminEmail.ifBlank { "pusat" }}) telah mengaktifkan Cloud Pusat. Anda tersinkronisasi realtime ke database pusat tanpa perlu login Google."
+        !isAdmin && offlineModePreferred ->
+            "Anda memilih mode Offline di Lobby sehingga perangkat tidak terhubung ke Cloud. Pindahkan sakelar ke Online di Lobby untuk sinkronisasi realtime."
+        !isAdmin ->
+            "Admin belum menghubungkan akun Google Cloud Pusat (atau Admin menekan Keluar / Ganti Akun Google). Saat ini data hanya berjalan lokal sampai Admin menghubungkan Cloud Pusat."
+        else ->
+            "Belum terhubung ke akun Google Cloud. Data ujian & pemantauan berjalan lokal di perangkat. Hubungkan akun Google Admin untuk mengaktifkan sinkronisasi realtime bagi semua perangkat."
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
@@ -1669,12 +1694,8 @@ fun StorageInfoDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 StorageInfoCard(
-                    title = if (isCloudConnected) "Status Saat Ini: Realtime Cloud Aktif" else "Status Saat Ini: Mode Lokal (Offline)",
-                    body = if (isCloudConnected) {
-                        "Akun Google Admin aktif. Admin, Pengawas, maupun Pembimbing memantau peserta secara realtime dari Firebase Cloud Firestore dengan hak akses berbeda tiap peran."
-                    } else {
-                        "Belum terhubung ke akun Google Cloud. Data ujian & pemantauan berjalan lokal di perangkat. Hubungkan akun Google Admin jika ingin pemantauan realtime antar-HP."
-                    },
+                    title = statusTitle,
+                    body = statusBody,
                 )
                 StorageInfoCard(
                     title = "1. Letak Data Hasil Impor Soal & Jawaban",

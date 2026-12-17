@@ -127,6 +127,14 @@ data class StudentAdminMessage(
 
 @Keep
 @IgnoreExtraProperties
+data class CloudHubStatus(
+    val cloudReady: Boolean = false,
+    val adminEmail: String = "",
+    val updatedAtMs: Long = 0L,
+)
+
+@Keep
+@IgnoreExtraProperties
 data class PengawasStatusDoc(
     @DocumentId val sessionId: String = "",
     val deviceId: String = "",

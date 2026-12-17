@@ -515,6 +515,16 @@ class LocalCbtStore(context: Context) {
         Result.success(Unit)
     }
 
+    suspend fun setExamActive(ujianId: String, active: Boolean): Result<Unit> = withStoreLock {
+        if (!bucketsFlow.value.containsKey(ujianId)) {
+            return@withStoreLock Result.failure(IllegalStateException("Ujian tidak ditemukan."))
+        }
+        updateBucket(ujianId) { b ->
+            b.copy(ujian = b.ujian.copy(aktif = active))
+        }
+        Result.success(Unit)
+    }
+
     suspend fun sendMessageToPengawas(
         ujianIds: List<String>,
         text: String,

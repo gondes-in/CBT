@@ -114,9 +114,24 @@
         "t": { "type": "string", "format": "date-time" }
       },
       "required": ["jenis", "detik", "t"]
+    },
+    "CloudStatus": {
+      "title": "CloudStatus",
+      "description": "Status pusat kesiapan Cloud Admin (cloudStatus/pusat) untuk dibaca Pengawas, Pembimbing, dan Peserta.",
+      "type": "object",
+      "properties": {
+        "cloudReady": { "type": "boolean" },
+        "adminEmail": { "type": "string" },
+        "updatedAtMs": { "type": "integer" }
+      },
+      "required": ["cloudReady", "adminEmail", "updatedAtMs"]
     }
   },
   "firestore": {
+    "/cloudStatus/{docId}": {
+      "schema": { "$ref": "#/entities/CloudStatus" },
+      "description": "Status kesiapan Cloud Admin pusat (dokumen tunggal 'pusat'); hanya Admin mtstsamaco@gmail.com yang dapat menulis."
+    },
     "/kunci/{ujianId}": {
       "schema": { "$ref": "#/entities/Kunci" },
       "description": "Kunci jawaban ujian; tertutup untuk siswa, hanya guru terverifikasi mtstsamaco@gmail.com."
