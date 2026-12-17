@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,13 +21,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
@@ -35,8 +40,11 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MarkChatUnread
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PowerSettingsNew
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Storage
@@ -50,6 +58,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -69,7 +79,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.data.CloudHubStatus
 import com.example.data.DAFTAR_MAPEL
 import com.example.data.FOLDER_SUGGESTIONS
@@ -634,6 +648,7 @@ fun QuestionEditorDialog(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ParticipantActionDialog(
     row: MonitorRow,
@@ -657,7 +672,9 @@ fun ParticipantActionDialog(
     onDismiss: () -> Unit,
 ) {
     val timeFmt = remember { SimpleDateFormat("HH:mm:ss", Locale.forLanguageTag("id-ID")) }
+    val shortTimeFmt = remember { SimpleDateFormat("HH:mm", Locale.forLanguageTag("id-ID")) }
     var activeTab by remember { mutableStateOf(0) }
+    var answerFilter by remember { mutableStateOf("Semua") }
     var confirmReset by remember { mutableStateOf(false) }
     var confirmDeleteParticipant by remember { mutableStateOf(false) }
     var confirmForceFinish by remember { mutableStateOf(false) }
@@ -674,200 +691,478 @@ fun ParticipantActionDialog(
     val displayIds = remember(row.orderedIds, questions) {
         if (row.orderedIds.isNotEmpty()) row.orderedIds else questions.sortedBy { it.no }.map { it.no }
     }
+    val initials = remember(row.nama) {
+        row.nama.trim()
+            .split(Regex("\\s+"))
+            .filter { it.isNotBlank() }
+            .take(2)
+            .joinToString("") { it.first().uppercaseChar().toString() }
+            .ifBlank { "P" }
+    }
+    val maxLimit = com.example.data.resolveMaxViolations(exam?.antiCurang ?: true, exam?.batas ?: 3L)
+    val hasViolation = row.pelanggaran > 0 || row.darurat > 0
+    val completionPct = if (row.total > 0) ((row.terjawab * 100) / row.total).coerceIn(0, 100) else 0
+    val mapelLabel = row.mapelLogin.ifBlank { row.mapel.ifBlank { exam?.mapel.orEmpty() } }.ifBlank { "-" }
 
-    AlertDialog(
+    Dialog(
         onDismissRequest = onDismiss,
-        title = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(row.nama, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                val madrasahText = if (row.asalMadrasah.isNotBlank()) " • ${row.asalMadrasah}" else ""
-                Text(
-                    text = "${row.mapelLogin}$madrasahText • ${row.status} • ${if (row.isOnline) "Online" else "Offline"}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 480.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 4.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 20.dp)
+                .widthIn(max = 600.dp)
+                .heightIn(max = 760.dp),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Header Kartu Detail Peserta
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(46.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (row.status == "Selesai") {
+                                            MaterialTheme.colorScheme.primary
+                                        } else if (row.isOnline) {
+                                            MaterialTheme.colorScheme.secondary
+                                        } else {
+                                            MaterialTheme.colorScheme.outline
+                                        }
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = initials,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = row.nama,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = "${row.asalMadrasah.ifBlank { "Madrasah belum diisi" }} • $mapelLabel",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            IconButton(
+                                onClick = onDismiss,
+                                modifier = Modifier.testTag("participant_detail_close_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Tutup kartu detail peserta",
+                                )
+                            }
+                        }
+
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            StatusPillBadge(
+                                text = if (row.isOnline) "Online" else "Offline",
+                                containerColor = if (row.isOnline) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = if (row.isOnline) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                showDot = true,
+                                dotColor = if (row.isOnline) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outline,
+                            )
+                            StatusPillBadge(
+                                text = row.status,
+                                containerColor = if (row.status == "Selesai") MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.tertiaryContainer,
+                                contentColor = if (row.status == "Selesai") MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onTertiaryContainer,
+                            )
+                            StatusPillBadge(
+                                text = if (row.deviceId.isNullOrBlank()) "Perangkat Bebas" else "Perangkat Terkunci",
+                                containerColor = if (row.deviceId.isNullOrBlank()) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = if (row.deviceId.isNullOrBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSecondaryContainer,
+                            )
+                            if (row.adminLocked) {
+                                StatusPillBadge(
+                                    text = "Layar Dikunci Admin",
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                )
+                            }
+                            if (hasViolation) {
+                                val vText = if (maxLimit > 0) "Pelanggaran ${row.pelanggaran}/$maxLimit" else "Pelanggaran ${row.pelanggaran}"
+                                StatusPillBadge(
+                                    text = vText,
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                HorizontalDivider()
+
+                // Navigation Tabs
                 val tabs = if (canViewAnswerDetail) {
                     listOf(
-                        0 to "Ringkasan",
+                        0 to "Kartu Detail",
                         1 to "Jawaban (${row.terjawab}/${row.total})",
                         2 to "Log (${logs.size})",
                     )
                 } else {
                     listOf(
-                        0 to "Ringkasan",
+                        0 to "Kartu Detail",
                         2 to "Log (${logs.size})",
                     )
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     tabs.forEach { (tabId, label) ->
                         val selected = activeTab == tabId
                         Surface(
-                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(6.dp),
+                            onClick = { activeTab = tabId },
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                            shape = RoundedCornerShape(8.dp),
                             border = BorderStroke(
                                 1.dp,
-                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                             ),
                             modifier = Modifier
                                 .weight(1f)
-                                .clickable { activeTab = tabId },
+                                .heightIn(min = 48.dp),
                         ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
-                            )
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
                         }
                     }
                 }
 
-                when (activeTab) {
-                    0 -> {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                                shape = RoundedCornerShape(6.dp),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                                modifier = Modifier.fillMaxWidth(),
+                // Body
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .padding(horizontal = 16.dp),
+                ) {
+                    when (activeTab) {
+                        0 -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(bottom = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                                // 1. Kartu Identitas & Perangkat
+                                DetailSectionCard(
+                                    title = "Identitas & Perangkat",
+                                    icon = Icons.Default.Person,
                                 ) {
                                     DetailKeyValueRow("ID Peserta", row.uid)
                                     DetailKeyValueRow("Asal Madrasah", row.asalMadrasah.ifBlank { "-" })
-                                    DetailKeyValueRow("Jam Mulai", row.mulaiMs?.let { timeFmt.format(java.util.Date(it)) } ?: "-")
-                                    DetailKeyValueRow("Jam Selesai", row.selesaiPadaMs?.let { timeFmt.format(java.util.Date(it)) } ?: "-")
-                                    DetailKeyValueRow(
-                                        "Aktivitas Terakhir",
-                                        if (row.lastSeenMs > 0L) timeFmt.format(java.util.Date(row.lastSeenMs)) else "-"
-                                    )
-                                    DetailKeyValueRow(
-                                        "Sisa Waktu",
-                                        row.sisaDetik?.let { sec ->
-                                            "%02d:%02d (+%d menit)".format(sec / 60L, sec % 60L, row.tambahMenit)
-                                        } ?: "Selesai (+${row.tambahMenit} menit)"
-                                    )
+                                    DetailKeyValueRow("Mapel Ujian", mapelLabel)
                                     DetailKeyValueRow(
                                         "Kunci Perangkat",
-                                        if (row.deviceId.isNullOrBlank()) "Terlepas / Bebas" else "Terkunci (${row.deviceId.take(10)})"
+                                        if (row.deviceId.isNullOrBlank()) "Terlepas / Bebas" else "Terkunci (${row.deviceId.take(12)})",
                                     )
                                     DetailKeyValueRow(
                                         "Kunci Layar Admin",
-                                        if (row.adminLocked) "TERKUNCI (Blur & Gembok Aktif)" else "Normal (Terbuka)"
+                                        if (row.adminLocked) "TERKUNCI (Blur & Gembok Aktif)" else "Normal (Terbuka)",
                                     )
-                                    val maxLimit = com.example.data.resolveMaxViolations(exam?.antiCurang ?: true, exam?.batas ?: 3L)
-                                    val limitLabel = if (maxLimit > 0) "${row.pelanggaran}/$maxLimit pelanggaran" else "${row.pelanggaran} pelanggaran"
-                                    DetailKeyValueRow("Pelanggaran / Darurat", "$limitLabel • ${row.darurat}/2 darurat")
-                                    val latestViolation = logs.maxByOrNull { it.t?.toDate()?.time ?: 0L }
-                                    if (latestViolation != null) {
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
-                                            shape = RoundedCornerShape(6.dp),
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
-                                            modifier = Modifier.fillMaxWidth(),
+                                }
+
+                                // 2. Kartu Waktu & Durasi
+                                DetailSectionCard(
+                                    title = "Waktu & Durasi",
+                                    icon = Icons.Default.Schedule,
+                                ) {
+                                    val endRefMs = row.selesaiPadaMs ?: row.lastSeenMs.takeIf { it > 0L }
+                                    val elapsedLabel = formatElapsedDuration(row.mulaiMs, endRefMs)
+                                    val remainingLabel = row.sisaDetik?.let { sec ->
+                                        "%02d:%02d".format(sec / 60L, sec % 60L)
+                                    } ?: "Selesai"
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        DetailStatTile(
+                                            label = "Sisa Waktu",
+                                            value = remainingLabel,
+                                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        DetailStatTile(
+                                            label = "Durasi Jalan",
+                                            value = elapsedLabel,
+                                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                            contentColor = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        DetailStatTile(
+                                            label = "Tambahan",
+                                            value = "+${row.tambahMenit}m",
+                                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+                                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    DetailKeyValueRow("Jam Mulai", row.mulaiMs?.let { timeFmt.format(java.util.Date(it)) } ?: "-")
+                                    DetailKeyValueRow(
+                                        if (row.selesaiPadaMs != null) "Jam Selesai" else "Aktif Terakhir",
+                                        if (row.selesaiPadaMs != null) {
+                                            timeFmt.format(java.util.Date(row.selesaiPadaMs))
+                                        } else if (row.lastSeenMs > 0L) {
+                                            timeFmt.format(java.util.Date(row.lastSeenMs))
+                                        } else {
+                                            "-"
+                                        },
+                                    )
+                                }
+
+                                // 3. Kartu Progres & Peta Soal
+                                DetailSectionCard(
+                                    title = "Progres Pengerjaan ($completionPct%)",
+                                    icon = Icons.Default.Assessment,
+                                ) {
+                                    val ratio = if (row.total > 0) (row.terjawab.toFloat() / row.total.toFloat()).coerceIn(0f, 1f) else 0f
+                                    LinearProgressIndicator(
+                                        progress = { ratio },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(8.dp)
+                                            .clip(RoundedCornerShape(4.dp)),
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        DetailStatTile(
+                                            label = "Terjawab",
+                                            value = "${row.terjawab}/${row.total}",
+                                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                                            contentColor = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        DetailStatTile(
+                                            label = "Ragu-ragu",
+                                            value = "${row.raguCount}",
+                                            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
+                                            contentColor = MaterialTheme.colorScheme.tertiary,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        DetailStatTile(
+                                            label = "Kosong",
+                                            value = "${row.belumTerjawab}",
+                                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+
+                                    if (displayIds.isNotEmpty()) {
+                                        Text(
+                                            text = if (canViewAnswerDetail) {
+                                                "Peta Nomor Soal (Hijau: Benar • Kuning: Sebagian/Ragu • Merah: Salah • Abu: Kosong)"
+                                            } else {
+                                                "Peta Nomor Soal (Biru: Terjawab • Kuning: Ragu • Abu: Kosong)"
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                            verticalArrangement = Arrangement.spacedBy(5.dp),
                                         ) {
-                                            Column(
-                                                modifier = Modifier.padding(8.dp),
-                                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                                            displayIds.forEachIndexed { idx, qNo ->
+                                                val keyStr = qNo.toString()
+                                                val studentAns = row.jawaban[keyStr].orEmpty()
+                                                val isRagu = row.ragu[keyStr] == true
+                                                val chipColors = if (canViewAnswerDetail) {
+                                                    val correctKeys = keysMap[keyStr].orEmpty().sorted()
+                                                    val studentSet = studentAns.split(",").filter { it.isNotBlank() }.sorted()
+                                                    when {
+                                                        studentAns.isBlank() && isRagu -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+                                                        studentAns.isBlank() -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+                                                        correctKeys.isEmpty() -> if (isRagu) {
+                                                            MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+                                                        } else {
+                                                            MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+                                                        }
+                                                        studentSet.joinToString(",") == correctKeys.joinToString(",") ->
+                                                            MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+                                                        studentSet.any { it in correctKeys } ->
+                                                            MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+                                                        else -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+                                                    }
+                                                } else {
+                                                    when {
+                                                        isRagu -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+                                                        studentAns.isNotBlank() -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+                                                        else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+                                                    }
+                                                }
+                                                Surface(
+                                                    color = chipColors.first,
+                                                    shape = RoundedCornerShape(5.dp),
+                                                    border = BorderStroke(
+                                                        1.dp,
+                                                        chipColors.second.copy(alpha = 0.25f),
+                                                    ),
+                                                ) {
+                                                    Text(
+                                                        text = "${idx + 1}",
+                                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = chipColors.second,
+                                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        if (canViewAnswerDetail) {
+                                            OutlinedButton(
+                                                onClick = { activeTab = 1 },
+                                                shape = RoundedCornerShape(8.dp),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 48.dp),
                                             ) {
-                                                Text(
-                                                    text = "Pelanggaran Terakhir",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                                )
-                                                val vTime = latestViolation.t?.toDate()?.let { timeFmt.format(it) } ?: "-"
-                                                Text(
-                                                    text = "${latestViolation.jenis} (${latestViolation.detik} dtk) • $vTime",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                                )
+                                                Text("Buka Rincian Jawaban Per-Soal")
                                             }
                                         }
                                     }
                                 }
-                            }
 
-                            Surface(
-                                color = MaterialTheme.colorScheme.surface,
-                                shape = RoundedCornerShape(6.dp),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    Text("Progres Pengerjaan", style = MaterialTheme.typography.labelLarge)
-                                    val ratio = if (row.total > 0) (row.terjawab.toFloat() / row.total.toFloat()).coerceIn(0f, 1f) else 0f
-                                    androidx.compose.material3.LinearProgressIndicator(
-                                        progress = { ratio },
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                    ) {
-                                        Text("Terjawab: ${row.terjawab}", style = MaterialTheme.typography.bodySmall)
-                                        Text("Ragu: ${row.raguCount}", style = MaterialTheme.typography.bodySmall)
-                                        Text("Kosong: ${row.belumTerjawab}", style = MaterialTheme.typography.bodySmall)
-                                    }
-                                }
-                            }
-
-                            if (row.nilai != null) {
-                                Surface(
-                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                                    shape = RoundedCornerShape(6.dp),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(10.dp),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                // 4. Kartu Nilai & Sertifikat
+                                if (row.nilai != null) {
+                                    DetailSectionCard(
+                                        title = "Nilai & Evaluasi",
+                                        icon = Icons.Default.CheckCircle,
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
                                     ) {
                                         val scoreLabel = if (exam?.skema == "poin") {
-                                            "${row.nilai.toInt()} / ${row.maks?.toInt() ?: 0} poin (${row.persen ?: 0.0}%)"
+                                            "${row.nilai.toInt()} / ${row.maks?.toInt() ?: 0} poin"
                                         } else {
                                             "${row.nilai} / 100"
                                         }
-                                        Text(
-                                            text = "Hasil Nilai: $scoreLabel",
-                                            style = MaterialTheme.typography.titleSmall.copy(fontFamily = IbmPlexMonoFamily),
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary,
-                                        )
-                                        Text(
-                                            text = "Benar: ${row.benar ?: 0} • Sebagian: ${row.sebagian ?: 0} • Salah: ${row.salah ?: 0} • Kosong: ${row.kosong ?: 0}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Column {
+                                                Text(
+                                                    text = "Skor Akhir",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                                Text(
+                                                    text = scoreLabel,
+                                                    style = MaterialTheme.typography.headlineSmall.copy(fontFamily = IbmPlexMonoFamily),
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                )
+                                            }
+                                            if (row.persen != null) {
+                                                Surface(
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    shape = RoundedCornerShape(8.dp),
+                                                ) {
+                                                    Text(
+                                                        text = "${row.persen}%",
+                                                        style = MaterialTheme.typography.titleMedium.copy(fontFamily = IbmPlexMonoFamily),
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = MaterialTheme.colorScheme.onPrimary,
+                                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            DetailStatTile(
+                                                label = "Benar",
+                                                value = "${row.benar ?: 0}",
+                                                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+                                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            DetailStatTile(
+                                                label = "Sebagian",
+                                                value = "${row.sebagian ?: 0}",
+                                                containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
+                                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            DetailStatTile(
+                                                label = "Salah",
+                                                value = "${row.salah ?: 0}",
+                                                containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f),
+                                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            DetailStatTile(
+                                                label = "Kosong",
+                                                value = "${row.kosong ?: 0}",
+                                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
                                         if (row.status == "Selesai") {
                                             OutlinedButton(
                                                 onClick = onPrintCertificate,
-                                                shape = RoundedCornerShape(6.dp),
+                                                shape = RoundedCornerShape(8.dp),
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .padding(top = 6.dp)
+                                                    .heightIn(min = 48.dp)
                                                     .testTag("participant_print_certificate_button"),
                                             ) {
                                                 Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -877,430 +1172,607 @@ fun ParticipantActionDialog(
                                         }
                                     }
                                 }
-                            }
 
-                            if (canManageParticipant) {
-                                Text("Aksi Pengawas", style = MaterialTheme.typography.labelLarge)
-                                if (showDeviceReleasedBanner) {
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                                        shape = RoundedCornerShape(6.dp),
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                                // 5. Kartu Integritas & Pelanggaran Terakhir
+                                DetailSectionCard(
+                                    title = "Integritas & Keamanan",
+                                    icon = Icons.Default.Security,
+                                    containerColor = if (hasViolation) {
+                                        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.28f)
+                                    } else {
+                                        MaterialTheme.colorScheme.surface
+                                    },
+                                    borderColor = if (hasViolation) {
+                                        MaterialTheme.colorScheme.error.copy(alpha = 0.55f)
+                                    } else {
+                                        MaterialTheme.colorScheme.outlineVariant
+                                    },
+                                ) {
+                                    val limitLabel = if (maxLimit > 0) "${row.pelanggaran}/$maxLimit" else "${row.pelanggaran}"
+                                    Row(
                                         modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
+                                        DetailStatTile(
+                                            label = "Pelanggaran",
+                                            value = limitLabel,
+                                            containerColor = if (row.pelanggaran > 0) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                            contentColor = if (row.pelanggaran > 0) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        DetailStatTile(
+                                            label = "Mode Darurat",
+                                            value = "${row.darurat}/2",
+                                            containerColor = if (row.darurat > 0) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                            contentColor = if (row.darurat > 0) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    val latestViolation = logs.maxByOrNull { it.t?.toDate()?.time ?: 0L }
+                                    if (latestViolation != null) {
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f),
+                                            shape = RoundedCornerShape(8.dp),
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(10.dp),
+                                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                                            ) {
+                                                val vTime = latestViolation.t?.toDate()?.let { timeFmt.format(it) } ?: "-"
+                                                Text(
+                                                    text = "Pelanggaran Terakhir • $vTime",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                                )
+                                                Text(
+                                                    text = "${latestViolation.jenis} (${latestViolation.detik} dtk)",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                                )
+                                            }
+                                        }
+                                        OutlinedButton(
+                                            onClick = { activeTab = 2 },
+                                            shape = RoundedCornerShape(8.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 48.dp),
+                                        ) {
+                                            Text("Lihat Semua Log Pelanggaran (${logs.size})")
+                                        }
+                                    } else {
+                                        Text(
+                                            text = "Belum ada catatan pelanggaran untuk peserta ini.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+
+                                // 6. Kartu Aksi Pengawas / Admin
+                                if (canManageParticipant) {
+                                    DetailSectionCard(
+                                        title = if (canRemoteControl) "Aksi Pengawas & Kontrol Admin" else "Aksi Pengawas",
+                                        icon = Icons.Default.LockOpen,
+                                    ) {
+                                        if (showDeviceReleasedBanner) {
+                                            Surface(
+                                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                                shape = RoundedCornerShape(8.dp),
+                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                                                modifier = Modifier.fillMaxWidth(),
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                ) {
+                                                    Icon(
+                                                        Icons.Default.CheckCircle,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(16.dp),
+                                                    )
+                                                    Text(
+                                                        text = "Kunci perangkat dilepas. Peserta dapat langsung masuk dari perangkat baru.",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    )
+                                                }
+                                            }
+                                        }
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
-                                            Icon(
-                                                Icons.Default.CheckCircle,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(16.dp),
-                                            )
-                                            Text(
-                                                text = "Kunci perangkat dilepas. Peserta dapat langsung masuk dari perangkat baru.",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            )
-                                        }
-                                    }
-                                }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    OutlinedButton(
-                                        onClick = { onAddExtraTime(5) },
-                                        shape = RoundedCornerShape(6.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp),
-                                    ) {
-                                        Text("+5 Menit", maxLines = 1)
-                                    }
-                                    OutlinedButton(
-                                        onClick = { onAddExtraTime(10) },
-                                        shape = RoundedCornerShape(6.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp),
-                                    ) {
-                                        Text("+10 Menit", maxLines = 1)
-                                    }
-                                }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    OutlinedButton(
-                                        onClick = {
-                                            showDeviceReleasedBanner = true
-                                            onReleaseDeviceLock()
-                                        },
-                                        enabled = hasDeviceLock,
-                                        shape = RoundedCornerShape(6.dp),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp)
-                                            .testTag("participant_release_device_lock_button"),
-                                    ) {
-                                        Icon(
-                                            imageVector = if (hasDeviceLock) Icons.Default.LockOpen else Icons.Default.CheckCircle,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                        Spacer(Modifier.size(5.dp))
-                                        Text(
-                                            text = if (hasDeviceLock) "Lepas Perangkat" else "Perangkat Bebas",
-                                            maxLines = 1,
-                                            style = MaterialTheme.typography.labelMedium,
-                                        )
-                                    }
-                                    if (row.status != "Selesai") {
-                                        if (!confirmForceFinish) {
                                             OutlinedButton(
-                                                onClick = { confirmForceFinish = true },
-                                                shape = RoundedCornerShape(6.dp),
-                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                                onClick = { onAddExtraTime(5) },
+                                                shape = RoundedCornerShape(8.dp),
                                                 modifier = Modifier
                                                     .weight(1f)
                                                     .heightIn(min = 48.dp),
                                             ) {
-                                                Text(
-                                                    text = "Paksa Selesai",
-                                                    maxLines = 1,
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                )
+                                                Text("+5 Menit", maxLines = 1)
                                             }
-                                        } else {
-                                            Button(
+                                            OutlinedButton(
+                                                onClick = { onAddExtraTime(10) },
+                                                shape = RoundedCornerShape(8.dp),
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .heightIn(min = 48.dp),
+                                            ) {
+                                                Text("+10 Menit", maxLines = 1)
+                                            }
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            OutlinedButton(
                                                 onClick = {
-                                                    confirmForceFinish = false
-                                                    onForceSubmit()
+                                                    showDeviceReleasedBanner = true
+                                                    onReleaseDeviceLock()
                                                 },
-                                                shape = RoundedCornerShape(6.dp),
+                                                enabled = hasDeviceLock,
+                                                shape = RoundedCornerShape(8.dp),
                                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .heightIn(min = 48.dp),
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("participant_release_device_lock_button"),
                                             ) {
+                                                Icon(
+                                                    imageVector = if (hasDeviceLock) Icons.Default.LockOpen else Icons.Default.CheckCircle,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp),
+                                                )
+                                                Spacer(Modifier.size(5.dp))
                                                 Text(
-                                                    text = "Ya, Selesaikan",
+                                                    text = if (hasDeviceLock) "Lepas Perangkat" else "Perangkat Bebas",
                                                     maxLines = 1,
                                                     style = MaterialTheme.typography.labelMedium,
                                                 )
                                             }
+                                            if (row.status != "Selesai") {
+                                                if (!confirmForceFinish) {
+                                                    OutlinedButton(
+                                                        onClick = { confirmForceFinish = true },
+                                                        shape = RoundedCornerShape(8.dp),
+                                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .heightIn(min = 48.dp),
+                                                    ) {
+                                                        Text(
+                                                            text = "Paksa Selesai",
+                                                            maxLines = 1,
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                        )
+                                                    }
+                                                } else {
+                                                    Button(
+                                                        onClick = {
+                                                            confirmForceFinish = false
+                                                            onForceSubmit()
+                                                        },
+                                                        shape = RoundedCornerShape(8.dp),
+                                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .heightIn(min = 48.dp),
+                                                    ) {
+                                                        Text(
+                                                            text = "Ya, Selesaikan",
+                                                            maxLines = 1,
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        if (row.adminLocked && !canRemoteControl) {
+                                            Text(
+                                                text = "Catatan: Layar peserta sedang dikunci Admin (Blur & Gembok); pembukaan kunci layar dilakukan oleh Admin.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.error,
+                                            )
+                                        }
+                                        if (canRemoteControl) {
+                                            HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
+                                            Text("Kontrol & Pesan Admin", style = MaterialTheme.typography.labelLarge)
+                                            Button(
+                                                onClick = onSendMessage,
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = androidx.compose.ui.graphics.Color(0xFF00897B),
+                                                    contentColor = androidx.compose.ui.graphics.Color.White,
+                                                ),
+                                                shape = RoundedCornerShape(8.dp),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("participant_send_message_button"),
+                                            ) {
+                                                Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                Spacer(Modifier.size(6.dp))
+                                                Text("Kirim Pesan ke Peserta")
+                                            }
+                                            if (row.adminLocked) {
+                                                Button(
+                                                    onClick = { onToggleAdminLock(false) },
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = MaterialTheme.colorScheme.secondary,
+                                                        contentColor = MaterialTheme.colorScheme.onSecondary,
+                                                    ),
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .heightIn(min = 48.dp)
+                                                        .testTag("participant_unlock_screen_button"),
+                                                ) {
+                                                    Icon(Icons.Default.LockOpen, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    Spacer(Modifier.size(6.dp))
+                                                    Text("Buka Kunci Layar Peserta")
+                                                }
+                                            } else {
+                                                OutlinedButton(
+                                                    onClick = { onToggleAdminLock(true) },
+                                                    colors = ButtonDefaults.outlinedButtonColors(
+                                                        contentColor = MaterialTheme.colorScheme.error,
+                                                    ),
+                                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .heightIn(min = 48.dp)
+                                                        .testTag("participant_lock_screen_button"),
+                                                ) {
+                                                    Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    Spacer(Modifier.size(6.dp))
+                                                    Text("Kunci Layar (Blur & Gembok)")
+                                                }
+                                            }
+                                            if (!confirmForceExit) {
+                                                OutlinedButton(
+                                                    onClick = { confirmForceExit = true },
+                                                    colors = ButtonDefaults.outlinedButtonColors(
+                                                        contentColor = MaterialTheme.colorScheme.error,
+                                                    ),
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .heightIn(min = 48.dp)
+                                                        .testTag("participant_force_exit_button"),
+                                                ) {
+                                                    Icon(Icons.Default.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    Spacer(Modifier.size(6.dp))
+                                                    Text("Keluarkan Aplikasi Peserta")
+                                                }
+                                            } else {
+                                                Button(
+                                                    onClick = {
+                                                        confirmForceExit = false
+                                                        onForceExitApp()
+                                                    },
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = MaterialTheme.colorScheme.error,
+                                                        contentColor = MaterialTheme.colorScheme.onError,
+                                                    ),
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .heightIn(min = 48.dp)
+                                                        .testTag("participant_confirm_force_exit_button"),
+                                                ) {
+                                                    Icon(Icons.Default.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    Spacer(Modifier.size(6.dp))
+                                                    Text("Ya, Tutup Paksa Aplikasi")
+                                                }
+                                            }
+                                        }
+                                        if (canResetParticipant) {
+                                            HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
+                                            if (!confirmReset) {
+                                                OutlinedButton(
+                                                    onClick = { confirmReset = true },
+                                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .heightIn(min = 48.dp),
+                                                ) {
+                                                    Text("Ulang Peserta dari Awal")
+                                                }
+                                            } else {
+                                                Button(
+                                                    onClick = {
+                                                        onResetParticipant()
+                                                        onDismiss()
+                                                    },
+                                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .heightIn(min = 48.dp),
+                                                ) {
+                                                    Text("Konfirmasi: Hapus Progres & Ulang Awal")
+                                                }
+                                            }
+                                            if (!confirmDeleteParticipant) {
+                                                OutlinedButton(
+                                                    onClick = { confirmDeleteParticipant = true },
+                                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .heightIn(min = 48.dp)
+                                                        .testTag("participant_delete_button"),
+                                                ) {
+                                                    Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    Spacer(Modifier.size(6.dp))
+                                                    Text("Hapus Peserta Permanen")
+                                                }
+                                            } else {
+                                                Button(
+                                                    onClick = {
+                                                        confirmDeleteParticipant = false
+                                                        onDeleteParticipant()
+                                                        onDismiss()
+                                                    },
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = MaterialTheme.colorScheme.error,
+                                                        contentColor = MaterialTheme.colorScheme.onError,
+                                                    ),
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .heightIn(min = 48.dp)
+                                                        .testTag("participant_confirm_delete_button"),
+                                                ) {
+                                                    Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    Spacer(Modifier.size(6.dp))
+                                                    Text("Ya, Hapus Data Peserta Ini")
+                                                }
+                                            }
                                         }
                                     }
-                                }
-                                if (row.adminLocked && !canRemoteControl) {
-                                    Text(
-                                        text = "Catatan: Layar peserta sedang dikunci Admin (Blur & Gembok); pembukaan kunci layar dilakukan oleh Admin.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.error,
-                                    )
-                                }
-                                if (canRemoteControl) {
-                                    Text("Kontrol & Pesan Admin", style = MaterialTheme.typography.labelLarge)
-                                    Button(
-                                        onClick = onSendMessage,
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = androidx.compose.ui.graphics.Color(0xFF00897B),
-                                            contentColor = androidx.compose.ui.graphics.Color.White,
-                                        ),
-                                        shape = RoundedCornerShape(6.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .testTag("participant_send_message_button"),
+                                } else {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)),
+                                        modifier = Modifier.fillMaxWidth(),
                                     ) {
-                                        Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.size(6.dp))
-                                        Text("Kirim Pesan (Notif WhatsApp)")
+                                        Text(
+                                            text = "Mode Pembimbing (lihat-saja): Anda dapat memantau kartu detail progres, hasil nilai, cetak sertifikat PDF, dan log pelanggaran peserta.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.padding(12.dp),
+                                        )
                                     }
-                                    if (row.adminLocked) {
-                                        Button(
-                                            onClick = { onToggleAdminLock(false) },
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = MaterialTheme.colorScheme.secondary,
-                                                contentColor = MaterialTheme.colorScheme.onSecondary,
-                                            ),
-                                            shape = RoundedCornerShape(6.dp),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .testTag("participant_unlock_screen_button"),
-                                        ) {
-                                            Icon(Icons.Default.LockOpen, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(Modifier.size(6.dp))
-                                            Text("Buka Kunci Layar Peserta")
-                                        }
-                                    } else {
-                                        OutlinedButton(
-                                            onClick = { onToggleAdminLock(true) },
-                                            colors = ButtonDefaults.outlinedButtonColors(
-                                                contentColor = MaterialTheme.colorScheme.error,
-                                            ),
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
-                                            shape = RoundedCornerShape(6.dp),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .testTag("participant_lock_screen_button"),
-                                        ) {
-                                            Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(Modifier.size(6.dp))
-                                            Text("Kunci Layar (Blur & Gembok)")
-                                        }
-                                    }
-                                    if (!confirmForceExit) {
-                                        OutlinedButton(
-                                            onClick = { confirmForceExit = true },
-                                            colors = ButtonDefaults.outlinedButtonColors(
-                                                contentColor = MaterialTheme.colorScheme.error,
-                                            ),
-                                            shape = RoundedCornerShape(6.dp),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .testTag("participant_force_exit_button"),
-                                        ) {
-                                            Icon(Icons.Default.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(Modifier.size(6.dp))
-                                            Text("Keluarkan Aplikasi Peserta")
-                                        }
-                                    } else {
-                                        Button(
-                                            onClick = {
-                                                confirmForceExit = false
-                                                onForceExitApp()
-                                            },
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = MaterialTheme.colorScheme.error,
-                                                contentColor = MaterialTheme.colorScheme.onError,
-                                            ),
-                                            shape = RoundedCornerShape(6.dp),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .testTag("participant_confirm_force_exit_button"),
-                                        ) {
-                                            Icon(Icons.Default.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(Modifier.size(6.dp))
-                                            Text("Ya, Tutup Paksa Aplikasi")
-                                        }
-                                    }
-                                }
-                                if (canResetParticipant) {
-                                    if (!confirmReset) {
-                                        OutlinedButton(
-                                            onClick = { confirmReset = true },
-                                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                                            shape = RoundedCornerShape(6.dp),
-                                            modifier = Modifier.fillMaxWidth(),
-                                        ) {
-                                            Text("Ulang Peserta dari Awal")
-                                        }
-                                    } else {
-                                        Button(
-                                            onClick = {
-                                                onResetParticipant()
-                                                onDismiss()
-                                            },
-                                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                                            shape = RoundedCornerShape(6.dp),
-                                            modifier = Modifier.fillMaxWidth(),
-                                        ) {
-                                            Text("Konfirmasi: Hapus Progres & Ulang Awal")
-                                        }
-                                    }
-                                    if (!confirmDeleteParticipant) {
-                                        OutlinedButton(
-                                            onClick = { confirmDeleteParticipant = true },
-                                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
-                                            shape = RoundedCornerShape(6.dp),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .testTag("participant_delete_button"),
-                                        ) {
-                                            Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(Modifier.size(6.dp))
-                                            Text("Hapus Peserta Permanen")
-                                        }
-                                    } else {
-                                        Button(
-                                            onClick = {
-                                                confirmDeleteParticipant = false
-                                                onDeleteParticipant()
-                                                onDismiss()
-                                            },
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = MaterialTheme.colorScheme.error,
-                                                contentColor = MaterialTheme.colorScheme.onError,
-                                            ),
-                                            shape = RoundedCornerShape(6.dp),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .testTag("participant_confirm_delete_button"),
-                                        ) {
-                                            Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(Modifier.size(6.dp))
-                                            Text("Ya, Hapus Data Peserta Ini")
-                                        }
-                                    }
-                                }
-                            } else {
-                                Surface(
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                                    shape = RoundedCornerShape(6.dp),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(
-                                        text = "Mode Pembimbing (lihat-saja): pemantauan progres, hasil nilai, cetak sertifikat PDF, dan catatan pelanggaran peserta.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(10.dp),
-                                    )
                                 }
                             }
                         }
-                    }
 
-                    1 -> {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            if (displayIds.isEmpty()) {
-                                Text(
-                                    text = "Belum ada daftar soal untuk peserta ini.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            } else {
-                                displayIds.forEachIndexed { idx, qNo ->
-                                    val keyStr = qNo.toString()
-                                    val studentAns = row.jawaban[keyStr].orEmpty()
-                                    val isRagu = row.ragu[keyStr] == true
-                                    val correctKeys = keysMap[keyStr].orEmpty().sorted()
-                                    val correctJoin = correctKeys.joinToString(",")
-                                    val studentSet = studentAns.split(",").filter { it.isNotBlank() }.sorted()
-                                    val studentJoin = studentSet.joinToString(",")
-
-                                    val statusText = when {
-                                        studentAns.isBlank() -> if (isRagu) "Ragu (Kosong)" else "Kosong"
-                                        correctKeys.isEmpty() -> if (isRagu) "Ragu" else "Terjawab"
-                                        studentJoin == correctJoin -> "Benar"
-                                        studentSet.any { it in correctKeys } -> "Sebagian"
-                                        else -> "Salah"
+                        1 -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                val filterOptions = listOf("Semua", "Benar", "Sebagian", "Salah", "Ragu", "Kosong")
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    filterOptions.forEach { option ->
+                                        FilterChip(
+                                            selected = answerFilter == option,
+                                            onClick = { answerFilter = option },
+                                            label = { Text(option) },
+                                            modifier = Modifier.heightIn(min = 48.dp),
+                                        )
                                     }
-                                    val statusColor = when (statusText) {
-                                        "Benar" -> MaterialTheme.colorScheme.secondary
-                                        "Salah" -> MaterialTheme.colorScheme.error
-                                        "Sebagian", "Ragu", "Ragu (Kosong)" -> MaterialTheme.colorScheme.tertiary
-                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
-                                    val snippet = questionByNo[qNo]?.teks.orEmpty()
-                                        .replace(Regex("\\[tabel][\\s\\S]*?\\[/tabel]"), "[Tabel]")
-                                        .replace("\n", " ")
-                                        .take(70)
+                                }
 
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .verticalScroll(rememberScrollState()),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    if (displayIds.isEmpty()) {
+                                        Text(
+                                            text = "Belum ada daftar soal untuk peserta ini.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    } else {
+                                        val renderedItems = displayIds.mapIndexedNotNull { idx, qNo ->
+                                            val keyStr = qNo.toString()
+                                            val studentAns = row.jawaban[keyStr].orEmpty()
+                                            val isRagu = row.ragu[keyStr] == true
+                                            val correctKeys = keysMap[keyStr].orEmpty().sorted()
+                                            val correctJoin = correctKeys.joinToString(",")
+                                            val studentSet = studentAns.split(",").filter { it.isNotBlank() }.sorted()
+                                            val studentJoin = studentSet.joinToString(",")
+
+                                            val statusText = when {
+                                                studentAns.isBlank() -> if (isRagu) "Ragu (Kosong)" else "Kosong"
+                                                correctKeys.isEmpty() -> if (isRagu) "Ragu" else "Terjawab"
+                                                studentJoin == correctJoin -> "Benar"
+                                                studentSet.any { it in correctKeys } -> "Sebagian"
+                                                else -> "Salah"
+                                            }
+                                            val matches = when (answerFilter) {
+                                                "Semua" -> true
+                                                "Benar" -> statusText == "Benar"
+                                                "Sebagian" -> statusText == "Sebagian"
+                                                "Salah" -> statusText == "Salah"
+                                                "Ragu" -> isRagu
+                                                "Kosong" -> studentAns.isBlank()
+                                                else -> true
+                                            }
+                                            if (!matches) {
+                                                null
+                                            } else {
+                                                Triple(idx, qNo, Triple(statusText, studentAns, correctJoin))
+                                            }
+                                        }
+
+                                        if (renderedItems.isEmpty()) {
+                                            Text(
+                                                text = "Tidak ada soal pada kategori '$answerFilter'.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.padding(vertical = 8.dp),
+                                            )
+                                        } else {
+                                            renderedItems.forEach { (idx, qNo, info) ->
+                                                val (statusText, studentAns, correctJoin) = info
+                                                val isRagu = row.ragu[qNo.toString()] == true
+                                                val statusColor = when (statusText) {
+                                                    "Benar" -> MaterialTheme.colorScheme.secondary
+                                                    "Salah" -> MaterialTheme.colorScheme.error
+                                                    "Sebagian", "Ragu", "Ragu (Kosong)" -> MaterialTheme.colorScheme.tertiary
+                                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                                }
+                                                val snippet = questionByNo[qNo]?.teks.orEmpty()
+                                                    .replace(Regex("\\[tabel][\\s\\S]*?\\[/tabel]"), "[Tabel]")
+                                                    .replace("\n", " ")
+                                                    .take(80)
+
+                                                Surface(
+                                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                ) {
+                                                    Column(
+                                                        modifier = Modifier.padding(10.dp),
+                                                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier.fillMaxWidth(),
+                                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                        ) {
+                                                            Text(
+                                                                text = "Urutan #${idx + 1} (Soal #$qNo)",
+                                                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = IbmPlexMonoFamily),
+                                                                fontWeight = FontWeight.Bold,
+                                                            )
+                                                            Text(
+                                                                text = statusText,
+                                                                style = MaterialTheme.typography.labelSmall,
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = statusColor,
+                                                            )
+                                                        }
+                                                        if (snippet.isNotBlank()) {
+                                                            Text(
+                                                                text = snippet + if ((questionByNo[qNo]?.teks?.length ?: 0) > 80) "..." else "",
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            )
+                                                        }
+                                                        Text(
+                                                            text = "Jawab: ${studentAns.ifBlank { "-" }}  |  Kunci: ${correctJoin.ifBlank { "-" }}${if (isRagu) "  • RAGU" else ""}",
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        else -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(bottom = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    DetailStatTile(
+                                        label = "Total Pelanggaran",
+                                        value = if (maxLimit > 0) "${row.pelanggaran}/$maxLimit" else "${row.pelanggaran}",
+                                        containerColor = if (row.pelanggaran > 0) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                        contentColor = if (row.pelanggaran > 0) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    DetailStatTile(
+                                        label = "Mode Darurat",
+                                        value = "${row.darurat}/2",
+                                        containerColor = if (row.darurat > 0) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                        contentColor = if (row.darurat > 0) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                if (logs.isEmpty()) {
                                     Surface(
                                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                                        shape = RoundedCornerShape(6.dp),
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                        shape = RoundedCornerShape(8.dp),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
-                                        Column(
-                                            modifier = Modifier.padding(8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                                        Text(
+                                            text = "Bersih — belum ada catatan pelanggaran untuk peserta ini.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(12.dp),
+                                        )
+                                    }
+                                } else {
+                                    val chronologicalLogs = logs.sortedBy { it.t?.toDate()?.time ?: 0L }
+                                    val logTimeFmt = remember { SimpleDateFormat("HH:mm:ss", Locale.forLanguageTag("id-ID")) }
+                                    chronologicalLogs.forEachIndexed { idx, log ->
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
+                                            shape = RoundedCornerShape(8.dp),
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
+                                            modifier = Modifier.fillMaxWidth(),
                                         ) {
                                             Row(
-                                                modifier = Modifier.fillMaxWidth(),
+                                                modifier = Modifier.padding(10.dp),
                                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically,
+                                                verticalAlignment = Alignment.Top,
                                             ) {
+                                                Column(
+                                                    modifier = Modifier.weight(1f),
+                                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                                ) {
+                                                    Text(
+                                                        text = "Pelanggaran #${idx + 1}",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = MaterialTheme.colorScheme.error,
+                                                    )
+                                                    Text(
+                                                        text = "${log.jenis} (${log.detik} dtk)",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                    )
+                                                }
                                                 Text(
-                                                    text = "Urutan #${idx + 1} (Soal #$qNo)",
-                                                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = IbmPlexMonoFamily),
-                                                    fontWeight = FontWeight.Bold,
-                                                )
-                                                Text(
-                                                    text = statusText,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = statusColor,
-                                                )
-                                            }
-                                            if (snippet.isNotBlank()) {
-                                                Text(
-                                                    text = snippet + if ((questionByNo[qNo]?.teks?.length ?: 0) > 70) "..." else "",
-                                                    style = MaterialTheme.typography.bodySmall,
+                                                    text = log.t?.toDate()?.let { logTimeFmt.format(it) } ?: "-",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
                                             }
-                                            Text(
-                                                text = "Jawab: ${studentAns.ifBlank { "-" }}  |  Kunci: ${correctJoin.ifBlank { "-" }}${if (isRagu) "  • RAGU" else ""}",
-                                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    else -> {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            if (logs.isEmpty()) {
-                                Text(
-                                    text = "Bersih — belum ada catatan pelanggaran untuk peserta ini.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            } else {
-                                val chronologicalLogs = logs.sortedBy { it.t?.toDate()?.time ?: 0L }
-                                val logTimeFmt = remember { java.text.SimpleDateFormat("HH:mm:ss", Locale.forLanguageTag("id-ID")) }
-                                chronologicalLogs.forEachIndexed { idx, log ->
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
-                                        shape = RoundedCornerShape(6.dp),
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(10.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.Top,
-                                        ) {
-                                            Column(
-                                                modifier = Modifier.weight(1f),
-                                                verticalArrangement = Arrangement.spacedBy(2.dp),
-                                            ) {
-                                                Text(
-                                                    text = "Pelanggaran #${idx + 1}",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.error,
-                                                )
-                                                Text(
-                                                    text = "${log.jenis} (${log.detik} dtk)",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                )
-                                            }
-                                            Text(
-                                                text = log.t?.toDate()?.let { logTimeFmt.format(it) } ?: "-",
-                                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
                                         }
                                     }
                                 }
@@ -1308,14 +1780,156 @@ fun ParticipantActionDialog(
                         }
                     }
                 }
+
+                HorizontalDivider()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = row.mulaiMs?.let { "Mulai ${shortTimeFmt.format(java.util.Date(it))}" } ?: "Belum memulai ujian",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text("Tutup")
+                    }
+                }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Tutup")
+        }
+    }
+}
+
+@Composable
+private fun DetailSectionCard(
+    title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    containerColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+    borderColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.outlineVariant,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    Surface(
+        color = containerColor,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, borderColor),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
-        },
-    )
+            content()
+        }
+    }
+}
+
+@Composable
+private fun DetailStatTile(
+    label: String,
+    value: String,
+    containerColor: androidx.compose.ui.graphics.Color,
+    contentColor: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = containerColor,
+        shape = RoundedCornerShape(8.dp),
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = contentColor.copy(alpha = 0.8f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleSmall.copy(fontFamily = IbmPlexMonoFamily),
+                fontWeight = FontWeight.Bold,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatusPillBadge(
+    text: String,
+    containerColor: androidx.compose.ui.graphics.Color,
+    contentColor: androidx.compose.ui.graphics.Color,
+    showDot: Boolean = false,
+    dotColor: androidx.compose.ui.graphics.Color = contentColor,
+) {
+    Surface(
+        color = containerColor,
+        shape = RoundedCornerShape(6.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            if (showDot) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(dotColor),
+                )
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = contentColor,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+private fun formatElapsedDuration(startMs: Long?, endMs: Long?): String {
+    if (startMs == null || endMs == null || endMs < startMs) return "-"
+    val totalSec = ((endMs - startMs) / 1000L).coerceAtLeast(0L)
+    val mins = totalSec / 60L
+    val secs = totalSec % 60L
+    return if (mins >= 60L) {
+        val hours = mins / 60L
+        val remMins = mins % 60L
+        "${hours}j ${remMins}m"
+    } else {
+        "${mins}m ${secs}d"
+    }
 }
 
 @Composable

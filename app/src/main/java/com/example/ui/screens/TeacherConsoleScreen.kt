@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -1789,6 +1790,8 @@ private enum class MonitorFilter(val label: String) {
     SEMUA("Semua"),
     MENGERJAKAN("Mengerjakan"),
     SELESAI("Selesai"),
+    ONLINE("Online"),
+    TERKUNCI("Terkunci"),
     PELANGGARAN("Pelanggaran"),
 }
 
@@ -1817,6 +1820,7 @@ private fun TeacherMonitorTab(
     val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.forLanguageTag("id-ID")) }
     val timeSecFmt = remember { SimpleDateFormat("HH:mm:ss", Locale.forLanguageTag("id-ID")) }
 
+    val lockedCount = rows.count { !it.deviceId.isNullOrBlank() || it.adminLocked }
     val filteredRows = remember(rows, searchQuery, filter) {
         val q = searchQuery.trim().lowercase()
         rows.filter { row ->
@@ -1828,6 +1832,8 @@ private fun TeacherMonitorTab(
                 MonitorFilter.SEMUA -> true
                 MonitorFilter.MENGERJAKAN -> row.status == "Mengerjakan"
                 MonitorFilter.SELESAI -> row.status == "Selesai"
+                MonitorFilter.ONLINE -> row.isOnline
+                MonitorFilter.TERKUNCI -> !row.deviceId.isNullOrBlank() || row.adminLocked
                 MonitorFilter.PELANGGARAN -> row.pelanggaran > 0 || row.darurat > 0
             }
             matchesQuery && matchesFilter
@@ -1858,12 +1864,12 @@ private fun TeacherMonitorTab(
         if (isReadOnly) {
             Surface(
                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-                shape = RoundedCornerShape(6.dp),
+                shape = RoundedCornerShape(8.dp),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    text = "Mode Pembimbing (lihat-saja): ketuk kartu peserta untuk melihat ringkasan progres, hasil nilai, cetak sertifikat PDF, dan log pelanggaran.",
+                    text = "Mode Pembimbing (lihat-saja): ketuk kartu peserta untuk membuka Kartu Detail (progres, nilai, sertifikat PDF, dan log pelanggaran).",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.padding(10.dp),
@@ -1884,7 +1890,7 @@ private fun TeacherMonitorTab(
         if (avgNilai != null) {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                shape = RoundedCornerShape(6.dp),
+                shape = RoundedCornerShape(8.dp),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -1915,10 +1921,10 @@ private fun TeacherMonitorTab(
             if (!isReadOnly && canRekap) {
                 Button(
                     onClick = onRekapNow,
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(8.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(44.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("rekap_sekarang_button"),
                 ) {
                     Text("Rekap Sekarang")
@@ -1927,10 +1933,10 @@ private fun TeacherMonitorTab(
             OutlinedButton(
                 onClick = onExportCsv,
                 enabled = rows.isNotEmpty(),
-                shape = RoundedCornerShape(6.dp),
+                shape = RoundedCornerShape(8.dp),
                 modifier = Modifier
                     .weight(1f)
-                    .height(44.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("export_csv_button"),
             ) {
                 Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -1945,10 +1951,10 @@ private fun TeacherMonitorTab(
                     containerColor = Color(0xFF00897B),
                     contentColor = Color.White,
                 ),
-                shape = RoundedCornerShape(6.dp),
+                shape = RoundedCornerShape(8.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(44.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("monitor_broadcast_message_button"),
             ) {
                 Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -1987,12 +1993,15 @@ private fun TeacherMonitorTab(
                         MonitorFilter.SEMUA -> rows.size
                         MonitorFilter.MENGERJAKAN -> activeCount
                         MonitorFilter.SELESAI -> finishedCount
+                        MonitorFilter.ONLINE -> onlineCount
+                        MonitorFilter.TERKUNCI -> lockedCount
                         MonitorFilter.PELANGGARAN -> rows.count { it.pelanggaran > 0 || it.darurat > 0 }
                     }
                     FilterChip(
                         selected = filter == item,
                         onClick = { filter = item },
                         label = { Text("${item.label} ($count)") },
+                        modifier = Modifier.heightIn(min = 48.dp),
                     )
                 }
             }
@@ -2035,17 +2044,25 @@ private fun TeacherMonitorTab(
                     } else {
                         0f
                     }
+                    val completionPct = if (row.total > 0) ((row.terjawab * 100) / row.total).coerceIn(0, 100) else 0
                     val hasAlert = row.pelanggaran > 0 || row.darurat > 0
                     val borderColor = if (hasAlert && row.status != "Selesai") {
                         MaterialTheme.colorScheme.error
                     } else {
-                        MaterialTheme.colorScheme.outline
+                        MaterialTheme.colorScheme.outlineVariant
                     }
+                    val initials = row.nama.trim()
+                        .split(Regex("\\s+"))
+                        .filter { it.isNotBlank() }
+                        .take(2)
+                        .joinToString("") { it.first().uppercaseChar().toString() }
+                        .ifBlank { "P" }
 
                     Surface(
                         onClick = { onInspectRow(row) },
                         color = MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        tonalElevation = 1.dp,
                         border = BorderStroke(1.dp, borderColor),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -2058,29 +2075,113 @@ private fun TeacherMonitorTab(
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.Top,
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (row.status == "Selesai") {
+                                                MaterialTheme.colorScheme.primary
+                                            } else if (row.isOnline) {
+                                                MaterialTheme.colorScheme.secondary
+                                            } else {
+                                                MaterialTheme.colorScheme.outline
+                                            }
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = initials,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                    )
+                                }
                                 Column(
                                     modifier = Modifier.weight(1f),
                                     verticalArrangement = Arrangement.spacedBy(3.dp),
                                 ) {
+                                    Text(
+                                        text = row.nama,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    val madrasahLabel = row.asalMadrasah.ifBlank { "Madrasah belum diisi" }
+                                    val mapelDisplay = row.mapelLogin.ifBlank { row.mapel.ifBlank { selectedExam.mapel } }
+                                    val isFromLink = selectedExam.bidang == "form" ||
+                                        selectedExam.formUrl.isNotBlank() ||
+                                        mapelDisplay.contains("link", ignoreCase = true)
+                                    val sourceNote = if (isFromLink && !mapelDisplay.contains("(Link)", ignoreCase = true)) {
+                                        "$mapelDisplay (Link)"
+                                    } else {
+                                        mapelDisplay
+                                    }
+                                    Text(
+                                        text = if (sourceNote.isNotBlank()) "$madrasahLabel • $sourceNote" else madrasahLabel,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                     Row(
-                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.horizontalScroll(rememberScrollState()),
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(9.dp)
-                                                .clip(CircleShape)
-                                                .background(
-                                                    if (row.isOnline) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outline
-                                                ),
-                                        )
-                                        Text(
-                                            text = row.nama,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold,
-                                        )
+                                        Surface(
+                                            color = if (row.isOnline) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                            shape = RoundedCornerShape(4.dp),
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(6.dp)
+                                                        .clip(CircleShape)
+                                                        .background(
+                                                            if (row.isOnline) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outline
+                                                        ),
+                                                )
+                                                Text(
+                                                    text = if (row.isOnline) "Online" else "Offline",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = if (row.isOnline) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
+                                        Surface(
+                                            color = if (row.status == "Selesai") MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.tertiaryContainer,
+                                            shape = RoundedCornerShape(4.dp),
+                                        ) {
+                                            Text(
+                                                text = row.status,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = if (row.status == "Selesai") MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onTertiaryContainer,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                            )
+                                        }
+                                        if (!row.deviceId.isNullOrBlank()) {
+                                            Surface(
+                                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                                shape = RoundedCornerShape(4.dp),
+                                            ) {
+                                                Text(
+                                                    text = "Terkunci",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                )
+                                            }
+                                        }
                                         if (row.adminLocked) {
                                             Surface(
                                                 color = MaterialTheme.colorScheme.errorContainer,
@@ -2098,7 +2199,7 @@ private fun TeacherMonitorTab(
                                                         modifier = Modifier.size(11.dp),
                                                     )
                                                     Text(
-                                                        text = "Dikunci",
+                                                        text = "Blur",
                                                         style = MaterialTheme.typography.labelSmall,
                                                         fontWeight = FontWeight.Bold,
                                                         color = MaterialTheme.colorScheme.error,
@@ -2107,35 +2208,12 @@ private fun TeacherMonitorTab(
                                             }
                                         }
                                     }
-                                    val madrasahLabel = row.asalMadrasah.ifBlank { "Madrasah belum diisi" }
-                                    val mapelDisplay = row.mapelLogin.ifBlank { row.mapel.ifBlank { selectedExam.mapel } }
-                                    val isFromLink = selectedExam.bidang == "form" ||
-                                        selectedExam.formUrl.isNotBlank() ||
-                                        mapelDisplay.contains("link", ignoreCase = true)
-                                    val sourceNote = if (isFromLink && !mapelDisplay.contains("(Link)", ignoreCase = true)) {
-                                        "$mapelDisplay (Link)"
-                                    } else {
-                                        mapelDisplay
-                                    }
-                                    Text(
-                                        text = "${row.status} • ${if (row.isOnline) "Online" else "Offline"} • $madrasahLabel",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    if (sourceNote.isNotBlank()) {
-                                        Text(
-                                            text = "Mapel: $sourceNote",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontWeight = FontWeight.Medium,
-                                        )
-                                    }
                                 }
 
                                 if (row.nilai != null) {
                                     Surface(
                                         color = MaterialTheme.colorScheme.primaryContainer,
-                                        shape = RoundedCornerShape(6.dp),
+                                        shape = RoundedCornerShape(8.dp),
                                     ) {
                                         Column(
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -2160,38 +2238,23 @@ private fun TeacherMonitorTab(
                                             }
                                         }
                                     }
-                                } else {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                    ) {
-                                        Text(
-                                            text = "Detail",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.primary,
-                                        )
-                                        Icon(
-                                            Icons.Default.ChevronRight,
-                                            contentDescription = "Buka detail ${row.nama}",
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    }
                                 }
                             }
 
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 LinearProgressIndicator(
                                     progress = { progressRatio },
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(RoundedCornerShape(3.dp)),
                                 )
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
                                     Text(
-                                        text = "Jawab: ${row.terjawab}/${row.total} • Ragu: ${row.raguCount} • Kosong: ${row.belumTerjawab}",
+                                        text = "$completionPct% • Jawab ${row.terjawab}/${row.total} • Ragu ${row.raguCount} • Kosong ${row.belumTerjawab}",
                                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -2205,15 +2268,6 @@ private fun TeacherMonitorTab(
                                     }
                                 }
                             }
-
-                            val startText = row.mulaiMs?.let { "Mulai ${timeFmt.format(Date(it))}" } ?: "Belum mulai"
-                            val seenText = if (row.lastSeenMs > 0L) "Aktif ${timeFmt.format(Date(row.lastSeenMs))}" else "-"
-                            val lockText = if (row.deviceId.isNullOrBlank()) "Kunci bebas" else "Perangkat terkunci"
-                            Text(
-                                text = "$startText • $seenText • $lockText",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
 
                             val maxViolationLimit = resolveMaxViolations(selectedExam.antiCurang, selectedExam.batas)
                             val pelanggaranLabel = if (maxViolationLimit > 0) {
@@ -2241,11 +2295,48 @@ private fun TeacherMonitorTab(
                                 }
                             }
 
+                            val startText = row.mulaiMs?.let { "Mulai ${timeFmt.format(Date(it))}" } ?: "Belum mulai"
+                            val seenText = if (row.lastSeenMs > 0L) "Aktif ${timeFmt.format(Date(row.lastSeenMs))}" else "-"
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "$startText • $seenText",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Surface(
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                                    shape = RoundedCornerShape(6.dp),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                    ) {
+                                        Text(
+                                            text = "Kartu Detail",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                        Icon(
+                                            Icons.Default.ChevronRight,
+                                            contentDescription = "Buka kartu detail ${row.nama}",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    }
+                                }
+                            }
+
                             val cardLogs = violationLogsByUid[row.uid].orEmpty()
                             if (hasAlert && cardLogs.isNotEmpty()) {
                                 Surface(
                                     color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
-                                    shape = RoundedCornerShape(6.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
