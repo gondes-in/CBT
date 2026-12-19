@@ -428,3 +428,137 @@ test('Students can create immutable link-/qr- stubs and log participants while A
   await assertSucceeds(guruDb.doc(`ujian/${stubId}`).delete());
 });
 
+test('Pengawas can send Pengawas-prefixed messages and log to pesanLog while only Admin can read or delete pesanLog', async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const adminDb = ctx.firestore();
+    await adminDb.doc('ujian/tsamaco-matematika').set({
+      judul: 'Matematika',
+      mapel: 'Matematika',
+      mapelId: 'matematika',
+      bidang: 'sains',
+      sumber: 'tsamaco',
+      durasi: 90,
+      jumlahSoal: 1,
+      skema: 'poin',
+      poin: { benar: 3, salah: -1, kosong: 0 },
+      acakSoal: true,
+      acakOpsi: true,
+      aktif: true,
+      antiCurang: true,
+      batas: 3,
+      tampilNilai: true,
+      petunjuk: ['Mulai'],
+      kunciTerverifikasi: true,
+    });
+    await adminDb.doc(`ujian/tsamaco-matematika/peserta/${SAMPLE_UID}`).set({
+      nama: 'Siti Aisyah',
+      asalMadrasah: 'MTs TSAMACO',
+      mapelLogin: 'Matematika',
+      mapel: 'Matematika',
+      mulai: new Date(Date.now() - 5000),
+      tambahMenit: 0,
+      urutan: { ids: [1], opsi: { '1': ['A', 'B', 'C', 'D'] } },
+      jawaban: {},
+      ragu: {},
+      deviceId: 'dev-1',
+      lastSeenMs: Date.now(),
+      pelanggaran: 0,
+      darurat: 0,
+      selesai: false,
+      adminMessageNonce: 0,
+    });
+  });
+
+  const pengawasDb = testEnv.unauthenticatedContext().firestore();
+  const guruDb = testEnv.authenticatedContext('guru_1', {
+    email: GURU_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const otherDb = testEnv.authenticatedContext('other_1', {
+    email: 'other@gmail.com',
+    email_verified: true,
+  }).firestore();
+
+  // Valid Pengawas message update succeeds
+  await assertSucceeds(
+    pengawasDb.doc(`ujian/tsamaco-matematika/peserta/${SAMPLE_UID}`).update({
+      adminMessageText: 'Waktu tersisa 10 menit, silakan periksa jawaban.',
+      adminMessageSender: 'Pengawas (Matematika)',
+      adminMessageAtMs: Date.now(),
+      adminMessageNonce: 1,
+    })
+  );
+
+  // Spoofing Admin sender prefix or skipping nonce or tampering score MUST fail
+  await assertFails(
+    pengawasDb.doc(`ujian/tsamaco-matematika/peserta/${SAMPLE_UID}`).update({
+      adminMessageText: 'Pesan palsu',
+      adminMessageSender: 'Admin CBT',
+      adminMessageAtMs: Date.now(),
+      adminMessageNonce: 2,
+    })
+  );
+  await assertFails(
+    pengawasDb.doc(`ujian/tsamaco-matematika/peserta/${SAMPLE_UID}`).update({
+      adminMessageText: 'Loncat nonce',
+      adminMessageSender: 'Pengawas (Matematika)',
+      adminMessageAtMs: Date.now(),
+      adminMessageNonce: 5,
+    })
+  );
+  await assertFails(
+    pengawasDb.doc(`ujian/tsamaco-matematika/peserta/${SAMPLE_UID}`).update({
+      adminMessageText: 'Bonus',
+      adminMessageSender: 'Pengawas (Matematika)',
+      adminMessageAtMs: Date.now(),
+      adminMessageNonce: 2,
+      nilai: 100,
+    })
+  );
+
+  const validPengawasLog = {
+    senderRole: 'Pengawas',
+    senderLabel: 'Pengawas (A1B2) • Matematika',
+    senderDeviceId: 'dev-pengawas-1',
+    targetType: 'individu',
+    targetUid: SAMPLE_UID,
+    targetNama: 'Siti Aisyah',
+    text: '1.A 2.B 3.C',
+    sentAtMs: Date.now(),
+    suspectedKeyLeak: true,
+    leakReasons: ['Format kunci bernomor (1.A, 2.B, 3.C)'],
+    blocked: true,
+  };
+
+  // Forged Admin role log creation by unauthenticated client MUST fail
+  await assertFails(
+    pengawasDb.doc('ujian/tsamaco-matematika/pesanLog/log_forged').set({
+      ...validPengawasLog,
+      senderRole: 'Admin',
+    })
+  );
+
+  // Valid Pengawas audit log create succeeds
+  await assertSucceeds(
+    pengawasDb.doc('ujian/tsamaco-matematika/pesanLog/log_1').set(validPengawasLog)
+  );
+
+  // Pengawas and other users CANNOT read, list, update, or delete pesanLog
+  await assertFails(pengawasDb.doc('ujian/tsamaco-matematika/pesanLog/log_1').get());
+  await assertFails(pengawasDb.collection('ujian/tsamaco-matematika/pesanLog').get());
+  await assertFails(otherDb.collection('ujian/tsamaco-matematika/pesanLog').get());
+  await assertFails(
+    pengawasDb.doc('ujian/tsamaco-matematika/pesanLog/log_1').update({ blocked: false })
+  );
+  await assertFails(pengawasDb.doc('ujian/tsamaco-matematika/pesanLog/log_1').delete());
+
+  // Admin CAN read, list, and delete pesanLog (but audit entries remain immutable against update)
+  await assertSucceeds(guruDb.doc('ujian/tsamaco-matematika/pesanLog/log_1').get());
+  await assertSucceeds(guruDb.collection('ujian/tsamaco-matematika/pesanLog').get());
+  await assertFails(
+    guruDb.doc('ujian/tsamaco-matematika/pesanLog/log_1').update({ blocked: false })
+  );
+  await assertSucceeds(guruDb.doc('ujian/tsamaco-matematika/pesanLog/log_1').delete());
+});
+
+

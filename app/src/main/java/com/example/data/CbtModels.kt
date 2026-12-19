@@ -179,6 +179,40 @@ fun derivePengawasSessionId(mapelId: String, deviceId: String): String {
     return "p_" + sha256Hex("pengawas|$cleanMapel|$cleanDev").take(24)
 }
 
+@Keep
+@IgnoreExtraProperties
+data class PesanAuditLogDoc(
+    @DocumentId val id: String = "",
+    val senderRole: String = "Pengawas", // "Pengawas" | "Admin"
+    val senderLabel: String = "",
+    val senderDeviceId: String = "",
+    val targetType: String = "individu", // "individu" | "siaran"
+    val targetUid: String = "",
+    val targetNama: String = "",
+    val text: String = "",
+    val sentAtMs: Long = 0L,
+    val suspectedKeyLeak: Boolean = false,
+    val leakReasons: List<String> = emptyList(),
+    val blocked: Boolean = false,
+)
+
+data class PesanAuditLogRow(
+    val ujianId: String,
+    val mapel: String,
+    val id: String,
+    val senderRole: String,
+    val senderLabel: String,
+    val senderDeviceId: String,
+    val targetType: String,
+    val targetUid: String,
+    val targetNama: String,
+    val text: String,
+    val sentAtMs: Long,
+    val suspectedKeyLeak: Boolean,
+    val leakReasons: List<String>,
+    val blocked: Boolean,
+)
+
 val FOLDER_SUGGESTIONS: List<String> = listOf(
     "TSAMACO 2026",
     "TSAMACO 2023",

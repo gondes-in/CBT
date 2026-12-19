@@ -1455,14 +1455,16 @@ class CbtRepository(
         uid: String,
         text: String,
         sender: String = "Admin CBT",
+        asPengawas: Boolean = false,
     ): Result<Unit> {
         val firestore = db ?: return Result.failure(cloudUnavailableException())
         val cleanText = text.trim().take(400)
         if (cleanText.isEmpty()) return Result.failure(IllegalArgumentException("Pesan tidak boleh kosong."))
-        val cleanSender = sender.trim().ifEmpty { "Admin CBT" }.take(80)
+        val rawSender = sender.trim().ifEmpty { if (asPengawas) "Pengawas CBT" else "Admin CBT" }
+        val cleanSender = (if (asPengawas && !rawSender.startsWith("Pengawas")) "Pengawas ($rawSender)" else rawSender).take(80)
         val path = "ujian/$ujianId/peserta/$uid"
         return try {
-            requireTeacherUid()
+            if (!asPengawas) requireTeacherUid()
             firestore.collection("ujian").document(ujianId)
                 .collection("peserta").document(uid)
                 .update(
@@ -1488,16 +1490,18 @@ class CbtRepository(
         uids: List<String>,
         text: String,
         sender: String = "Admin CBT",
+        asPengawas: Boolean = false,
     ): Result<Int> {
         val firestore = db ?: return Result.failure(cloudUnavailableException())
         val cleanText = text.trim().take(400)
         if (cleanText.isEmpty()) return Result.failure(IllegalArgumentException("Pesan tidak boleh kosong."))
-        val cleanSender = sender.trim().ifEmpty { "Admin CBT" }.take(80)
+        val rawSender = sender.trim().ifEmpty { if (asPengawas) "Pengawas CBT" else "Admin CBT" }
+        val cleanSender = (if (asPengawas && !rawSender.startsWith("Pengawas")) "Pengawas ($rawSender)" else rawSender).take(80)
         val distinctUids = uids.distinct().filter { it.isNotBlank() }
         if (distinctUids.isEmpty()) return Result.failure(IllegalStateException("Belum ada peserta pada ujian ini."))
         val nowMs = System.currentTimeMillis()
         return try {
-            requireTeacherUid()
+            if (!asPengawas) requireTeacherUid()
             val pesertaCol = firestore.collection("ujian").document(ujianId).collection("peserta")
             distinctUids.chunked(200).forEach { chunk ->
                 val batch = firestore.batch()
@@ -1523,6 +1527,90 @@ class CbtRepository(
         }
     }
 
+    suspend fun recordPesanAuditLog(
+        ujianId: String,
+        log: PesanAuditLogDoc,
+        asPengawas: Boolean = false,
+    ): Result<Unit> {
+        val firestore = db ?: return Result.failure(cloudUnavailableException())
+        val cleanText = log.text.trim().take(400)
+        if (cleanText.isEmpty()) return Result.success(Unit)
+        val role = if (asPengawas) "Pengawas" else if (log.senderRole == "Admin") "Admin" else "Pengawas"
+        val cleanLabel = log.senderLabel.trim().ifEmpty { role }.take(80)
+        val cleanDev = log.senderDeviceId.trim().ifEmpty { "device" }.take(128)
+        val cleanTargetType = if (log.targetType == "siaran") "siaran" else "individu"
+        val cleanTargetNama = log.targetNama.trim().ifEmpty { "Peserta" }.take(120)
+        val logId = log.id.takeIf { it.isNotBlank() && it.matches(Regex("^[a-zA-Z0-9_.\\-]+$")) }
+            ?: "m_${System.currentTimeMillis()}_${java.util.UUID.randomUUID().toString().take(8)}"
+        val path = "ujian/$ujianId/pesanLog/$logId"
+        val payload = mapOf(
+            "senderRole" to role,
+            "senderLabel" to cleanLabel,
+            "senderDeviceId" to cleanDev,
+            "targetType" to cleanTargetType,
+            "targetUid" to log.targetUid.trim().take(128),
+            "targetNama" to cleanTargetNama,
+            "text" to cleanText,
+            "sentAtMs" to (if (log.sentAtMs > 0L) log.sentAtMs else System.currentTimeMillis()),
+            "suspectedKeyLeak" to log.suspectedKeyLeak,
+            "leakReasons" to log.leakReasons.take(10).map { it.take(160) },
+            "blocked" to log.blocked,
+        )
+        return try {
+            if (!asPengawas) requireTeacherUid()
+            firestore.collection("ujian").document(ujianId)
+                .collection("pesanLog").document(logId)
+                .set(payload)
+                .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
+
+    fun observePesanLogs(ujianId: String): Flow<List<PesanAuditLogDoc>> = callbackFlow {
+        val firestore = db
+        if (firestore == null || ujianId.isBlank()) {
+            trySend(emptyList())
+            awaitClose { }
+            return@callbackFlow
+        }
+        val reg = firestore.collection("ujian").document(ujianId)
+            .collection("pesanLog")
+            .addSnapshotListener { snap, err ->
+                if (err != null) {
+                    trySend(emptyList())
+                    return@addSnapshotListener
+                }
+                val list = snap?.documents?.mapNotNull { doc ->
+                    doc.toObject(PesanAuditLogDoc::class.java)?.copy(id = doc.id)
+                }.orEmpty().sortedByDescending { it.sentAtMs }
+                trySend(list)
+            }
+        awaitClose { reg.remove() }
+    }
+
+    suspend fun deletePesanLog(ujianId: String, logId: String): Result<Unit> {
+        val firestore = db ?: return Result.failure(cloudUnavailableException())
+        val path = "ujian/$ujianId/pesanLog/$logId"
+        return try {
+            requireTeacherUid()
+            firestore.collection("ujian").document(ujianId)
+                .collection("pesanLog").document(logId)
+                .delete()
+                .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            Result.failure(e)
+        }
+    }
+
     suspend fun deleteExam(ujianId: String): Result<Unit> {
         val firestore = db ?: return Result.failure(cloudUnavailableException())
         val path = "ujian/$ujianId"
@@ -1539,7 +1627,7 @@ class CbtRepository(
                 }
                 pDoc.reference.delete().await()
             }
-            for (sub in listOf("soal", "wacana", "gambar", "pengawas")) {
+            for (sub in listOf("soal", "wacana", "gambar", "pengawas", "pesanLog")) {
                 val snaps = uRef.collection(sub).get().await()
                 snaps.documents.chunked(200).forEach { chunk ->
                     val batch = firestore.batch()

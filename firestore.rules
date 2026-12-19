@@ -296,6 +296,20 @@ service cloud.firestore {
            incoming().selesai == true &&
            incoming().selesaiPada is timestamp &&
            incoming().selesaiPada <= request.time) ||
+          // Pengawas Action: kirim pesan ke peserta (hanya prefix Pengawas, tanpa sentuh skor/kunci/lock)
+          (incoming().diff(existing()).affectedKeys()
+             .hasOnly(['adminMessageText', 'adminMessageSender', 'adminMessageAtMs', 'adminMessageNonce']) &&
+           incoming().adminMessageText is string &&
+           incoming().adminMessageText.size() >= 1 &&
+           incoming().adminMessageText.size() <= 400 &&
+           incoming().adminMessageSender is string &&
+           incoming().adminMessageSender.size() >= 1 &&
+           incoming().adminMessageSender.size() <= 80 &&
+           incoming().adminMessageSender.matches('^Pengawas.*') &&
+           incoming().adminMessageAtMs is number &&
+           incoming().adminMessageAtMs >= 0 &&
+           incoming().adminMessageNonce is int &&
+           incoming().adminMessageNonce == existing().get('adminMessageNonce', 0) + 1) ||
           // Peserta: simpan jawaban & progres selama ujian aktif
           (existing().get('selesai', false) != true &&
            dalamWaktu() &&
@@ -354,6 +368,42 @@ service cloud.firestore {
                                  sessionId.matches('^p_[a-f0-9]{16,24}$') &&
                                  isValidPengawasStatus(incoming());
         allow delete: if isValidId(ujianId) && isValidId(sessionId) && isGuru();
+      }
+
+      match /pesanLog/{logId} {
+        function isValidPesanLog(d) {
+          return d.keys().hasAll([
+                   'senderRole', 'senderLabel', 'senderDeviceId', 'targetType',
+                   'targetUid', 'targetNama', 'text', 'sentAtMs',
+                   'suspectedKeyLeak', 'leakReasons', 'blocked'
+                 ]) &&
+                 d.keys().hasOnly([
+                   'senderRole', 'senderLabel', 'senderDeviceId', 'targetType',
+                   'targetUid', 'targetNama', 'text', 'sentAtMs',
+                   'suspectedKeyLeak', 'leakReasons', 'blocked'
+                 ]) &&
+                 d.senderRole in ['Pengawas', 'Admin'] &&
+                 d.senderLabel is string && d.senderLabel.size() >= 1 && d.senderLabel.size() <= 80 &&
+                 d.senderDeviceId is string && d.senderDeviceId.size() >= 1 && d.senderDeviceId.size() <= 128 &&
+                 d.targetType in ['individu', 'siaran'] &&
+                 d.targetUid is string && d.targetUid.size() <= 128 &&
+                 d.targetNama is string && d.targetNama.size() >= 1 && d.targetNama.size() <= 120 &&
+                 d.text is string && d.text.size() >= 1 && d.text.size() <= 400 &&
+                 d.sentAtMs is number && d.sentAtMs >= 0 &&
+                 d.suspectedKeyLeak is bool &&
+                 d.leakReasons is list && d.leakReasons.size() <= 10 &&
+                 d.blocked is bool;
+        }
+
+        allow get: if isValidId(ujianId) && isValidId(logId) && isGuru();
+        allow list: if isValidId(ujianId) && isGuru();
+        allow create: if isValidId(ujianId) &&
+                         isValidId(logId) &&
+                         ujianExists(ujianId) &&
+                         isValidPesanLog(incoming()) &&
+                         (isGuru() || incoming().senderRole == 'Pengawas');
+        allow update: if false;
+        allow delete: if isValidId(ujianId) && isValidId(logId) && isGuru();
       }
     }
   }

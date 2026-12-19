@@ -101,7 +101,16 @@ suspend fun playViolationAlert(context: Context) {
             val currentNotifVol = runCatching {
                 audioManager?.getStreamVolume(AudioManager.STREAM_NOTIFICATION) ?: 0
             }.getOrDefault(0)
-            val target = resolveAlertStreamTarget(currentAlarmVol, currentMusicVol, currentNotifVol)
+            val dndTotalSilence = runCatching {
+                val nm = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                nm?.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_NONE
+            }.getOrDefault(false)
+            val baseTarget = resolveAlertStreamTarget(currentAlarmVol, currentMusicVol, currentNotifVol)
+            val target = if (dndTotalSilence && currentMusicVol > 0) {
+                AlertStreamTarget(AudioManager.STREAM_MUSIC, AudioAttributes.USAGE_MEDIA)
+            } else {
+                baseTarget
+            }
 
             try {
                 val playedSiren = playLoudSirenTrack(target.usage)
@@ -398,7 +407,18 @@ fun triggerStaffAlertChime(context: Context) {
     }
     runCatching {
         val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-        RingtoneManager.getRingtone(context, uri)?.play()
+        val ringtone = RingtoneManager.getRingtone(context, uri)
+        val dndTotalSilence = runCatching {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            nm?.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_NONE
+        }.getOrDefault(false)
+        if (dndTotalSilence) {
+            ringtone?.audioAttributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+        }
+        ringtone?.play()
     }
 }
 

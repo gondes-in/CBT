@@ -169,7 +169,31 @@ fun StudentExamScreen(
     val isGoogleFormExam = session.isWebViewFormMode || (session.formUrl.isNotBlank() && session.questions.isEmpty())
     val activity = remember(context) { context.findActivity() }
     val isWindowFocused by windowFocusFlow.collectAsStateWithLifecycle()
-    val hasInAppDialog = showNavSheet || showFinishConfirm || showEmergencyDialog || uiState.warningDialogMessage != null || session.adminLocked
+    var staffMsgGraceUntilElapsedMs by remember { mutableLongStateOf(0L) }
+    var wasStaffMsgOpen by remember { mutableStateOf(false) }
+    var isStaffMsgPostDismissGrace by remember { mutableStateOf(false) }
+    LaunchedEffect(uiState.activeStudentAdminMessage) {
+        if (uiState.activeStudentAdminMessage != null) {
+            wasStaffMsgOpen = true
+            isStaffMsgPostDismissGrace = true
+            isScreenBlurred = false
+        } else if (wasStaffMsgOpen) {
+            wasStaffMsgOpen = false
+            staffMsgGraceUntilElapsedMs = SystemClock.elapsedRealtime() + 1_500L
+            isStaffMsgPostDismissGrace = true
+            delay(1_500L)
+            if (uiState.activeStudentAdminMessage == null && SystemClock.elapsedRealtime() >= staffMsgGraceUntilElapsedMs) {
+                isStaffMsgPostDismissGrace = false
+            }
+        }
+    }
+    val hasInAppDialog = showNavSheet ||
+        showFinishConfirm ||
+        showEmergencyDialog ||
+        uiState.warningDialogMessage != null ||
+        uiState.activeStudentAdminMessage != null ||
+        isStaffMsgPostDismissGrace ||
+        session.adminLocked
     val latestHasInAppDialog by rememberUpdatedState(hasInAppDialog)
     val latestWarningMessage by rememberUpdatedState(uiState.warningDialogMessage)
     val latestAdminLocked by rememberUpdatedState(session.adminLocked)
@@ -230,7 +254,8 @@ fun StudentExamScreen(
 
     // Detect pulling down Notification Shade / Quick Settings Toggle / external overlays
     // Allow an initial grace window after entering the exam so Android's Screen Pinning dialog
-    // never causes a false blur or false violation alarm.
+    // never causes a false blur or false violation alarm, and exempt official Admin/Pengawas
+    // in-app message banners/dialogs so reading messages is never flagged as a violation.
     LaunchedEffect(isWindowFocused, hasInAppDialog, session.finished, session.antiCurang) {
         if (session.finished || !session.antiCurang) {
             isScreenBlurred = false
@@ -244,7 +269,8 @@ fun StudentExamScreen(
                 val elapsedSinceEntryMs = SystemClock.elapsedRealtime() - examEnteredAtElapsedMs
                 val remainingGraceMs = (8_000L - elapsedSinceEntryMs).coerceAtLeast(300L)
                 delay(remainingGraceMs)
-                if (!windowFocusFlow.value && !hasInAppDialog && !session.finished && session.antiCurang && !reportedCurrentLeave) {
+                val inStaffMsgGraceNow = SystemClock.elapsedRealtime() < staffMsgGraceUntilElapsedMs
+                if (!windowFocusFlow.value && !latestHasInAppDialog && !inStaffMsgGraceNow && !session.finished && session.antiCurang && !reportedCurrentLeave) {
                     val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
                     val stillPinned = am != null && am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE
                     if (stillPinned) {
@@ -256,17 +282,25 @@ fun StudentExamScreen(
                     }
                 }
             } else {
-                isScreenBlurred = true
-                delay(1_000L)
-                if (!windowFocusFlow.value && !hasInAppDialog && !session.finished && session.antiCurang && !reportedCurrentLeave) {
-                    reportedCurrentLeave = true
-                    fireViolation("Membuka panel notifikasi / toggle / jendela lain", 1)
+                val remainingStaffGrace = staffMsgGraceUntilElapsedMs - SystemClock.elapsedRealtime()
+                if (remainingStaffGrace > 0L) {
+                    delay(remainingStaffGrace)
+                }
+                if (!windowFocusFlow.value && !latestHasInAppDialog && SystemClock.elapsedRealtime() >= staffMsgGraceUntilElapsedMs) {
+                    isScreenBlurred = true
+                    delay(1_000L)
+                    if (!windowFocusFlow.value && !latestHasInAppDialog && SystemClock.elapsedRealtime() >= staffMsgGraceUntilElapsedMs && !session.finished && session.antiCurang && !reportedCurrentLeave) {
+                        reportedCurrentLeave = true
+                        fireViolation("Membuka panel notifikasi / toggle / jendela lain", 1)
+                    }
+                } else {
+                    isScreenBlurred = false
                 }
             }
-        } else if (isWindowFocused && uiState.warningDialogMessage == null && backgroundElapsedAt == 0L) {
+        } else if ((isWindowFocused || hasInAppDialog) && uiState.warningDialogMessage == null && !session.adminLocked && backgroundElapsedAt == 0L) {
             isScreenBlurred = false
             // Do not unlock the episode while a just-fired violation may still be in-flight to Firestore
-            if (SystemClock.elapsedRealtime() - lastViolationFiredAtMs >= 5_500L) {
+            if (isWindowFocused && SystemClock.elapsedRealtime() - lastViolationFiredAtMs >= 5_500L) {
                 reportedCurrentLeave = false
             }
         }

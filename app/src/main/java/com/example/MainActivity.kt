@@ -164,6 +164,8 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
     val madrasahRecapRows by viewModel.madrasahRecapRows.collectAsStateWithLifecycle()
     val itemAnalysisRows by viewModel.itemAnalysisRows.collectAsStateWithLifecycle()
     val pengawasRows by viewModel.pengawasRows.collectAsStateWithLifecycle()
+    val pesanAuditLogs by viewModel.pesanAuditLogs.collectAsStateWithLifecycle()
+    val allExamKeysForAdmin by viewModel.allExamKeysForAdmin.collectAsStateWithLifecycle()
     val participantViolationLogsMap by viewModel.participantViolationLogsMap.collectAsStateWithLifecycle()
     val selectedViolations by viewModel.selectedParticipantViolations.collectAsStateWithLifecycle()
     val effectiveTeacherRole by viewModel.effectiveTeacherRole.collectAsStateWithLifecycle()
@@ -486,6 +488,8 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                             madrasahRecapRows = madrasahRecapRows,
                             itemAnalysisRows = itemAnalysisRows,
                             pengawasRows = pengawasRows,
+                            pesanAuditLogs = pesanAuditLogs,
+                            allExamKeysForAdmin = allExamKeysForAdmin,
                             participantViolationLogsMap = participantViolationLogsMap,
                             selectedViolations = selectedViolations,
                             isDarkTheme = isDark,
@@ -528,6 +532,7 @@ fun CbtAppRoot(windowFocusFlow: StateFlow<Boolean>) {
                             onSendMessageToPengawas = viewModel::sendMessageToPengawas,
                             onSendMessageToPengawasExam = viewModel::sendMessageToPengawasExam,
                             onDeletePengawasLog = viewModel::deletePengawasLog,
+                            onDeletePesanAuditLog = viewModel::deletePesanAuditLog,
                             onDismissPengawasMessage = viewModel::dismissPengawasAdminMessage,
                             onToggleLockParticipant = viewModel::setParticipantAdminLocked,
                             onForceExitParticipant = viewModel::triggerParticipantForceExit,

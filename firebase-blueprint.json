@@ -125,6 +125,25 @@
         "updatedAtMs": { "type": "integer" }
       },
       "required": ["cloudReady", "adminEmail", "updatedAtMs"]
+    },
+    "PesanLog": {
+      "title": "PesanLog",
+      "description": "Audit log tracking pesan Pengawas dan Admin ke peserta beserta hasil deteksi kunci jawaban.",
+      "type": "object",
+      "properties": {
+        "senderRole": { "type": "string", "enum": ["Pengawas", "Admin"] },
+        "senderLabel": { "type": "string" },
+        "senderDeviceId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["individu", "siaran"] },
+        "targetUid": { "type": "string" },
+        "targetNama": { "type": "string" },
+        "text": { "type": "string" },
+        "sentAtMs": { "type": "integer" },
+        "suspectedKeyLeak": { "type": "boolean" },
+        "leakReasons": { "type": "array", "items": { "type": "string" } },
+        "blocked": { "type": "boolean" }
+      },
+      "required": ["senderRole", "senderLabel", "senderDeviceId", "targetType", "targetUid", "targetNama", "text", "sentAtMs", "suspectedKeyLeak", "leakReasons", "blocked"]
     }
   },
   "firestore": {
@@ -159,6 +178,10 @@
     "/ujian/{ujianId}/peserta/{uid}/pelanggaran/{pid}": {
       "schema": { "$ref": "#/entities/Pelanggaran" },
       "description": "Log pelanggaran peserta."
+    },
+    "/ujian/{ujianId}/pesanLog/{logId}": {
+      "schema": { "$ref": "#/entities/PesanLog" },
+      "description": "Log tracking pesan staf ke peserta (khusus dibaca dan dihapus Admin)."
     }
   }
 }

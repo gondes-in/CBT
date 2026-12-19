@@ -38,6 +38,7 @@ class LocalCbtStore(context: Context) {
         val pesertaMap: Map<String, PesertaDoc>,
         val logsMap: Map<String, List<PelanggaranLog>>,
         val pengawasMap: Map<String, PengawasStatusDoc> = emptyMap(),
+        val pesanLogsMap: Map<String, PesanAuditLogDoc> = emptyMap(),
     )
 
     private val bucketsFlow = MutableStateFlow<Map<String, ExamBucket>>(emptyMap())
@@ -104,6 +105,11 @@ class LocalCbtStore(context: Context) {
 
     fun observePengawasList(ujianId: String): Flow<List<PengawasStatusDoc>> =
         bucketsFlow.map { it[ujianId]?.pengawasMap?.values.orEmpty().toList() }
+
+    fun observePesanLogs(ujianId: String): Flow<List<PesanAuditLogDoc>> =
+        bucketsFlow.map {
+            it[ujianId]?.pesanLogsMap?.values.orEmpty().sortedByDescending { m -> m.sentAtMs }
+        }
 
     fun hasExam(ujianId: String): Boolean = bucketsFlow.value.containsKey(ujianId)
 
@@ -956,6 +962,27 @@ class LocalCbtStore(context: Context) {
         }
     }
 
+    suspend fun recordPesanAuditLog(ujianId: String, log: PesanAuditLogDoc): Result<Unit> = withStoreLock {
+        val logId = log.id.ifBlank {
+            "m_${System.currentTimeMillis()}_${java.util.UUID.randomUUID().toString().take(8)}"
+        }
+        val cleanLog = log.copy(
+            id = logId,
+            sentAtMs = if (log.sentAtMs > 0L) log.sentAtMs else System.currentTimeMillis(),
+        )
+        updateBucket(ujianId) { b ->
+            b.copy(pesanLogsMap = b.pesanLogsMap + (logId to cleanLog))
+        }
+        Result.success(Unit)
+    }
+
+    suspend fun deletePesanLog(ujianId: String, logId: String): Result<Unit> = withStoreLock {
+        updateBucket(ujianId) { b ->
+            b.copy(pesanLogsMap = b.pesanLogsMap - logId)
+        }
+        Result.success(Unit)
+    }
+
     suspend fun deleteExam(ujianId: String): Result<Unit> = withStoreLock {
         val current = bucketsFlow.value.toMutableMap()
         if (current.remove(ujianId) != null) {
@@ -1300,6 +1327,29 @@ class LocalCbtStore(context: Context) {
                 }
             }
         )
+        o.put(
+            "pesanLogs",
+            JSONArray().apply {
+                b.pesanLogsMap.values.forEach { m ->
+                    put(
+                        JSONObject().apply {
+                            put("id", m.id)
+                            put("senderRole", m.senderRole)
+                            put("senderLabel", m.senderLabel)
+                            put("senderDeviceId", m.senderDeviceId)
+                            put("targetType", m.targetType)
+                            put("targetUid", m.targetUid)
+                            put("targetNama", m.targetNama)
+                            put("text", m.text)
+                            put("sentAtMs", m.sentAtMs)
+                            put("suspectedKeyLeak", m.suspectedKeyLeak)
+                            put("leakReasons", JSONArray(m.leakReasons))
+                            put("blocked", m.blocked)
+                        }
+                    )
+                }
+            }
+        )
         return o
     }
 
@@ -1473,6 +1523,31 @@ class LocalCbtStore(context: Context) {
             }
         }
 
+        val pesanLogsArr = o.optJSONArray("pesanLogs") ?: JSONArray()
+        val pesanLogsMap = mutableMapOf<String, PesanAuditLogDoc>()
+        for (i in 0 until pesanLogsArr.length()) {
+            val mo = pesanLogsArr.getJSONObject(i)
+            val mid = mo.optString("id")
+            if (mid.isNotBlank()) {
+                val rArr = mo.optJSONArray("leakReasons") ?: JSONArray()
+                val reasons = (0 until rArr.length()).map { idx -> rArr.optString(idx) }.filter { it.isNotBlank() }
+                pesanLogsMap[mid] = PesanAuditLogDoc(
+                    id = mid,
+                    senderRole = mo.optString("senderRole", "Pengawas"),
+                    senderLabel = mo.optString("senderLabel"),
+                    senderDeviceId = mo.optString("senderDeviceId"),
+                    targetType = mo.optString("targetType", "individu"),
+                    targetUid = mo.optString("targetUid"),
+                    targetNama = mo.optString("targetNama"),
+                    text = mo.optString("text"),
+                    sentAtMs = mo.optLong("sentAtMs", 0L),
+                    suspectedKeyLeak = mo.optBoolean("suspectedKeyLeak", false),
+                    leakReasons = reasons,
+                    blocked = mo.optBoolean("blocked", false),
+                )
+            }
+        }
+
         return ExamBucket(
             ujian = ujian,
             soalList = soalList,
@@ -1482,6 +1557,7 @@ class LocalCbtStore(context: Context) {
             pesertaMap = pMap,
             logsMap = logsMap,
             pengawasMap = pengawasMap,
+            pesanLogsMap = pesanLogsMap,
         )
     }
 

@@ -11,6 +11,7 @@ import com.example.R
 import com.example.data.CbtAnalyticsEngine
 import com.example.data.CbtRepository
 import com.example.data.CbtScoringEngine
+import com.example.data.ChatKeyLeakDetector
 import com.example.data.CloudHubStatus
 import com.example.data.CloudReadinessCheckState
 import com.example.data.DAFTAR_MAPEL
@@ -30,6 +31,8 @@ import com.example.data.MonitorRow
 import com.example.data.PelanggaranLog
 import com.example.data.PengawasMonitorRow
 import com.example.data.PengawasStatusDoc
+import com.example.data.PesanAuditLogDoc
+import com.example.data.PesanAuditLogRow
 import com.example.data.PesertaDoc
 import com.example.data.RankingRow
 import com.example.data.SoalDoc
@@ -343,6 +346,74 @@ class CbtViewModel(
             }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+
+    val pesanAuditLogs: StateFlow<List<PesanAuditLogRow>> = combine(
+        allExams,
+        isCloudTeacherFlow,
+        effectiveTeacherRole,
+    ) { exams, isCloud, role ->
+        Triple(exams, isCloud, role)
+    }.flatMapLatest { (exams, isCloud, role) ->
+        if (role != TeacherRole.ADMIN || exams.isEmpty()) {
+            flowOf(emptyList())
+        } else {
+            val perExamFlows: List<Flow<List<PesanAuditLogRow>>> = exams.map { exam ->
+                val mapelLabel = exam.mapel.ifBlank { exam.judul }.ifBlank { exam.id }
+                val src = if (isCloud) {
+                    repository.observePesanLogs(exam.id).catch { emit(emptyList()) }
+                } else {
+                    localStore.observePesanLogs(exam.id)
+                }
+                src.map { docs ->
+                    docs.map { d ->
+                        PesanAuditLogRow(
+                            ujianId = exam.id,
+                            mapel = mapelLabel,
+                            id = d.id,
+                            senderRole = d.senderRole.ifBlank { "Pengawas" },
+                            senderLabel = d.senderLabel.ifBlank { d.senderRole.ifBlank { "Pengawas" } },
+                            senderDeviceId = d.senderDeviceId,
+                            targetType = d.targetType.ifBlank { "individu" },
+                            targetUid = d.targetUid,
+                            targetNama = d.targetNama.ifBlank { "Peserta" },
+                            text = d.text,
+                            sentAtMs = d.sentAtMs,
+                            suspectedKeyLeak = d.suspectedKeyLeak,
+                            leakReasons = d.leakReasons,
+                            blocked = d.blocked,
+                        )
+                    }
+                }
+            }
+            combine(perExamFlows) { arrays ->
+                arrays.flatMap { it }.sortedByDescending { it.sentAtMs }
+            }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+
+    val allExamKeysForAdmin: StateFlow<Map<String, Map<String, List<String>>>> = combine(
+        allExams,
+        isCloudTeacherFlow,
+        effectiveTeacherRole,
+    ) { exams, isCloud, role ->
+        Triple(exams, isCloud, role)
+    }.flatMapLatest { (exams, isCloud, role) ->
+        if (role != TeacherRole.ADMIN || exams.isEmpty()) {
+            flowOf(emptyMap())
+        } else {
+            val perExamKeyFlows: List<Flow<Pair<String, Map<String, List<String>>>>> = exams.map { exam ->
+                val src = if (isCloud) {
+                    repository.observeExamKeys(exam.id).catch { emit(emptyMap()) }
+                } else {
+                    localStore.observeKeys(exam.id)
+                }
+                src.map { keys -> exam.id to keys }
+            }
+            combine(perExamKeyFlows) { pairs ->
+                pairs.toMap()
+            }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyMap())
 
     private val selectedTeacherUjianIdFlow = _uiState
         .map { it.selectedTeacherUjianId }
@@ -2746,41 +2817,233 @@ class CbtViewModel(
     }
 
     fun sendMessageToParticipant(uid: String, text: String) {
-        if (!isAdminRoleActive()) {
-            showMessage("Mengirim pesan ke peserta hanya tersedia untuk Admin.")
+        val role = effectiveTeacherRole.value
+        if (role != TeacherRole.ADMIN && role != TeacherRole.PENGAWAS) {
+            showMessage("Mengirim pesan ke peserta hanya tersedia untuk Admin dan Pengawas.")
             return
         }
-        val ujianId = selectedTeacherExam.value?.id ?: return
+        val exam = selectedTeacherExam.value ?: return
+        val ujianId = exam.id
+        val cleanText = text.trim().take(400)
+        if (cleanText.isEmpty()) {
+            showMessage("Pesan tidak boleh kosong.")
+            return
+        }
+        val isPengawasSender = role == TeacherRole.PENGAWAS
+        val mapelLabel = exam.mapel.ifBlank { exam.judul }.ifBlank { "CBT" }
+        val targetNama = monitorRows.value.firstOrNull { it.uid == uid }?.nama?.ifBlank { "Peserta" } ?: "Peserta"
+        val analysis = ChatKeyLeakDetector.analyze(cleanText)
         viewModelScope.launch {
-            val res = if (isCloudTeacherActive()) {
-                repository.sendMessageToParticipant(ujianId, uid, text, "Admin CBT")
+            val devId = sessionStore.getOrCreateDeviceId()
+            val nowMs = System.currentTimeMillis()
+            val senderBannerName = if (isPengawasSender) "Pengawas ($mapelLabel)" else "Admin CBT"
+            val senderAuditLabel = if (isPengawasSender) {
+                "Pengawas (${devId.takeLast(4).uppercase()}) • $mapelLabel"
             } else {
-                localStore.sendMessageToParticipant(ujianId, uid, text, "Admin CBT")
+                "Admin CBT"
             }
-            res.onSuccess { showMessage("Pesan berhasil dikirim ke peserta.") }
-                .onFailure { showMessage(friendlyFirestoreMessage(it)) }
+            val useCloud = shouldUseCloudForStaffAction()
+
+            if (isPengawasSender && analysis.suspectedKeyLeak) {
+                val blockedLog = PesanAuditLogDoc(
+                    senderRole = "Pengawas",
+                    senderLabel = senderAuditLabel,
+                    senderDeviceId = devId,
+                    targetType = "individu",
+                    targetUid = uid,
+                    targetNama = targetNama,
+                    text = cleanText,
+                    sentAtMs = nowMs,
+                    suspectedKeyLeak = true,
+                    leakReasons = analysis.reasons,
+                    blocked = true,
+                )
+                runCatching { localStore.recordPesanAuditLog(ujianId, blockedLog) }
+                if (useCloud) {
+                    runCatching { repository.recordPesanAuditLog(ujianId, blockedLog, asPengawas = true) }
+                    reportPengawasMessageAction(exam, devId, "Diblokir: terdeteksi pola kunci jawaban")
+                }
+                showMessage("Pesan ditahan sistem: terdeteksi pola mirip kunci jawaban. Percobaan ini dicatat untuk Admin.")
+                return@launch
+            }
+
+            val res = if (useCloud) {
+                repository.sendMessageToParticipant(
+                    ujianId = ujianId,
+                    uid = uid,
+                    text = cleanText,
+                    sender = senderBannerName,
+                    asPengawas = isPengawasSender,
+                )
+            } else {
+                localStore.sendMessageToParticipant(
+                    ujianId = ujianId,
+                    uid = uid,
+                    text = cleanText,
+                    sender = senderBannerName,
+                )
+            }
+            res.onSuccess {
+                val logDoc = PesanAuditLogDoc(
+                    senderRole = if (isPengawasSender) "Pengawas" else "Admin",
+                    senderLabel = senderAuditLabel,
+                    senderDeviceId = devId,
+                    targetType = "individu",
+                    targetUid = uid,
+                    targetNama = targetNama,
+                    text = cleanText,
+                    sentAtMs = nowMs,
+                    suspectedKeyLeak = analysis.suspectedKeyLeak,
+                    leakReasons = analysis.reasons,
+                    blocked = false,
+                )
+                runCatching { localStore.recordPesanAuditLog(ujianId, logDoc) }
+                if (useCloud) {
+                    runCatching { repository.recordPesanAuditLog(ujianId, logDoc, asPengawas = isPengawasSender) }
+                    if (isPengawasSender) {
+                        reportPengawasMessageAction(exam, devId, "Kirim pesan ke $targetNama")
+                    }
+                }
+                showMessage("Pesan berhasil dikirim ke peserta.")
+            }.onFailure { showMessage(friendlyFirestoreMessage(it)) }
         }
     }
 
     fun sendMessageToAllParticipants(text: String) {
-        if (!isAdminRoleActive()) {
-            showMessage("Mengirim pesan siaran hanya tersedia untuk Admin.")
+        val role = effectiveTeacherRole.value
+        if (role != TeacherRole.ADMIN && role != TeacherRole.PENGAWAS) {
+            showMessage("Mengirim pesan siaran hanya tersedia untuk Admin dan Pengawas.")
             return
         }
-        val ujianId = selectedTeacherExam.value?.id ?: return
+        val exam = selectedTeacherExam.value ?: return
+        val ujianId = exam.id
         val uids = monitorRows.value.map { it.uid }
         if (uids.isEmpty()) {
             showMessage("Belum ada peserta pada ujian ini.")
             return
         }
+        val cleanText = text.trim().take(400)
+        if (cleanText.isEmpty()) {
+            showMessage("Pesan tidak boleh kosong.")
+            return
+        }
+        val isPengawasSender = role == TeacherRole.PENGAWAS
+        val mapelLabel = exam.mapel.ifBlank { exam.judul }.ifBlank { "CBT" }
+        val targetNama = "Semua Peserta (${uids.size} orang)"
+        val analysis = ChatKeyLeakDetector.analyze(cleanText)
         viewModelScope.launch {
-            val res = if (isCloudTeacherActive()) {
-                repository.sendMessageToAllParticipants(ujianId, uids, text, "Admin CBT")
+            val devId = sessionStore.getOrCreateDeviceId()
+            val nowMs = System.currentTimeMillis()
+            val senderBannerName = if (isPengawasSender) "Pengawas ($mapelLabel)" else "Admin CBT"
+            val senderAuditLabel = if (isPengawasSender) {
+                "Pengawas (${devId.takeLast(4).uppercase()}) • $mapelLabel"
             } else {
-                localStore.sendMessageToAllParticipants(ujianId, uids, text, "Admin CBT")
+                "Admin CBT"
             }
-            res.onSuccess { count -> showMessage("Pesan berhasil dikirim ke $count peserta.") }
-                .onFailure { showMessage(friendlyFirestoreMessage(it)) }
+            val useCloud = shouldUseCloudForStaffAction()
+
+            if (isPengawasSender && analysis.suspectedKeyLeak) {
+                val blockedLog = PesanAuditLogDoc(
+                    senderRole = "Pengawas",
+                    senderLabel = senderAuditLabel,
+                    senderDeviceId = devId,
+                    targetType = "siaran",
+                    targetUid = "",
+                    targetNama = targetNama,
+                    text = cleanText,
+                    sentAtMs = nowMs,
+                    suspectedKeyLeak = true,
+                    leakReasons = analysis.reasons,
+                    blocked = true,
+                )
+                runCatching { localStore.recordPesanAuditLog(ujianId, blockedLog) }
+                if (useCloud) {
+                    runCatching { repository.recordPesanAuditLog(ujianId, blockedLog, asPengawas = true) }
+                    reportPengawasMessageAction(exam, devId, "Diblokir: siaran pola kunci jawaban")
+                }
+                showMessage("Pesan siaran ditahan sistem: terdeteksi pola mirip kunci jawaban. Percobaan ini dicatat untuk Admin.")
+                return@launch
+            }
+
+            val res = if (useCloud) {
+                repository.sendMessageToAllParticipants(
+                    ujianId = ujianId,
+                    uids = uids,
+                    text = cleanText,
+                    sender = senderBannerName,
+                    asPengawas = isPengawasSender,
+                )
+            } else {
+                localStore.sendMessageToAllParticipants(
+                    ujianId = ujianId,
+                    uids = uids,
+                    text = cleanText,
+                    sender = senderBannerName,
+                )
+            }
+            res.onSuccess { count ->
+                val logDoc = PesanAuditLogDoc(
+                    senderRole = if (isPengawasSender) "Pengawas" else "Admin",
+                    senderLabel = senderAuditLabel,
+                    senderDeviceId = devId,
+                    targetType = "siaran",
+                    targetUid = "",
+                    targetNama = "Semua Peserta ($count orang)",
+                    text = cleanText,
+                    sentAtMs = nowMs,
+                    suspectedKeyLeak = analysis.suspectedKeyLeak,
+                    leakReasons = analysis.reasons,
+                    blocked = false,
+                )
+                runCatching { localStore.recordPesanAuditLog(ujianId, logDoc) }
+                if (useCloud) {
+                    runCatching { repository.recordPesanAuditLog(ujianId, logDoc, asPengawas = isPengawasSender) }
+                    if (isPengawasSender) {
+                        reportPengawasMessageAction(exam, devId, "Kirim siaran ke $count peserta")
+                    }
+                }
+                showMessage("Pesan berhasil dikirim ke $count peserta.")
+            }.onFailure { showMessage(friendlyFirestoreMessage(it)) }
+        }
+    }
+
+    private suspend fun reportPengawasMessageAction(exam: UjianDoc, devId: String, actionText: String) {
+        val effectiveMapelId = exam.mapelId.ifBlank { currentPengawasTargetMapelId }.ifBlank { "umum" }
+        val effectiveMapelNama = exam.mapel.ifBlank { exam.judul }.ifBlank { "Umum" }
+        val sessionId = derivePengawasSessionId(effectiveMapelId, devId)
+        val now = System.currentTimeMillis()
+        val status = PengawasStatusDoc(
+            sessionId = sessionId,
+            deviceId = devId,
+            label = "Pengawas (${devId.takeLast(4).uppercase()})",
+            mapelId = effectiveMapelId,
+            mapel = effectiveMapelNama,
+            status = "Aktif",
+            online = true,
+            lastAction = actionText.take(160),
+            loginAtMs = if (currentPengawasLoginAtMs > 0L) currentPengawasLoginAtMs else now,
+            lastSeenMs = now,
+        )
+        runCatching { localStore.upsertPengawasStatus(exam.id, status) }
+        if (!_uiState.value.offlineModePreferred && repository.isCloudAvailable) {
+            runCatching { repository.upsertPengawasStatus(exam.id, status) }
+        }
+    }
+
+    fun deletePesanAuditLog(ujianId: String, logId: String) {
+        if (!isAdminRoleActive()) {
+            showMessage("Menghapus log pesan hanya tersedia untuk Admin.")
+            return
+        }
+        viewModelScope.launch {
+            runCatching { localStore.deletePesanLog(ujianId, logId) }
+            if (isCloudTeacherActive()) {
+                repository.deletePesanLog(ujianId, logId)
+                    .onSuccess { showMessage("Log pesan berhasil dihapus.") }
+                    .onFailure { showMessage(friendlyFirestoreMessage(it)) }
+            } else {
+                showMessage("Log pesan dihapus.")
+            }
         }
     }
 

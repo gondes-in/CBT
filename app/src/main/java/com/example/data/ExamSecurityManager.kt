@@ -377,17 +377,25 @@ fun openDndPolicySettings(context: Context) {
     }
 }
 
+@Volatile
+private var savedDndInterruptionFilter: Int? = null
+
 fun setExamDndMode(context: Context, enable: Boolean): Boolean {
     return runCatching {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return false
         if (!nm.isNotificationPolicyAccessGranted) return false
-        val target = if (enable) {
-            NotificationManager.INTERRUPTION_FILTER_ALARMS
+        if (enable) {
+            val current = nm.currentInterruptionFilter
+            if (savedDndInterruptionFilter == null && current != NotificationManager.INTERRUPTION_FILTER_NONE) {
+                savedDndInterruptionFilter = current
+            }
+            nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE)
         } else {
-            NotificationManager.INTERRUPTION_FILTER_ALL
+            val restore = savedDndInterruptionFilter ?: NotificationManager.INTERRUPTION_FILTER_ALL
+            savedDndInterruptionFilter = null
+            nm.setInterruptionFilter(restore)
         }
-        nm.setInterruptionFilter(target)
         true
     }.getOrDefault(false)
 }

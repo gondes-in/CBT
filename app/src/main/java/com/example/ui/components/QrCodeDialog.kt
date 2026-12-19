@@ -610,8 +610,8 @@ fun SecurityStatusDialog(
                 )
                 SecurityRow(
                     icon = Icons.Default.DoNotDisturbOn,
-                    title = "Redam Pesan / Notifikasi (DND)",
-                    detail = if (snapshot.dndPolicyGranted) "Izin DND aktif saat ujian" else "Opsional: belum diberi izin Jangan Ganggu",
+                    title = "Hening Total: Notifikasi, Alarm & Dering (DND)",
+                    detail = if (snapshot.dndPolicyGranted) "Aktif mode Hening Total saat ujian" else "Opsional: belum diberi izin Jangan Ganggu",
                     isOk = snapshot.dndPolicyGranted,
                 )
                 if (!snapshot.dndPolicyGranted) {
@@ -651,7 +651,7 @@ fun SecurityStatusDialog(
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 Text(
-                    text = "Catatan Sistem Android: Pada HP non-root / non-MDM (tanpa Device Owner), aplikasi standar tidak dapat memutus internet milik aplikasi lain atau memblokir SMS masuk di level sistem. Gunakan mode Jangan Ganggu (DND), Screen Pinning, atau MDM sekolah bila diperlukan.",
+                    text = "Catatan Sistem Android: Saat izin Jangan Ganggu aktif, mode Hening Total meredam notifikasi aplikasi lain, alarm HP, dan dering panggilan selama ujian. Penolakan panggilan telepon seluler langsung hanya tersedia pada aplikasi Telepon bawaan / MDM sekolah; jika layar panggilan muncul, Screen Pinning & Anti-Curang tetap mendeteksi dan mencatatnya.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

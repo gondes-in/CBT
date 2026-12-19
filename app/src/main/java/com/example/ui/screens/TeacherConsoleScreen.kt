@@ -132,6 +132,7 @@ import androidx.compose.ui.zIndex
 import androidx.credentials.CredentialManager
 import com.example.data.CertificatePayload
 import com.example.data.CertificatePrinter
+import com.example.data.ChatKeyLeakDetector
 import com.example.data.CloudHubStatus
 import com.example.data.DEFAULT_MAX_VIOLATIONS
 import com.example.data.ExamImporter
@@ -143,6 +144,7 @@ import com.example.data.MapelOption
 import com.example.data.MonitorRow
 import com.example.data.PelanggaranLog
 import com.example.data.PengawasMonitorRow
+import com.example.data.PesanAuditLogRow
 import com.example.data.PoinConfig
 import com.example.data.RankingRow
 import com.example.data.SoalDoc
@@ -200,6 +202,8 @@ fun TeacherConsoleScreen(
     madrasahRecapRows: List<MadrasahRecapRow>,
     itemAnalysisRows: List<ItemAnalysisRow>,
     pengawasRows: List<PengawasMonitorRow> = emptyList(),
+    pesanAuditLogs: List<PesanAuditLogRow> = emptyList(),
+    allExamKeysForAdmin: Map<String, Map<String, List<String>>> = emptyMap(),
     participantViolationLogsMap: Map<String, List<PelanggaranLog>> = emptyMap(),
     selectedViolations: List<PelanggaranLog>,
     isDarkTheme: Boolean,
@@ -244,6 +248,7 @@ fun TeacherConsoleScreen(
     onSendMessageToPengawas: (targetAll: Boolean, text: String) -> Unit = { _, _ -> },
     onSendMessageToPengawasExam: (ujianId: String, text: String) -> Unit = { _, _ -> },
     onDeletePengawasLog: (ujianId: String, sessionId: String) -> Unit = { _, _ -> },
+    onDeletePesanAuditLog: (ujianId: String, logId: String) -> Unit = { _, _ -> },
     onDismissPengawasMessage: () -> Unit = {},
     onToggleLockParticipant: (uid: String, locked: Boolean) -> Unit = { _, _ -> },
     onForceExitParticipant: (uid: String) -> Unit = {},
@@ -311,6 +316,7 @@ fun TeacherConsoleScreen(
     var sendPengawasTargetAll by remember { mutableStateOf<Boolean?>(null) }
     var messageTargetPengawasRow by remember { mutableStateOf<PengawasMonitorRow?>(null) }
     var confirmDeletePengawasRow by remember { mutableStateOf<PengawasMonitorRow?>(null) }
+    var confirmDeletePesanLog by remember { mutableStateOf<PesanAuditLogRow?>(null) }
     var messageTargetRow by remember { mutableStateOf<MonitorRow?>(null) }
     var showConfirmExitStaff by remember { mutableStateOf(false) }
 
@@ -995,19 +1001,61 @@ fun TeacherConsoleScreen(
         )
     }
 
-    if (isAdmin && showBroadcastDialog) {
+    val pendingDeletePesan = confirmDeletePesanLog
+    if (isAdmin && pendingDeletePesan != null) {
+        AlertDialog(
+            onDismissRequest = { confirmDeletePesanLog = null },
+            title = { Text("Hapus Log Pesan?") },
+            text = {
+                Text(
+                    "Catatan pesan dari \"${pendingDeletePesan.senderLabel}\" kepada \"${pendingDeletePesan.targetNama}\" akan dihapus permanen."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val target = pendingDeletePesan
+                        confirmDeletePesanLog = null
+                        onDeletePesanAuditLog(target.ujianId, target.id)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                ) {
+                    Text("Hapus Log")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeletePesanLog = null }) {
+                    Text("Batal")
+                }
+            },
+        )
+    }
+
+    if ((isAdmin || isPengawas) && showBroadcastDialog) {
         val label = "${monitorRows.size} peserta pada ${selectedExam?.mapel?.ifBlank { selectedExam.judul } ?: "ujian ini"}"
         SendAdminMessageDialog(
             targetLabel = label,
+            subtitleText = if (isPengawas) {
+                "Pesan resmi akan muncul di layar peserta (aman dibuka, tidak dihitung pelanggaran). Semua pesan Pengawas dicatat untuk dipantau Admin."
+            } else {
+                "Pesan akan muncul sebagai notifikasi masuk seperti WhatsApp di layar peserta (aman dibuka, tidak dihitung pelanggaran)."
+            },
+            warnKeyLeak = isPengawas,
             onSend = { text -> onBroadcastMessage(text) },
             onDismiss = { showBroadcastDialog = false },
         )
     }
 
     val pendingMsgTarget = messageTargetRow
-    if (isAdmin && pendingMsgTarget != null) {
+    if ((isAdmin || isPengawas) && pendingMsgTarget != null) {
         SendAdminMessageDialog(
             targetLabel = "${pendingMsgTarget.nama}${if (pendingMsgTarget.asalMadrasah.isNotBlank()) " (${pendingMsgTarget.asalMadrasah})" else ""}",
+            subtitleText = if (isPengawas) {
+                "Pesan resmi akan muncul di layar peserta (aman dibuka, tidak dihitung pelanggaran). Semua pesan Pengawas dicatat untuk dipantau Admin."
+            } else {
+                "Pesan akan muncul sebagai notifikasi masuk seperti WhatsApp di layar peserta (aman dibuka, tidak dihitung pelanggaran)."
+            },
+            warnKeyLeak = isPengawas,
             onSend = { text -> onSendMessageToParticipant(pendingMsgTarget.uid, text) },
             onDismiss = { messageTargetRow = null },
         )
@@ -1028,6 +1076,7 @@ fun TeacherConsoleScreen(
             canManageParticipant = isAdmin || isPengawas,
             canViewAnswerDetail = isAdmin,
             canRemoteControl = isAdmin,
+            canMessageParticipant = isAdmin || isPengawas,
             onAddExtraTime = { mins -> onAddExtraTime(activeParticipantAction.uid, mins) },
             onReleaseDeviceLock = { onReleaseDeviceLock(activeParticipantAction.uid) },
             onForceSubmit = { onForceSubmitParticipant(activeParticipantAction.uid) },
@@ -1097,6 +1146,15 @@ fun TeacherConsoleScreen(
     }
 
     val onlinePengawasCount = remember(pengawasRows) { pengawasRows.count { it.isOnline } }
+    val suspiciousPesanCount = remember(pesanAuditLogs, allExamKeysForAdmin) {
+        pesanAuditLogs.count { log ->
+            log.suspectedKeyLeak || log.blocked ||
+                ChatKeyLeakDetector.matchAgainstAnswerKeys(
+                    log.text,
+                    allExamKeysForAdmin[log.ujianId].orEmpty(),
+                ).isNotEmpty()
+        }
+    }
     val violationParticipantCount = remember(monitorRows) { monitorRows.count { it.pelanggaran > 0L || it.darurat > 0L } }
 
     Scaffold(
@@ -1111,7 +1169,7 @@ fun TeacherConsoleScreen(
                     val (label, icon, badgeCount) = when (tab) {
                         ConsoleTab.HOME -> Triple("Menu", Icons.Default.Dashboard, 0)
                         ConsoleTab.PANTAU -> Triple("Pantau", Icons.Default.Visibility, violationParticipantCount)
-                        ConsoleTab.PENGAWAS -> Triple("Pengawas", Icons.Default.SupervisorAccount, onlinePengawasCount)
+                        ConsoleTab.PENGAWAS -> Triple("Pengawas", Icons.Default.SupervisorAccount, if (suspiciousPesanCount > 0) suspiciousPesanCount else onlinePengawasCount)
                         ConsoleTab.RANKING -> Triple("Ranking", Icons.Default.EmojiEvents, 0)
                         ConsoleTab.MADRASAH -> Triple("Madrasah", Icons.Default.School, 0)
                         ConsoleTab.ANALISIS -> Triple("Analisis", Icons.Default.Analytics, 0)
@@ -1537,7 +1595,7 @@ fun TeacherConsoleScreen(
                         violationLogsByUid = participantViolationLogsMap,
                         isReadOnly = isPembimbing,
                         canRekap = isAdmin || !isCloudConnected,
-                        canBroadcast = isAdmin,
+                        canBroadcast = isAdmin || isPengawas,
                         onBroadcastClick = { showBroadcastDialog = true },
                         onRekapNow = { onRekapNow(false) },
                         onExportCsv = {
@@ -1558,8 +1616,11 @@ fun TeacherConsoleScreen(
                     ConsoleTab.PENGAWAS -> TeacherPengawasTab(
                         selectedExam = selectedExam,
                         pengawasRows = pengawasRows,
+                        pesanAuditLogs = pesanAuditLogs,
+                        allExamKeysForAdmin = allExamKeysForAdmin,
                         onMessagePengawas = { row -> messageTargetPengawasRow = row },
                         onDeleteLog = { row -> confirmDeletePengawasRow = row },
+                        onDeletePesanLog = { row -> confirmDeletePesanLog = row },
                     )
 
                     ConsoleTab.RANKING -> TeacherRankingTab(
@@ -3396,16 +3457,30 @@ private fun resolveFileName(context: Context, uri: Uri): String {
     return uri.lastPathSegment.orEmpty()
 }
 
+private enum class PesanAuditFilter(val label: String) {
+    SEMUA("Semua"),
+    MENCURIGAKAN("Curiga Kunci"),
+    DIBLOKIR("Diblokir"),
+    PENGAWAS("Dari Pengawas"),
+}
+
 @Composable
 private fun TeacherPengawasTab(
     selectedExam: UjianDoc?,
     pengawasRows: List<PengawasMonitorRow>,
+    pesanAuditLogs: List<PesanAuditLogRow> = emptyList(),
+    allExamKeysForAdmin: Map<String, Map<String, List<String>>> = emptyMap(),
     onMessagePengawas: (PengawasMonitorRow) -> Unit,
     onDeleteLog: (PengawasMonitorRow) -> Unit,
+    onDeletePesanLog: (PesanAuditLogRow) -> Unit = {},
 ) {
+    var activeSection by remember { mutableIntStateOf(0) } // 0 = Sesi, 1 = Tracking Pesan
     var filterThisExamOnly by remember { mutableStateOf(false) }
+    var pesanFilter by remember { mutableStateOf(PesanAuditFilter.SEMUA) }
     val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
     val timeSecFmt = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
+    val dateTimeFmt = remember { SimpleDateFormat("dd/MM HH:mm:ss", Locale.forLanguageTag("id-ID")) }
+
     val filteredRows = remember(pengawasRows, filterThisExamOnly, selectedExam?.id) {
         if (filterThisExamOnly && selectedExam != null) {
             pengawasRows.filter { it.ujianId == selectedExam.id }
@@ -3415,6 +3490,37 @@ private fun TeacherPengawasTab(
     }
     val onlineCount = filteredRows.count { it.isOnline }
     val offlineCount = filteredRows.size - onlineCount
+
+    val enrichedPesanLogs = remember(pesanAuditLogs, allExamKeysForAdmin, filterThisExamOnly, selectedExam?.id) {
+        val base = if (filterThisExamOnly && selectedExam != null) {
+            pesanAuditLogs.filter { it.ujianId == selectedExam.id }
+        } else {
+            pesanAuditLogs
+        }
+        base.map { log ->
+            val keyHits = ChatKeyLeakDetector.matchAgainstAnswerKeys(
+                log.text,
+                allExamKeysForAdmin[log.ujianId].orEmpty(),
+            )
+            log to keyHits
+        }
+    }
+    val totalSuspiciousCount = remember(enrichedPesanLogs) {
+        enrichedPesanLogs.count { (log, keyHits) -> log.suspectedKeyLeak || log.blocked || keyHits.isNotEmpty() }
+    }
+    val totalBlockedCount = remember(enrichedPesanLogs) {
+        enrichedPesanLogs.count { (log, _) -> log.blocked }
+    }
+    val filteredPesanLogs = remember(enrichedPesanLogs, pesanFilter) {
+        when (pesanFilter) {
+            PesanAuditFilter.SEMUA -> enrichedPesanLogs
+            PesanAuditFilter.MENCURIGAKAN -> enrichedPesanLogs.filter { (log, hits) ->
+                log.suspectedKeyLeak || log.blocked || hits.isNotEmpty()
+            }
+            PesanAuditFilter.DIBLOKIR -> enrichedPesanLogs.filter { (log, _) -> log.blocked }
+            PesanAuditFilter.PENGAWAS -> enrichedPesanLogs.filter { (log, _) -> log.senderRole == "Pengawas" }
+        }
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -3428,62 +3534,25 @@ private fun TeacherPengawasTab(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            text = "${filteredRows.size}",
-                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = IbmPlexMonoFamily),
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text("Total Sesi", style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFFDCFCE7),
-                    border = BorderStroke(1.dp, Color(0xFF16A34A)),
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            text = "$onlineCount",
-                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = IbmPlexMonoFamily),
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF166534),
-                        )
-                        Text("Online", style = MaterialTheme.typography.labelSmall, color = Color(0xFF166534))
-                    }
-                }
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            text = "$offlineCount",
-                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = IbmPlexMonoFamily),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                        )
-                        Text("Offline", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onErrorContainer)
-                    }
-                }
+                FilterChip(
+                    selected = activeSection == 0,
+                    onClick = { activeSection = 0 },
+                    label = { Text("Sesi Pengawas (${pengawasRows.size})") },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("pengawas_section_sessions"),
+                )
+                FilterChip(
+                    selected = activeSection == 1,
+                    onClick = { activeSection = 1 },
+                    label = {
+                        val suffix = if (totalSuspiciousCount > 0) " ($totalSuspiciousCount!)" else " (${pesanAuditLogs.size})"
+                        Text("Tracking Pesan$suffix", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("pengawas_section_messages"),
+                )
             }
         }
 
@@ -3508,142 +3577,501 @@ private fun TeacherPengawasTab(
             }
         }
 
-        if (filteredRows.isEmpty()) {
+        if (activeSection == 0) {
             item {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                Row(
                     modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.weight(1f),
                     ) {
-                        Icon(
-                            Icons.Default.Security,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(32.dp),
-                        )
-                        Text(
-                            text = "Belum ada aktivitas Pengawas",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text = "Pengawas yang masuk memantau ujian akan otomatis tampil di sini beserta status online, waktu login, dan aktivitas terakhirnya.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = "${filteredRows.size}",
+                                style = MaterialTheme.typography.titleLarge.copy(fontFamily = IbmPlexMonoFamily),
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text("Total Sesi", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0xFFDCFCE7),
+                        border = BorderStroke(1.dp, Color(0xFF16A34A)),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = "$onlineCount",
+                                style = MaterialTheme.typography.titleLarge.copy(fontFamily = IbmPlexMonoFamily),
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF166534),
+                            )
+                            Text("Online", style = MaterialTheme.typography.labelSmall, color = Color(0xFF166534))
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = "$offlineCount",
+                                style = MaterialTheme.typography.titleLarge.copy(fontFamily = IbmPlexMonoFamily),
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                            )
+                            Text("Offline", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                        }
+                    }
+                }
+            }
+
+            if (filteredRows.isEmpty()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                Icons.Default.Security,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(32.dp),
+                            )
+                            Text(
+                                text = "Belum ada aktivitas Pengawas",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = "Pengawas yang masuk memantau ujian akan otomatis tampil di sini beserta status online, waktu login, dan aktivitas terakhirnya.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            } else {
+                items(
+                    items = filteredRows,
+                    key = { "${it.ujianId}::${it.sessionId}" },
+                ) { row ->
+                    val dotColor = if (row.isOnline) Color(0xFF16A34A) else Color(0xFF9CA3AF)
+                    val badgeBg = if (row.isOnline) Color(0xFFDCFCE7) else MaterialTheme.colorScheme.surfaceVariant
+                    val badgeFg = if (row.isOnline) Color(0xFF166534) else MaterialTheme.colorScheme.onSurfaceVariant
+                    val loginStr = if (row.loginAtMs > 0L) timeFmt.format(Date(row.loginAtMs)) else "-"
+                    val lastSeenStr = if (row.lastSeenMs > 0L) timeSecFmt.format(Date(row.lastSeenMs)) else "-"
+
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(
+                            1.dp,
+                            if (row.isOnline) Color(0xFF16A34A).copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(10.dp)
+                                            .clip(CircleShape)
+                                            .background(dotColor)
+                                    )
+                                    Text(
+                                        text = row.label,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = badgeBg,
+                                ) {
+                                    Text(
+                                        text = if (row.isOnline) "Online" else row.status,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = badgeFg,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = "Mapel: ${row.mapel}",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                text = "Masuk $loginStr • Aktif $lastSeenStr",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = "Aktivitas: ${row.lastAction}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                OutlinedButton(
+                                    onClick = { onMessagePengawas(row) },
+                                    shape = RoundedCornerShape(6.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
+                                        .testTag("pengawas_send_msg_${row.sessionId}"),
+                                ) {
+                                    Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.size(6.dp))
+                                    Text("Kirim Pesan", maxLines = 1)
+                                }
+                                IconButton(
+                                    onClick = { onDeleteLog(row) },
+                                    modifier = Modifier.testTag("pengawas_delete_log_${row.sessionId}"),
+                                ) {
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = "Hapus log pengawas",
+                                        tint = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
         } else {
-            items(
-                items = filteredRows,
-                key = { "${it.ujianId}::${it.sessionId}" },
-            ) { row ->
-                val dotColor = if (row.isOnline) Color(0xFF16A34A) else Color(0xFF9CA3AF)
-                val badgeBg = if (row.isOnline) Color(0xFFDCFCE7) else MaterialTheme.colorScheme.surfaceVariant
-                val badgeFg = if (row.isOnline) Color(0xFF166534) else MaterialTheme.colorScheme.onSurfaceVariant
-                val loginStr = if (row.loginAtMs > 0L) timeFmt.format(Date(row.loginAtMs)) else "-"
-                val lastSeenStr = if (row.lastSeenMs > 0L) timeSecFmt.format(Date(row.lastSeenMs)) else "-"
-
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(
-                        1.dp,
-                        if (row.isOnline) Color(0xFF16A34A).copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant,
-                    ),
+            item {
+                Row(
                     modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.weight(1f),
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = "${enrichedPesanLogs.size}",
+                                style = MaterialTheme.typography.titleLarge.copy(fontFamily = IbmPlexMonoFamily),
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text("Total Pesan", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (totalSuspiciousCount > 0) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(
+                            1.dp,
+                            if (totalSuspiciousCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant,
+                        ),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = "$totalSuspiciousCount",
+                                style = MaterialTheme.typography.titleLarge.copy(fontFamily = IbmPlexMonoFamily),
+                                fontWeight = FontWeight.Bold,
+                                color = if (totalSuspiciousCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                "Curiga Kunci",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (totalSuspiciousCount > 0) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (totalBlockedCount > 0) Color(0xFFFEE2E2) else MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(
+                            1.dp,
+                            if (totalBlockedCount > 0) Color(0xFFDC2626) else MaterialTheme.colorScheme.outlineVariant,
+                        ),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = "$totalBlockedCount",
+                                style = MaterialTheme.typography.titleLarge.copy(fontFamily = IbmPlexMonoFamily),
+                                fontWeight = FontWeight.Bold,
+                                color = if (totalBlockedCount > 0) Color(0xFF991B1B) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                "Diblokir",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (totalBlockedCount > 0) Color(0xFF991B1B) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PesanAuditFilter.entries.forEach { f ->
+                        FilterChip(
+                            selected = pesanFilter == f,
+                            onClick = { pesanFilter = f },
+                            label = { Text(f.label) },
+                            modifier = Modifier.testTag("pesan_audit_filter_${f.name.lowercase()}"),
+                        )
+                    }
+                }
+            }
+
+            if (filteredPesanLogs.isEmpty()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                Icons.Default.Security,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(32.dp),
+                            )
+                            Text(
+                                text = "Belum ada log pesan pada filter ini",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = "Setiap pesan yang dikirim Pengawas atau Admin ke peserta tercatat otomatis di sini lengkap dengan deteksi pola kunci jawaban dan pencocokan kunci asli.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            } else {
+                items(
+                    items = filteredPesanLogs,
+                    key = { "${it.first.ujianId}::${it.first.id}" },
+                ) { (log, keyHits) ->
+                    val isFlagged = log.suspectedKeyLeak || log.blocked || keyHits.isNotEmpty()
+                    val badgeText = when {
+                        log.blocked -> "DIBLOKIR"
+                        keyHits.isNotEmpty() -> "COCOK KUNCI"
+                        log.suspectedKeyLeak -> "CURIGA KUNCI"
+                        else -> "AMAN"
+                    }
+                    val badgeBg = when {
+                        log.blocked || keyHits.isNotEmpty() -> MaterialTheme.colorScheme.error
+                        log.suspectedKeyLeak -> Color(0xFFD97706)
+                        else -> Color(0xFF16A34A)
+                    }
+                    val borderCol = when {
+                        log.blocked || keyHits.isNotEmpty() -> MaterialTheme.colorScheme.error
+                        log.suspectedKeyLeak -> Color(0xFFD97706)
+                        else -> MaterialTheme.colorScheme.outlineVariant
+                    }
+                    val timeLabel = if (log.sentAtMs > 0L) dateTimeFmt.format(Date(log.sentAtMs)) else "-"
+                    val roleTag = if (log.senderRole == "Admin") "ADMIN" else "PENGAWAS"
+
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (isFlagged) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(if (isFlagged) 1.5.dp else 1.dp, borderCol),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.weight(1f),
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .clip(CircleShape)
-                                        .background(dotColor)
-                                )
-                                Text(
-                                    text = row.label,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(4.dp),
+                                        color = if (log.senderRole == "Admin") Color(0xFF00897B) else MaterialTheme.colorScheme.primary,
+                                    ) {
+                                        Text(
+                                            text = roleTag,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                        )
+                                    }
+                                    Text(
+                                        text = log.senderLabel,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(4.dp),
+                                    color = badgeBg,
+                                ) {
+                                    Text(
+                                        text = badgeText,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    )
+                                }
                             }
+
+                            Text(
+                                text = "Ke: ${log.targetNama} • ${log.mapel} • $timeLabel",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
-                                color = badgeBg,
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                                modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(
-                                    text = if (row.isOnline) "Online" else row.status,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = badgeFg,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    text = "\"${log.text}\"",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(10.dp),
                                 )
                             }
-                        }
 
-                        Text(
-                            text = "Mapel: ${row.mapel}",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            text = "Masuk $loginStr • Aktif $lastSeenStr",
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = IbmPlexMonoFamily),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = "Aktivitas: ${row.lastAction}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            OutlinedButton(
-                                onClick = { onMessagePengawas(row) },
-                                shape = RoundedCornerShape(6.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("pengawas_send_msg_${row.sessionId}"),
-                            ) {
-                                Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.size(6.dp))
-                                Text("Kirim Pesan", maxLines = 1)
+                            if (log.leakReasons.isNotEmpty() || keyHits.isNotEmpty()) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Warning,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.error,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                            Text(
+                                                text = if (log.blocked) "Pesan Diblokir Sistem Sebelum Terkirim:" else "Indikasi Kebocoran Kunci Jawaban:",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                            )
+                                        }
+                                        log.leakReasons.forEach { reason ->
+                                            Text(
+                                                text = "• $reason",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                            )
+                                        }
+                                        keyHits.forEach { hit ->
+                                            Text(
+                                                text = "• COCOK KUNCI ASLI: $hit",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.error,
+                                            )
+                                        }
+                                    }
+                                }
                             }
-                            IconButton(
-                                onClick = { onDeleteLog(row) },
-                                modifier = Modifier.testTag("pengawas_delete_log_${row.sessionId}"),
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
                             ) {
-                                Icon(
-                                    Icons.Default.Delete,
-                                    contentDescription = "Hapus log pengawas",
-                                    tint = MaterialTheme.colorScheme.error,
-                                )
+                                IconButton(
+                                    onClick = { onDeletePesanLog(log) },
+                                    modifier = Modifier.testTag("pesan_audit_delete_${log.id}"),
+                                ) {
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = "Hapus log pesan",
+                                        tint = MaterialTheme.colorScheme.error,
+                                    )
+                                }
                             }
                         }
                     }

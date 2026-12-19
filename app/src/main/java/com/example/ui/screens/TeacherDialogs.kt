@@ -84,6 +84,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.data.ChatKeyLeakDetector
 import com.example.data.CloudHubStatus
 import com.example.data.DAFTAR_MAPEL
 import com.example.data.FOLDER_SUGGESTIONS
@@ -660,6 +661,7 @@ fun ParticipantActionDialog(
     canManageParticipant: Boolean = true,
     canViewAnswerDetail: Boolean = true,
     canRemoteControl: Boolean = false,
+    canMessageParticipant: Boolean = canRemoteControl,
     onAddExtraTime: (Int) -> Unit,
     onReleaseDeviceLock: () -> Unit,
     onForceSubmit: () -> Unit,
@@ -1380,9 +1382,19 @@ fun ParticipantActionDialog(
                                                 color = MaterialTheme.colorScheme.error,
                                             )
                                         }
-                                        if (canRemoteControl) {
+                                        if (canMessageParticipant) {
                                             HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
-                                            Text("Kontrol & Pesan Admin", style = MaterialTheme.typography.labelLarge)
+                                            Text(
+                                                text = if (canRemoteControl) "Kontrol & Pesan Admin" else "Pesan Resmi ke Peserta",
+                                                style = MaterialTheme.typography.labelLarge,
+                                            )
+                                            if (!canRemoteControl) {
+                                                Text(
+                                                    text = "Pesan Pengawas dicatat untuk dipantau Admin dan diperiksa otomatis terhadap pola kunci jawaban.",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
                                             Button(
                                                 onClick = onSendMessage,
                                                 colors = ButtonDefaults.buttonColors(
@@ -1399,6 +1411,8 @@ fun ParticipantActionDialog(
                                                 Spacer(Modifier.size(6.dp))
                                                 Text("Kirim Pesan ke Peserta")
                                             }
+                                        }
+                                        if (canRemoteControl) {
                                             if (row.adminLocked) {
                                                 Button(
                                                     onClick = { onToggleAdminLock(false) },
@@ -2446,10 +2460,14 @@ fun SendAdminMessageDialog(
         "Harap tetap fokus di layar ujian.",
         "Pastikan semua soal sudah terjawab sebelum selesai.",
     ),
+    warnKeyLeak: Boolean = false,
     onSend: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var messageText by remember { mutableStateOf("") }
+    val leakAnalysis = remember(messageText, warnKeyLeak) {
+        if (warnKeyLeak && messageText.isNotBlank()) ChatKeyLeakDetector.analyze(messageText) else null
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -2490,6 +2508,41 @@ fun SendAdminMessageDialog(
                         .fillMaxWidth()
                         .testTag("admin_message_input"),
                 )
+                if (leakAnalysis?.suspectedKeyLeak == true) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "Terdeteksi pola mirip kunci jawaban",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                )
+                                Text(
+                                    text = leakAnalysis.reasons.joinToString(" • ") +
+                                        " — pesan ini akan ditahan sistem dan dicatat ke Admin.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                )
+                            }
+                        }
+                    }
+                }
                 Text("Template Cepat:", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),

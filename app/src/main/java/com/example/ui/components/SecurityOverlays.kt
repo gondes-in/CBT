@@ -322,22 +322,29 @@ fun WhatsAppAdminMessageBanner(
             title = {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = message.sender.ifBlank { "Admin CBT" },
+                        text = message.sender.ifBlank { "Admin / Pengawas CBT" },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        text = "Pesan Masuk • $timeText",
+                        text = "Pesan Resmi Sistem Ujian • $timeText",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = Color(0xFF00897B),
                     )
                 }
             },
             text = {
-                Text(
-                    text = message.text,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = message.text,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = "Membuka pesan resmi dari Admin atau Pengawas di dalam aplikasi tidak dihitung sebagai pelanggaran dan tidak mengeluarkan Anda dari ujian.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             },
             confirmButton = {
                 Button(
@@ -385,7 +392,7 @@ fun WhatsAppAdminMessageBanner(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.MarkChatUnread,
-                    contentDescription = "Pesan baru dari Admin",
+                    contentDescription = "Pesan baru dari Admin atau Pengawas",
                     tint = Color.White,
                     modifier = Modifier.size(22.dp),
                 )
@@ -400,7 +407,7 @@ fun WhatsAppAdminMessageBanner(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = message.sender.ifBlank { "Admin CBT" },
+                        text = message.sender.ifBlank { "Admin / Pengawas CBT" },
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF69F0AE),
